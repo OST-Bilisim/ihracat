@@ -16,7 +16,7 @@ import { Baslik } from './ortak'
 import { Pazar } from './Pazar'
 import { Takip } from './Takip'
 import { UrunDuzenle, UrunEkle, Urunler } from './Urunler'
-import { aramaAnahtari, firmaBul, firmalar, GERCEK, git, KULLANICI, sifirla, tarihYaz, useDurum } from './durum'
+import { ARAMA_VAR, aramaAnahtari, firmaBul, firmalar, gecerliUlkeler, git, KULLANICI, sifirla, tarihYaz, useDurum } from './durum'
 import { baglan, useSunucu } from './sunucu'
 import { REHBER } from './veri'
 
@@ -47,8 +47,8 @@ function Uygulama() {
       </div>
       <div className="govde-alan">
         <div className="ornek">
-          <span>{GERCEK ? 'Firmaları yapay zekâ webde arar, hata yapabilir. İletişime geçmeden önce kaynağı açıp kontrol edin.' : 'Prototip: tüm firmalar, sayılar ve kaynaklar örnektir.'}</span>
-          <div>{!GERCEK && <button className="metin" onClick={() => { sifirla(); git('panel') }}>Baştan başla</button>}
+          <span>Örnek ürünlerin firmaları, sayıları ve kaynakları kurgudur.{KULLANICI && ' Kendi kataloğunuzu yapay zekâ okur, hata yapabilir; PDF ile karşılaştırın.'}{ARAMA_VAR && ' İletişime geçmeden önce firmanın kaynağını kontrol edin.'}</span>
+          <div>{!d.okunan.length && !d.urunler.some((u) => u.tanim) && <button className="metin" onClick={() => { sifirla(); git('panel') }}>Baştan başla</button>}
             {KULLANICI && <form method="post" action="/cikis"><button className="metin">Çıkış yap</button></form>}</div>
         </div>
         {kayitHatasi && <p className="uyari kayit" role="alert">Son değişiklikler kaydedilemedi. İnternet bağlantınızı kontrol edin; sayfayı kapatmayın.</p>}
@@ -65,13 +65,15 @@ function Uygulama() {
 }
 
 function Panel() {
-  const { urunler, secili, ulkeler, aranan, takip, elenen } = useDurum()
-  const urun = urunler.find((u) => u.id === secili) ?? urunler[0]
-  const arandi = GERCEK ? firmalar().some((f) => ulkeler.includes(f.ulke) && f.urun[urun.id]) : aranan === aramaAnahtari(urun.id, ulkeler)
+  const { urunler, secili, ulkeler: tumUlkeler, aranan, takip, elenen } = useDurum()
+  const urun = urunler.find((u) => u.id === secili) ?? urunler[0], kendi = Boolean(urun.tanim)
+  const ulkeler = gecerliUlkeler(urun, tumUlkeler)
+  const arandi = kendi ? firmalar().some((f) => ulkeler.includes(f.ulke) && f.urun[urun.id]) : aranan === aramaAnahtari(urun.id, ulkeler)
   const adaylar = arandi ? firmalar().filter((f) => ulkeler.includes(f.ulke) && f.urun[urun.id] && firmaUyumu(f, urun.id).bant !== 'liste-disi' && !elenen.some((e) => e.firma === f.id && e.urun === urun.id)) : []
   const hatirlatma = takip.filter((t) => t.hatirlat).sort((a, b) => a.hatirlat.localeCompare(b.hatirlat))
   const [baslik, metin, hedef, dugme] =
-    !ulkeler.length ? ['Sıradaki adım: ülke seçin', GERCEK ? 'Alıcı aramak istediğiniz ülkeyi seçin.' : 'Ürününüz için ülkeleri karşılaştırın ve satmak istediğiniz yeri seçin.', 'pazar', GERCEK ? 'Ülke seç' : 'Ülkeleri karşılaştır']
+    kendi && !ARAMA_VAR ? ['Ürününüz kaydedildi', 'Kataloğunuzdan okunan bilgileri istediğiniz zaman düzeltebilirsiniz. Kendi ürününüz için firma araştırması henüz açık değil.', 'urunler', 'Ürünlerimi aç']
+    : !ulkeler.length ? ['Sıradaki adım: ülke seçin', kendi ? 'Alıcı aramak istediğiniz ülkeyi seçin.' : 'Ürününüz için ülkeleri karşılaştırın ve satmak istediğiniz yeri seçin.', 'pazar', kendi ? 'Ülke seç' : 'Ülkeleri karşılaştır']
     : !arandi ? ['Sıradaki adım: firma arayın', 'Ülkeyi seçtiniz. Şimdi ürününüzü satın alabilecek firmaları bulun.', 'kesif', 'Firmaları bul']
     : !takip.length ? ['Sıradaki adım: firmaları inceleyin', `${adaylar.length} aday bulundu. Uygun olanları takibe alın.`, 'kesif', 'Adayları incele']
     : ['Sıradaki adım: takip', `${takip.length} firma izliyorsunuz. Aşamaları ve notları güncel tutun.`, 'takip', 'Takibi aç']
@@ -101,5 +103,5 @@ function Rehber() {
 }
 
 const kok = createRoot(document.getElementById('root')!)
-if (GERCEK) baglan().then(() => kok.render(<StrictMode><Uygulama /></StrictMode>), () => kok.render(<p style={{ padding: 24 }}>Bilgileriniz yüklenemedi. Sayfayı yenileyin.</p>))
+if (KULLANICI) baglan().then(() => kok.render(<StrictMode><Uygulama /></StrictMode>), () => kok.render(<p style={{ padding: 24 }}>Bilgileriniz yüklenemedi. Sayfayı yenileyin.</p>))
 else kok.render(<StrictMode><Uygulama /></StrictMode>)

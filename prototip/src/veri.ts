@@ -6,42 +6,43 @@ export interface Ozellik { id: string; ad: string; deger: string; sayfa: number 
 export interface Urun {
   id: UrunId; katalog: string; sayfa: number; ad: string; hs: string; hsAd: string
   kullanim: string; ozellikler: Ozellik[]
+  okunan?: number[]; elenen?: number // kendi kataloğunda: okunan sayfalar, PDF'te karşılığı bulunmadığı için yazılmayan değer sayısı
 }
 
 export const URUNLER: Urun[] = [
   {
-    id: 'fan', katalog: 'santrifuj-fan-katalogu.pdf', sayfa: 12, ad: 'Endüstriyel santrifüj fan',
+    id: 'fan', katalog: 'santrifuj-fan-katalogu.pdf', sayfa: 6, ad: 'Endüstriyel santrifüj fan',
     hs: '8414.59', hsAd: 'Diğer fanlar',
     kullanim: 'Fabrika havalandırması, toz toplama ve proses havası. Tesis kuran firmalar ve havalandırma distribütörleri satın alır.',
     ozellikler: [
       { id: 'debi', ad: 'Hava debisi', deger: '1.500–45.000 m³/sa', sayfa: 3 },
       { id: 'basinc', ad: 'Toplam basınç', deger: '400–3.200 Pa', sayfa: 3 },
       { id: 'guc', ad: 'Motor gücü', deger: '1,5–55 kW', sayfa: 4 },
-      { id: 'belge', ad: 'Belge', deger: 'CE', sayfa: 11 },
+      { id: 'belge', ad: 'Belge', deger: 'CE', sayfa: 6 },
       { id: 'kapasite', ad: 'Aylık üretim', deger: '', sayfa: null },
     ],
   },
   {
-    id: 'esanjor', katalog: 'plakali-esanjor-foyu.pdf', sayfa: 6, ad: 'Plakalı ısı eşanjörü',
+    id: 'esanjor', katalog: 'plakali-esanjor-foyu.pdf', sayfa: 4, ad: 'Plakalı ısı eşanjörü',
     hs: '8419.50', hsAd: 'Isı değiştiriciler',
     kullanim: 'Isıtma, soğutma ve ısı geri kazanımı. Mekanik tesisat firmaları ve ısı ekipmanı distribütörleri satın alır.',
     ozellikler: [
       { id: 'guc', ad: 'Isıl kapasite', deger: '20–4.500 kW', sayfa: 2 },
       { id: 'basinc', ad: 'Çalışma basıncı', deger: 'En çok 16 bar', sayfa: 2 },
       { id: 'malzeme', ad: 'Plaka malzemesi', deger: 'AISI 316 paslanmaz', sayfa: 3 },
-      { id: 'belge', ad: 'Belge', deger: 'CE', sayfa: 6 },
+      { id: 'belge', ad: 'Belge', deger: 'CE', sayfa: 4 },
       { id: 'kapasite', ad: 'Aylık üretim', deger: '', sayfa: null },
     ],
   },
   {
-    id: 'filtre', katalog: 'hava-filtreleri-2026.pdf', sayfa: 18, ad: 'Endüstriyel hava filtresi',
+    id: 'filtre', katalog: 'hava-filtreleri-2026.pdf', sayfa: 6, ad: 'Endüstriyel hava filtresi',
     hs: '8421.39', hsAd: 'Gaz filtreleme cihazları',
     kullanim: 'Klima santrali, boyahane ve toz toplama hatları. Bakım firmaları, filtre toptancıları ve tesisler satın alır.',
     ozellikler: [
-      { id: 'sinif', ad: 'Filtre sınıfı', deger: 'ISO ePM10 – ePM1', sayfa: 5 },
-      { id: 'debi', ad: 'Nominal debi', deger: '900–5.000 m³/sa', sayfa: 6 },
-      { id: 'olcu', ad: 'Ölçü', deger: '592 × 592 mm ve özel ölçü', sayfa: 6 },
-      { id: 'belge', ad: 'Test standardı', deger: 'ISO 16890', sayfa: 16 },
+      { id: 'sinif', ad: 'Filtre sınıfı', deger: 'ISO ePM10 – ePM1', sayfa: 3 },
+      { id: 'debi', ad: 'Nominal debi', deger: '900–5.000 m³/sa', sayfa: 4 },
+      { id: 'olcu', ad: 'Ölçü', deger: '592 × 592 mm ve özel ölçü', sayfa: 4 },
+      { id: 'belge', ad: 'Test standardı', deger: 'ISO 16890', sayfa: 6 },
       { id: 'kapasite', ad: 'Aylık üretim', deger: '', sayfa: null },
     ],
   },

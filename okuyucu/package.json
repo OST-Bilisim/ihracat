@@ -1,0 +1,10 @@
+{
+  "name": "ihracatcim-okuyucu",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "dependencies": {
+    "@node-llama-cpp/linux-x64": "3.22.5",
+    "node-llama-cpp": "3.22.5"
+  }
+}

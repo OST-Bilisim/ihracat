@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Baslik, Bilgi, Bilinmiyor, Bos, Rozet } from './ortak'
 import { firmaUyumu } from './Kesif'
-import { firmaBul, GERCEK, git, guncelle, tarihYaz, urunBul, useDurum } from './durum'
+import { firmaBul, git, guncelle, tarihYaz, urunBul, useDurum } from './durum'
 import { RET_NEDENLERI, ULKELER } from './veri'
 
 export function FirmaKarnesi({ id }: { id: string }) {
@@ -26,7 +26,7 @@ export function FirmaKarnesi({ id }: { id: string }) {
   }
   const adim = f.iletisim === 'Kısıtlı' ? 'Bu firmanın iletişim kanalı kısıtlı. İletişime geçmeden önce izin durumunu netleştirin.'
     : bant === 'yetersiz' ? 'Kaynaklar yeterli değil. Firmanın bu ürünü satın alıp almadığını sitesinden veya telefonla doğrulayın.'
-    : GERCEK ? (f.sinyal ? 'Satın alma sinyalini kaynağından inceleyin ve ilgili teknik föyü hazırlayın.' : 'Kaynakları açıp firmanın hâlâ faal olduğunu ve bu ürünü aldığını doğrulayın.')
+    : f.site ? (f.sinyal ? 'Satın alma sinyalini kaynağından inceleyin ve ilgili teknik föyü hazırlayın.' : 'Kaynakları açıp firmanın hâlâ faal olduğunu ve bu ürünü aldığını doğrulayın.')
     : f.sinyal ? 'Açık ihale ilanını inceleyin ve ilgili teknik föyü hazırlayın.'
     : f.iletisim === 'Bilinmiyor' ? 'Önce firmanın kurumsal iletişim kanalını bulun, sonra teknik föyü hazırlayın.'
     : 'İlgili teknik föyü İngilizce hazırlayın ve ülkenin iletişim kurallarını kontrol edin.'
@@ -34,7 +34,7 @@ export function FirmaKarnesi({ id }: { id: string }) {
   return (
     <>
       <a className="geri" href="#kesif">Firma listesine dön</a>
-      <Baslik alt={`${f.tur}, ${f.sehir}, ${ULKELER.find((u) => u.kod === f.ulke)!.ad}`} yan={<Rozet bant={bant} />}>{f.ad}</Baslik>
+      <Baslik alt={`${f.tur}, ${f.sehir}, ${ULKELER.find((u) => u.kod === f.ulke)!.ad}`} yan={<Rozet bant={bant} />}>{f.ad}{!f.site && ' (kurgusal örnek)'}</Baslik>
       <div className="iki karne">
         <div>
           <section className="neden"><h2>Neden önerildi?</h2><p>{uu.neden}</p><p>{f.ozet}</p></section>
