@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
@@ -17,7 +18,8 @@ export class Depo {
   yaz(ad: string, veri: unknown) {
     const yol = join(this.kok, ad)
     mkdirSync(dirname(yol), { recursive: true, mode: 0o700 })
-    writeFileSync(`${yol}.gecici`, JSON.stringify(veri), { mode: 0o600 })
-    renameSync(`${yol}.gecici`, yol)
+    const gecici = `${yol}.${randomUUID()}` // sunucu ve komut satırı aynı anda yazabilir
+    writeFileSync(gecici, JSON.stringify(veri), { mode: 0o600 })
+    renameSync(gecici, yol)
   }
 }

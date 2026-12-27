@@ -9,7 +9,7 @@ import { Butce, ButceDoldu, MODELLER } from './butce.ts'
 import { ARAMA_PAYI, Bildirim, Claude, KATALOG_PAYI, type Ilerleme } from './claude.ts'
 import { Depo } from './depo.ts'
 import type { Firma } from './dogrula.ts'
-import { DenemeSayaci, Oturum } from './oturum.ts'
+import { Oturum } from './oturum.ts'
 
 const ULKELER: Record<string, string> = { IT: 'İtalya', AZ: 'Azerbaycan', DE: 'Almanya', PL: 'Polonya', RO: 'Romanya', AE: 'Birleşik Arap Emirlikleri', UZ: 'Özbekistan' }
 const kisa = z.string().max(600)
@@ -47,7 +47,7 @@ function hataMetni(e: unknown): [number, string] {
 export interface Ayar { veri: string; statik: string; claude: Claude | null; sinir: number }
 
 export function uygulama({ veri, statik, claude, sinir }: Ayar) {
-  const depo = new Depo(veri), oturum = new Oturum(depo), deneme = new DenemeSayaci(), butce = new Butce(depo, sinir)
+  const depo = new Depo(veri), oturum = new Oturum(depo), butce = new Butce(depo, sinir)
   const uygulamaSayfasi = readFileSync(join(statik, 'index.html'), 'utf8')
   const girisSayfasi = readFileSync(join(statik, 'giris.html'), 'utf8')
   const betikler = [...girisSayfasi.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`).join(' ')
@@ -76,14 +76,10 @@ export function uygulama({ veri, statik, claude, sinir }: Ayar) {
   }
 
   async function girisYap(istek: IncomingMessage, y: ServerResponse) {
-    // Uygulama yalnızca ters vekilin arkasında çalışır; son adresi vekil ekler.
-    const ip = String(istek.headers['x-forwarded-for'] ?? istek.socket.remoteAddress).split(',').at(-1)!.trim()
     const form = new URLSearchParams((await govde(istek, 4096)).toString('utf8'))
-    const ad = (form.get('kullanici') ?? '').trim().toLowerCase(), sifre = form.get('sifre') ?? ''
-    if (deneme.dolu(ip)) return giris(y, 429, 'Çok fazla hatalı deneme yapıldı. 15 dakika sonra yeniden deneyin.', ad)
-    deneme.hata(ip) // sonuç beklenirken eşzamanlı denemeler de sayılsın
+    const ad = (form.get('kullanici') ?? '').trim().toLowerCase(), sifre = (form.get('sifre') ?? '').trim() // kopyalarken gelen boşluk
+    // Deneme kilidi yoktur (kullanıcı kararı). Güvenlik, sifreVer'in ürettiği 16 karakterlik rastgele şifreye dayanır.
     if (!(await oturum.sifreDogru(ad, sifre))) return giris(y, 401, 'Kullanıcı adı veya şifre yanlış.', ad)
-    deneme.temizle(ip)
     yonlendir(y, '/', oturum.cerez(ad))
   }
 

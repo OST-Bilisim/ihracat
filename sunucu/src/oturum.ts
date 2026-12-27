@@ -10,13 +10,13 @@ export const AD_KURALI = /^[a-z0-9][a-z0-9_-]{1,31}$/
 type Kullanicilar = Record<string, { tuz: string; ozet: string }>
 
 export class Oturum {
-  private anahtar: string
   private depo: Depo
-  constructor(depo: Depo) {
-    this.depo = depo
-    let a = depo.oku<string | null>('anahtar.json', null)
-    if (!a) { a = randomBytes(32).toString('hex'); depo.yaz('anahtar.json', a) }
-    this.anahtar = a
+  constructor(depo: Depo) { this.depo = depo }
+  /** İmza anahtarı ilk girişte üretilir; kullanıcı ekleme komutu ona dokunmaz. */
+  private anahtar() {
+    let a = this.depo.oku<string | null>('anahtar.json', null)
+    if (!a) { a = randomBytes(32).toString('hex'); this.depo.yaz('anahtar.json', a) }
+    return a
   }
   private kullanicilar() { return this.depo.oku<Kullanicilar>('kullanicilar.json', {}) }
 
@@ -44,7 +44,7 @@ export class Oturum {
     return Boolean(k) && timingSafeEqual(ozet, Buffer.from(k!.ozet, 'hex'))
   }
   // Şifre özeti imzaya girer: şifre yenilenince ya da kullanıcı silinince eski oturumlar düşer.
-  private imza(ad: string, bitis: number, ozet: string) { return createHmac('sha256', this.anahtar).update(`${ad}.${bitis}.${ozet}`).digest('hex') }
+  private imza(ad: string, bitis: number, ozet: string) { return createHmac('sha256', this.anahtar()).update(`${ad}.${bitis}.${ozet}`).digest('hex') }
 
   cerez(ad: string, simdi = Date.now()) {
     const bitis = Math.floor(simdi / 1000) + SURE
@@ -61,16 +61,4 @@ export class Oturum {
     const beklenen = Buffer.from(this.imza(ad, Number(bitis), k.ozet)), gelen = Buffer.from(imza)
     return beklenen.length === gelen.length && timingSafeEqual(beklenen, gelen) ? ad : null
   }
-}
-
-/** Aynı adresten 15 dakikada en çok 10 hatalı deneme. */
-export class DenemeSayaci {
-  private kayit = new Map<string, { sayi: number; bitis: number }>()
-  dolu(ip: string, simdi = Date.now()) { const k = this.kayit.get(ip); return Boolean(k && k.bitis > simdi && k.sayi >= 10) }
-  hata(ip: string, simdi = Date.now()) {
-    for (const [a, k] of this.kayit) if (k.bitis <= simdi) this.kayit.delete(a)
-    const k = this.kayit.get(ip)
-    if (k) k.sayi++; else this.kayit.set(ip, { sayi: 1, bitis: simdi + 15 * 60_000 })
-  }
-  temizle(ip: string) { this.kayit.delete(ip) }
 }

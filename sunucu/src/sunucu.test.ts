@@ -74,12 +74,12 @@ test('girişsiz hiçbir şey açılmaz', async () => {
   assert.equal((await istek('/api/arama', { method: 'POST', body: '{}' })).status, 401)
   assert.equal((await istek('/giris', { method: 'POST', body: 'x', baslik: { 'sec-fetch-site': 'same-site' } })).status, 403)
 })
-test('yanlış şifre kaçışlı ileti verir ve 10 denemede kilitlenir', async () => {
-  const dene = (s: string) => istek('/giris', { method: 'POST', body: new URLSearchParams({ kullanici: '"><b>', sifre: s }), baslik: { 'x-forwarded-for': '1.1.1.1, 9.9.9.9' } })
-  const r = await dene('x'); const m = await r.text()
+test('yanlış şifre kaçışlı ileti verir, çok deneme girişi kilitlemez', async () => {
+  const dene = (kullanici: string, s: string) => istek('/giris', { method: 'POST', body: new URLSearchParams({ kullanici, sifre: s }) })
+  const r = await dene('"><b>', 'x'); const m = await r.text()
   assert.equal(r.status, 401); assert.ok(m.includes('yanlış') && !m.includes('"><b>'))
-  for (let i = 0; i < 9; i++) await dene('x')
-  assert.equal((await dene(sifre)).status, 429)
+  for (let i = 0; i < 15; i++) assert.equal((await dene('ost', 'x')).status, 401)
+  assert.equal((await dene('ost', ` ${sifre} `)).status, 303)
 })
 test('giriş, katalog, araştırma ve kayıt', async () => {
   const g = await istek('/giris', { method: 'POST', body: new URLSearchParams({ kullanici: ' OST ', sifre }) })
