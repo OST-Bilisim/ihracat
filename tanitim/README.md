@@ -6,6 +6,7 @@
 
 Yayından önce:
 
-1. `index.html` içindeki `EPOSTA` değerini doldurun.
-2. `og:image` adresini sayfanın yayınlanacağı alan adına göre düzeltin. Resim şifresiz açılmalıdır.
-3. Sayfadaki sözlerin çalışan sürümle aynı olduğunu kontrol edin.
+1. `og:image` adresini sayfanın yayınlanacağı alan adına göre düzeltin. Resim şifresiz açılmalıdır.
+2. Sayfadaki sözlerin çalışan sürümle aynı olduğunu kontrol edin.
+
+Pilot başvuruları info@ostbilisim.com ve ayca@ostbilisim.com adreslerine gelir (`index.html`, `#iletisim`).

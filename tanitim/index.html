@@ -145,21 +145,13 @@ details { border-top: 1px solid var(--cizgi) } summary { cursor: pointer; min-he
 <section class="bant son" id="iletisim"><div class="ic">
   <h2>Bir ürününüzle deneyelim</h2>
   <p>Ürününüzü ve hedeflediğiniz ülkeyi yazın, pilot başladığında size dönelim.</p>
-  <p id="adres"><strong>İletişim adresi yayından önce buraya eklenecek.</strong></p>
+  <a class="dugme" href="mailto:info@ostbilisim.com,ayca@ostbilisim.com?subject=%C4%B0hracat%C3%A7%C4%B1m%20pilot%20ba%C5%9Fvurusu">E-posta gönderin</a>
+  <p>info@ostbilisim.com ve ayca@ostbilisim.com</p>
 </div></section>
 <footer><div class="ic"><span>İhracatçım, OST Bilişim</span><span>Ekran örneklerindeki firmalar kurgusaldır.</span></div></footer>
 <script>
 {
-  // Yayından önce doldurun. Boşken sayfa adresin eksik olduğunu yazar.
-  const EPOSTA = '';
   document.getElementById('kanat').innerHTML = Array.from({ length: 12 }, (_, i) => `<path d="M152 84Q160 72 154 60" transform="rotate(${i * 30} 152 108)"/>`).join('');
-  if (EPOSTA) {
-    const a = document.createElement('a');
-    a.className = 'dugme';
-    a.href = `mailto:${EPOSTA}?subject=${encodeURIComponent('İhracatçım pilot başvurusu')}`;
-    a.textContent = EPOSTA;
-    document.getElementById('adres').replaceChildren(a);
-  }
 }
 </script>
 </body>
