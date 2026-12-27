@@ -1,20 +1,20 @@
 import { useState } from 'react'
 import { Baslik, Bilgi, Bilinmiyor, Bos, Rozet } from './ortak'
 import { firmaUyumu } from './Kesif'
-import { git, guncelle, tarihYaz, useDurum } from './durum'
-import { FIRMALAR, RET_NEDENLERI, ULKELER, URUNLER } from './veri'
+import { firmaBul, GERCEK, git, guncelle, tarihYaz, urunBul, useDurum } from './durum'
+import { RET_NEDENLERI, ULKELER } from './veri'
 
 export function FirmaKarnesi({ id }: { id: string }) {
   const { urunler, secili, takip } = useDurum()
   const [ret, setRet] = useState(false)
-  const f = FIRMALAR.find((x) => x.id === id)
+  const f = firmaBul(id)
   const urun = urunler.find((u) => u.id === secili)
-  if (!f || !urun) return <Bos baslik="Firma açılamadı" metin="Firma karnesi, seçtiğiniz ürüne göre hazırlanır." git="kesif" dugme="Firma keşfine git" />
+  if (!f || !urun || !f.urun[urun.id]) return <Bos baslik="Firma açılamadı" metin="Firma karnesi, seçtiğiniz ürüne göre hazırlanır." git="kesif" dugme="Firma keşfine git" />
 
   const { bant } = firmaUyumu(f, urun.id)
   const uu = f.urun[urun.id]
   const izlenen = takip.find((t) => t.firma === f.id && t.urun === urun.id)
-  const ozellikler = URUNLER.find((u) => u.id === urun.id)!.ozellikler.filter((o) => o.id !== 'kapasite')
+  const ozellikler = urunBul(urun.id).ozellikler.filter((o) => o.id !== 'kapasite')
   // Kullanıcı bir değeri değiştirdiyse örnek karşılaştırma artık geçerli değildir.
   const degisti = (o: (typeof ozellikler)[number]) => urun.degerler[o.id] !== o.deger
   const eslesen = ozellikler.filter((o) => uu.teknik?.[o.id]?.[1] === 'uyar' && !degisti(o)).length
@@ -26,6 +26,7 @@ export function FirmaKarnesi({ id }: { id: string }) {
   }
   const adim = f.iletisim === 'Kısıtlı' ? 'Bu firmanın iletişim kanalı kısıtlı. İletişime geçmeden önce izin durumunu netleştirin.'
     : bant === 'yetersiz' ? 'Kaynaklar yeterli değil. Firmanın bu ürünü satın alıp almadığını sitesinden veya telefonla doğrulayın.'
+    : GERCEK ? (f.sinyal ? 'Satın alma sinyalini kaynağından inceleyin ve ilgili teknik föyü hazırlayın.' : 'Kaynakları açıp firmanın hâlâ faal olduğunu ve bu ürünü aldığını doğrulayın.')
     : f.sinyal ? 'Açık ihale ilanını inceleyin ve ilgili teknik föyü hazırlayın.'
     : f.iletisim === 'Bilinmiyor' ? 'Önce firmanın kurumsal iletişim kanalını bulun, sonra teknik föyü hazırlayın.'
     : 'İlgili teknik föyü İngilizce hazırlayın ve ülkenin iletişim kurallarını kontrol edin.'
@@ -50,7 +51,7 @@ export function FirmaKarnesi({ id }: { id: string }) {
           </section>
           <section>
             <h2>Kaynaklar</h2>
-            <ul className="kaynak">{f.kanit.map((k) => <li key={k.iddia}><b>{k.iddia}</b><span>{k.tur}, kontrol: {tarihYaz(k.tarih)}</span></li>)}</ul>
+            <ul className="kaynak">{f.kanit.map((k) => <li key={k.iddia}><b>{k.iddia}</b><span>{k.url ? <a href={k.url} target="_blank" rel="noreferrer">{k.tur}: {new URL(k.url).hostname}</a> : k.tur}, kontrol: {tarihYaz(k.tarih)}</span></li>)}</ul>
           </section>
         </div>
         <aside>
@@ -58,7 +59,12 @@ export function FirmaKarnesi({ id }: { id: string }) {
             <Bilgi ad="Veri güveni">{f.guven}</Bilgi>
             <Bilgi ad="Satın alma sinyali">{f.sinyal ?? <Bilinmiyor />}</Bilgi>
             <Bilgi ad="Firma ölçeği">{f.olcek ?? <Bilinmiyor />}</Bilgi>
-            <Bilgi ad="İletişim kanalı">{f.iletisim === 'Bilinmiyor' ? <Bilinmiyor /> : f.iletisim}</Bilgi>
+            {f.site ? <>
+              <Bilgi ad="Web sitesi"><a href={f.site} target="_blank" rel="noreferrer">{new URL(f.site).hostname}</a></Bilgi>
+              <Bilgi ad="Genel e-posta">{f.eposta ? <a href={`mailto:${f.eposta}`}>{f.eposta}</a> : <Bilinmiyor>Sitesinde görülmedi</Bilinmiyor>}</Bilgi>
+              <Bilgi ad="Telefon">{f.telefon ?? <Bilinmiyor>Sitesinde görülmedi</Bilinmiyor>}</Bilgi>
+              {f.iletisimSayfasi && <Bilgi ad="İletişim"><a href={f.iletisimSayfasi} target="_blank" rel="noreferrer">İletişim sayfasını aç</a></Bilgi>}
+            </> : <Bilgi ad="İletişim kanalı">{f.iletisim === 'Bilinmiyor' ? <Bilinmiyor /> : f.iletisim}</Bilgi>}
           </dl>
           <div className="siradaki"><h2>Önerilen adım</h2><p>{adim}</p></div>
           {izlenen ? <a className="dugme" href="#takip">Takipte: {izlenen.asama}</a> : <button onClick={takibeAl}>Takibe al</button>}

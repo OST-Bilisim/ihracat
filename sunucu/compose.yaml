@@ -1,0 +1,11 @@
+name: ihracatcim
+services:
+  uygulama:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports: ["127.0.0.1:${DIS_PORT:-8090}:8080"]
+    volumes: ["veri:/veri"]
+    mem_limit: 512m
+volumes:
+  veri:

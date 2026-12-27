@@ -1,7 +1,7 @@
 // TÜM VERİLER ÖRNEKTİR. Firmalar kurgusaldır; ticaret rakamları gerçek istatistik değildir.
 import type { PazarVerisi, Rubrik } from './puan'
 
-export type UrunId = 'fan' | 'esanjor' | 'filtre'
+export type UrunId = string // örnekler: fan, esanjor, filtre
 export interface Ozellik { id: string; ad: string; deger: string; sayfa: number | null }
 export interface Urun {
   id: UrunId; katalog: string; sayfa: number; ad: string; hs: string; hsAd: string
@@ -67,13 +67,15 @@ export const PAZAR: Record<UrunId, Record<string, PazarVerisi>> = {
 
 export type Tur = 'Distribütör' | 'Proje firması' | 'Makine üreticisi (OEM)' | 'Toptancı' | 'Perakendeci' | 'Rakip üretici'
 export type Teknik = 'uyar' | 'kismen'
-export interface Kanit { iddia: string; tur: 'Firma sitesi' | 'Resmî sicil' | 'Sektör rehberi' | 'İhale ilanı'; tarih: string }
+export interface Kanit { iddia: string; tur: 'Firma sitesi' | 'Resmî sicil' | 'Sektör rehberi' | 'İhale ilanı'; tarih: string; url?: string }
 export interface UrunUyumu { puan: Rubrik; neden: string; teknik?: Record<string, [string, Teknik]> }
 export interface Firma {
   id: string; ad: string; ulke: string; sehir: string; tur: Tur; rolPuan: Rubrik; ozet: string
   guven: 'Yüksek' | 'Orta' | 'Düşük'
   sinyal: string | null; olcek: string | null; iletisim: 'Doğrulanmış kurumsal kanal' | 'Bilinmiyor' | 'Kısıtlı'
   urun: Record<UrunId, UrunUyumu>; kanit: Kanit[]
+  // Yalnızca gerçek araştırmada dolar; firmanın sitesinde görülen genel bilgiler
+  site?: string; eposta?: string | null; telefon?: string | null; iletisimSayfasi?: string | null
 }
 
 const u = (puan: Rubrik, neden: string, teknik?: UrunUyumu['teknik']): UrunUyumu => ({ puan, neden, teknik })
