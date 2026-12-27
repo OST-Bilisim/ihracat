@@ -1,0 +1,88 @@
+import { StrictMode, useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import './stil.css'
+import { Cizim } from './Cizim'
+import { FirmaKarnesi } from './FirmaKarnesi'
+import { firmaUyumu, Kesif } from './Kesif'
+import { Baslik } from './ortak'
+import { Pazar } from './Pazar'
+import { Takip } from './Takip'
+import { UrunDuzenle, UrunEkle, Urunler } from './Urunler'
+import { aramaAnahtari, git, sifirla, tarihYaz, useDurum } from './durum'
+import { FIRMALAR, REHBER } from './veri'
+
+const MENU = [['panel', 'Ana panel'], ['urunler', 'Ürünlerim'], ['pazar', 'Pazar keşfi'], ['kesif', 'Firma keşfi'], ['takip', 'Satış takibi'], ['rehber', 'Rehber']] as const
+
+function Uygulama() {
+  const [sayfa, setSayfa] = useState(() => location.hash.slice(1) || 'panel')
+  const d = useDurum()
+  useEffect(() => {
+    const f = () => { setSayfa(location.hash.slice(1) || 'panel'); scrollTo(0, 0); requestAnimationFrame(() => document.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })) }
+    addEventListener('hashchange', f)
+    return () => removeEventListener('hashchange', f)
+  }, [])
+  // Telefonda menü yana kayar; etkin sayfa görünür kalsın.
+  useEffect(() => {
+    const a = document.querySelector<HTMLElement>('nav [aria-current]')
+    if (a) a.parentElement!.scrollLeft = a.offsetLeft - 16
+  }, [sayfa])
+  const etkin = sayfa.startsWith('firma-') ? 'kesif' : sayfa.startsWith('urun-') ? 'urunler' : sayfa
+  const sayi: Record<string, number> = { urunler: d.urunler.length, takip: d.takip.length }
+
+  return (
+    <div className="kabuk">
+      <div className="yan">
+        <a className="marka" href="#panel">İhracat portalı</a>
+        <nav aria-label="Ana menü">{MENU.map(([id, ad]) => <a key={id} href={`#${id}`} aria-current={etkin === id ? 'page' : undefined}>{ad}{sayi[id] ? <b>{sayi[id]}</b> : null}</a>)}</nav>
+      </div>
+      <div className="govde-alan">
+        <p className="ornek"><span>Prototip: tüm firmalar, sayılar ve kaynaklar örnektir.</span><button className="metin" onClick={() => { sifirla(); git('panel') }}>Baştan başla</button></p>
+        <main key={sayfa}>
+          {sayfa === 'urunler' ? <Urunler /> : sayfa === 'urun-ekle' ? <UrunEkle />
+            : sayfa === 'urun-duzenle' && d.secili ? <UrunDuzenle id={d.secili} />
+            : sayfa === 'pazar' ? <Pazar /> : sayfa === 'kesif' ? <Kesif /> : sayfa === 'takip' ? <Takip /> : sayfa === 'rehber' ? <Rehber />
+            : sayfa.startsWith('firma-') ? <FirmaKarnesi id={sayfa.slice(6)} />
+            : d.urunler.length ? <Panel /> : <UrunEkle />}
+        </main>
+      </div>
+    </div>
+  )
+}
+
+function Panel() {
+  const { urunler, secili, ulkeler, aranan, takip, elenen } = useDurum()
+  const urun = urunler.find((u) => u.id === secili) ?? urunler[0]
+  const arandi = aranan === aramaAnahtari(urun.id, ulkeler)
+  const adaylar = arandi ? FIRMALAR.filter((f) => ulkeler.includes(f.ulke) && firmaUyumu(f, urun.id).bant !== 'liste-disi' && !elenen.some((e) => e.firma === f.id && e.urun === urun.id)) : []
+  const hatirlatma = takip.filter((t) => t.hatirlat).sort((a, b) => a.hatirlat.localeCompare(b.hatirlat))
+  const [baslik, metin, hedef, dugme] =
+    !ulkeler.length ? ['Sıradaki adım: ülke seçin', 'Ürününüz için ülkeleri karşılaştırın ve satmak istediğiniz yeri seçin.', 'pazar', 'Ülkeleri karşılaştır']
+    : !arandi ? ['Sıradaki adım: firma arayın', 'Ülkeyi seçtiniz. Şimdi ürününüzü satın alabilecek firmaları bulun.', 'kesif', 'Firmaları bul']
+    : !takip.length ? ['Sıradaki adım: firmaları inceleyin', `${adaylar.length} aday bulundu. Uygun olanları takibe alın.`, 'kesif', 'Adayları incele']
+    : ['Sıradaki adım: takip', `${takip.length} firma izliyorsunuz. Aşamaları ve notları güncel tutun.`, 'takip', 'Takibi aç']
+  return (
+    <>
+      <Baslik>Ana panel</Baslik>
+      <section className="oncelik"><Cizim urun={urun.id} /><div><p>{urun.ad}</p><h2>{baslik}</h2><p>{metin}</p><a className="dugme" href={`#${hedef}`}>{dugme}</a></div></section>
+      <dl className="sayilar">
+        <div><dt>Ürün</dt><dd>{urunler.length}</dd></div>
+        <div><dt>Son aramadaki aday</dt><dd>{arandi ? adaylar.length : '–'}</dd></div>
+        <div><dt>Takipteki firma</dt><dd>{takip.length}</dd></div>
+      </dl>
+      <section><h2>Yaklaşan hatırlatmalar</h2>
+        {hatirlatma.length ? <ul className="kaynak">{hatirlatma.map((t) => <li key={t.firma + t.urun}><b>{FIRMALAR.find((f) => f.id === t.firma)!.ad}</b><span>{tarihYaz(t.hatirlat)}, {t.asama}</span></li>)}</ul> : <p>Hatırlatma yok. Satış takibinde firmalara tarih ekleyebilirsiniz.</p>}
+      </section>
+    </>
+  )
+}
+
+function Rehber() {
+  return (
+    <>
+      <Baslik alt="Resmî kaynaklara bağlantılar. Belge, vergi ve gümrük kararlarında uzmana danışın.">Rehber</Baslik>
+      <ul className="liste rehber">{REHBER.map((r) => <li key={r.url}><div className="esnek"><h2>{r.baslik}</h2><p>{r.aciklama}</p></div><a href={r.url} target="_blank" rel="noreferrer">{r.ad}</a></li>)}</ul>
+    </>
+  )
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><Uygulama /></StrictMode>)
