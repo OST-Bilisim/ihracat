@@ -1,0 +1,118 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #171816);
+  --ink: light-dark(#191a18, #f1f1ed);
+  --soluk: light-dark(#575a54, #b3b5ae);
+  --beton: light-dark(#e3e4df, #262824);
+  --cizgi: light-dark(#c6c8c1, #41443d);
+  --turuncu: light-dark(#c2440a, #ff8a4c);
+  --turuncu-ust: light-dark(#ffffff, #1c0d04);
+  --kapak: light-dark(#f0662a, #d9561d);
+}
+:root[data-theme='light'] { color-scheme: light }
+:root[data-theme='dark'] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.5 Barlow, 'Segoe UI', system-ui, sans-serif; overflow-x: clip }
+h1, h2, h3, .marka { font-family: 'Barlow Semi Condensed', Barlow, 'Arial Narrow', sans-serif; font-weight: 700; line-height: 1.1; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(30px, 4vw, 42px) } h1:focus { outline: 0 }
+h2 { font-size: 23px } h3 { font-size: 20px }
+p { margin: 0; max-width: 66ch } ul, ol, dl { margin: 0; padding: 0; list-style: none } dd { margin: 0 }
+a { color: inherit; text-underline-offset: 3px }
+:focus-visible { outline: 3px solid var(--turuncu); outline-offset: 2px }
+.gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.yok { color: var(--soluk); font-style: italic }
+.esnek { flex: 1 1 320px }
+.kucuk { font-size: 14px; color: var(--soluk) }
+
+/* Denetimler */
+button, .dugme { font: 600 16px/1.2 Barlow, system-ui, sans-serif; min-height: 44px; padding: 10px 18px; border: 2px solid var(--turuncu); background: var(--turuncu); color: var(--turuncu-ust); border-radius: 3px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center }
+button:hover:not(:disabled), .dugme:hover { filter: brightness(.9) }
+button:disabled { background: var(--beton); border-color: var(--beton); color: var(--soluk); cursor: default }
+.ikincil { background: transparent; color: var(--ink); border-color: var(--ink) }
+.metin { background: none; border-color: transparent; color: inherit; text-decoration: underline; text-underline-offset: 3px; padding-inline: 8px }
+input, select, textarea { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--soluk); border-radius: 3px; min-height: 44px; padding: 8px 12px; width: 100% }
+textarea { resize: vertical } input::placeholder { color: var(--soluk) }
+input[type='checkbox'] { width: 22px; height: 22px; min-height: 0; flex: none; margin: 0; accent-color: var(--turuncu) }
+label { font-weight: 500 } fieldset { border: 0; padding: 0; margin: 0 } legend { padding: 0; font-weight: 600 }
+.dugmeler { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+
+/* Kabuk */
+.kabuk { display: grid; grid-template-columns: 216px minmax(0, 1fr); min-height: 100vh }
+.yan { background: var(--beton); padding: 24px 0 }
+.yan nav, .marka { position: sticky } .marka { top: 24px; display: block; font-size: 24px; padding: 0 20px 24px; text-decoration: none } .yan nav { top: 76px }
+.yan nav a { display: flex; justify-content: space-between; align-items: center; min-height: 46px; padding: 8px 20px; text-decoration: none; font-weight: 500 }
+.yan nav a:hover { text-decoration: underline } .yan nav a[aria-current] { background: var(--ink); color: var(--bg) }
+.ornek { max-width: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px clamp(16px, 3vw, 40px); border-bottom: 1px solid var(--cizgi); font-size: 14px; color: var(--soluk) } .ornek button { font-size: 14px; flex: none }
+main { max-width: 1120px; padding: clamp(24px, 3vw, 40px) clamp(16px, 3vw, 40px) 64px; display: grid; gap: 28px; align-content: start }
+main > form, main section { display: grid; gap: 14px; justify-items: start } main > form { gap: 28px; justify-items: stretch }
+.baslik { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: end } .baslik > div { flex: 1 1 380px } .baslik p { margin-top: 10px; color: var(--soluk) }
+.secici { display: flex; align-items: center; gap: 10px } .secici select { width: auto; max-width: 260px }
+.bos { background: var(--beton); padding: clamp(24px, 5vw, 56px) }
+.uyari { border: 2px solid var(--turuncu); padding: 10px 14px; border-radius: 3px; max-width: none } .ipucu { color: var(--soluk) }
+.geri { justify-self: start; min-height: 32px } .aciklama { border-top: 1px solid var(--cizgi); padding-top: 12px } .aciklama summary { cursor: pointer; font-weight: 600; min-height: 32px } .aciklama p, .aciklama li { margin-top: 8px } .aciklama li { display: flex; justify-content: space-between; align-items: center; gap: 12px } .aciklama li b { display: block }
+
+/* Teknik çizim */
+.cizim { width: 100%; height: auto; display: block; stroke: #191a18; stroke-width: 2; stroke-linejoin: round; fill: none }
+.cizim .govde { fill: #f0662a } .cizim .agiz { fill: #191a18 } .cizim .ic { fill: #fff } .cizim .kanat { stroke-width: 4; stroke-linecap: round } .cizim .mil { fill: #c6c8c1 } .cizim .nokta { fill: #191a18 } .cizim .ayak { fill: #8d9088 } .cizim .plaka { fill: #c6c8c1 }
+.cizim .eksen { stroke-width: 1; stroke-dasharray: 14 4 3 4; opacity: .55 } .cizim .olcu { stroke-width: 1.2 }
+.kataloglar .cizim, .levha, .urunler .cizim, .bekle > .cizim { background: #e3e4df }
+
+/* Ürün */
+.kataloglar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px }
+.kataloglar button { width: 100%; height: 100%; flex-direction: column; align-items: stretch; justify-content: start; text-align: left; gap: 4px; padding: 0 0 16px; background: transparent; color: var(--ink); border: 2px solid var(--ink) }
+.kataloglar button:hover:not(:disabled) { border-color: var(--turuncu); filter: none } .kataloglar strong { font: 700 21px/1.15 'Barlow Semi Condensed', sans-serif; padding: 12px 16px 0 } .kataloglar span { padding: 0 16px; font-weight: 400; font-size: 15px; color: var(--soluk); overflow-wrap: anywhere } .kataloglar button:disabled { opacity: .55 }
+.yukle { display: grid; gap: 6px; border: 2px dashed var(--cizgi); padding: 18px } .yukle span { font-weight: 400; color: var(--soluk) } .yukle { position: relative; cursor: pointer; justify-items: start } .yukle .dosya-sec { border: 2px solid var(--ink); border-radius: 3px; color: var(--ink); font-weight: 600; padding: 9px 18px; margin-top: 6px } .yukle:focus-within { outline: 3px solid var(--turuncu); outline-offset: 2px }
+.bekle { background: var(--beton); padding: 28px } .bekle > .cizim { max-width: 320px }
+.ilerleme { width: min(320px, 100%); height: 6px; background: var(--cizgi) } .ilerleme i { display: block; height: 100%; background: var(--turuncu); animation: dolu 1.4s linear both } @keyframes dolu { from { width: 0 } to { width: 100% } }
+.iki { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: start } .iki aside, .iki > div { display: grid; gap: 18px } .karne > div { gap: 36px }
+.form label:not(.satir) { display: grid; gap: 6px } .form fieldset { display: grid; gap: 0 } .form legend { font: 700 23px 'Barlow Semi Condensed', sans-serif; margin: 10px 0 }
+.satir { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: center; border-top: 1px solid var(--cizgi); padding: 10px 0 } .satir small { display: block; font-weight: 400; font-size: 14px; color: var(--soluk) }
+.onay { display: flex; gap: 12px; font-weight: 400; font-size: 15px } .onay strong { display: block; font-size: 17px }
+.liste > li { display: flex; flex-wrap: wrap; gap: 20px 32px; border-top: 2px solid var(--ink); padding: 20px 0 } .urunler .cizim { width: 260px; align-self: start } .urunler .esnek { display: grid; gap: 14px }
+.ozellik { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px 20px } dt { font-size: 14px; color: var(--soluk) } .ozellik dd, .kunye dd { font-weight: 500 }
+
+/* Pazar */
+.ulkeler li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) 92px 132px; gap: 24px; align-items: center; border-top: 1px solid var(--cizgi); padding: 16px 12px } .ulkeler li.secili { background: var(--beton) }
+.ulke p { font-size: 15px; color: var(--soluk); margin-top: 4px } .gosterge { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px } .gosterge span { display: block; font-size: 14px; color: var(--soluk) } .gosterge b { font-weight: 600 } .gosterge > div > i { display: block; height: 6px; background: var(--cizgi); margin-top: 6px } .gosterge i i { display: block; height: 100%; background: var(--turuncu) }
+.ulke-puan b { display: block; font: 700 38px/1 'Barlow Semi Condensed', sans-serif } .ulke-puan span, .kapali { font-size: 14px; color: var(--soluk) }
+.alt-cubuk { position: sticky; bottom: 0; background: var(--ink); color: var(--bg); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px }
+
+/* Keşif */
+.arama { background: var(--beton); padding: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px }
+.secenekler { display: flex; flex-wrap: wrap; gap: 6px 20px } .secenekler legend { float: left; margin-right: 20px; line-height: 44px } .secenekler label { display: flex; align-items: center; gap: 8px; min-height: 44px }
+.arama button:disabled { background: transparent; border-color: var(--cizgi) }
+.adimlar li { padding: 4px 0; color: var(--soluk) } .adimlar .simdi { color: var(--ink); font-weight: 600 } .adimlar .tamam { text-decoration: line-through }
+.sonuc-ust { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center } .sonuc-ust .secenekler { flex: 1 1 auto }
+.firmalar > li { padding: 0 } .firmalar > li > a { flex: 1; display: flex; flex-wrap: wrap; gap: 12px 32px; padding: 18px 0; text-decoration: none } .firmalar a:hover h3 { text-decoration: underline; text-decoration-color: var(--turuncu); text-decoration-thickness: 3px }
+.yer { color: var(--soluk); margin: 2px 0 6px } .durum { width: 210px; display: grid; gap: 3px; align-content: start; justify-items: start; font-size: 14px; color: var(--soluk) } .takipte { color: var(--turuncu); font-weight: 600 }
+.rozet { font-weight: 600; font-size: 15px; padding: 5px 11px; border-radius: 3px; border: 2px solid var(--ink); color: var(--ink); white-space: nowrap; margin-bottom: 4px } .rozet.yuksek { background: var(--ink); color: var(--bg) } .rozet.incelenmeli { border-style: dashed } .rozet.yetersiz, .rozet.liste-disi { border: 2px dotted var(--soluk); color: var(--soluk) }
+
+/* Karne */
+.neden { background: #f0662a; color: #191a18; padding: 22px } .neden p:first-of-type { font-size: 20px; font-weight: 500; line-height: 1.35 }
+table { width: 100%; border-collapse: collapse } th, td { text-align: left; vertical-align: top; padding: 11px 14px 11px 0; border-top: 1px solid var(--cizgi) } thead th { font-weight: 400; font-size: 14px; color: var(--soluk); border: 0 } tbody th { font-weight: 600 }
+.eslesme { display: block; font-size: 14px; font-weight: 600 } .eslesme.uyar { color: var(--turuncu) } .eslesme.kismen { color: var(--soluk) }
+.kaynak { width: 100% } .kaynak li { border-top: 1px solid var(--cizgi); padding: 10px 0 } .kaynak b { display: block; font-weight: 600 } .kaynak span { font-size: 15px; color: var(--soluk) }
+.kunye { background: var(--beton); padding: 18px; display: grid; gap: 12px } .siradaki h2 { margin-bottom: 6px } .nedenler { display: grid; gap: 8px }
+
+/* Takip */
+.asamalar { display: flex; flex-wrap: wrap; gap: 8px } .asamalar button { background: transparent; color: var(--ink); border-color: var(--cizgi); gap: 8px; font-weight: 500 } .asamalar button[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+.kontrol { width: 220px; display: grid; gap: 10px; align-content: start } .kontrol label { display: grid; gap: 4px; font-size: 14px } .kontrol .metin { justify-self: start; padding-inline: 0 }
+.takipler .esnek { display: grid; gap: 10px; align-content: start } .takipler .yer { margin: 0 } .not { display: flex; gap: 8px; max-width: 520px } .notlar li { display: flex; gap: 12px; padding: 4px 0; overflow-wrap: anywhere } .notlar span { flex: none; font-size: 14px; line-height: 24px; color: var(--soluk) }
+.csv { background: var(--beton); padding: 18px } .csv textarea { font: 14px/1.5 ui-monospace, monospace }
+
+/* Panel ve rehber */
+main .oncelik { background: var(--kapak); color: #191a18; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0; align-items: stretch } .oncelik .cizim { background: #e3e4df; height: 100%; padding: 16px } .oncelik > div { padding: clamp(22px, 3vw, 40px); display: grid; gap: 12px; align-content: center; justify-items: start } .oncelik h2 { font-size: clamp(26px, 3vw, 36px) } .oncelik .dugme { background: #191a18; border-color: #191a18; color: #fff }
+.sayilar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 2px solid var(--ink) } .sayilar div { padding: 14px 16px 14px 0; display: flex; flex-direction: column; justify-content: space-between } .sayilar dd { font: 700 44px/1 'Barlow Semi Condensed', sans-serif }
+.rehber li { align-items: center; justify-content: space-between } .rehber p { color: var(--soluk) } .rehber li > a { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center }
+
+@media (max-width: 960px) {
+  .kabuk { display: block } .yan { padding: 12px 0 0 } .marka { position: static; padding: 0 16px 8px } .yan nav { position: static; display: flex; overflow-x: auto; padding: 0 8px } .yan nav a { flex: none; gap: 8px; padding: 8px 12px; white-space: nowrap }
+  .iki { grid-template-columns: minmax(0, 1fr); gap: 28px } .levha { display: none }
+  .ulkeler li { grid-template-columns: minmax(0, 1fr) auto; gap: 14px 20px } .gosterge { grid-column: 1 / -1; grid-row: 2 } .ulke-puan { grid-column: 2; grid-row: 1; text-align: right } .ulkeler li > button, .kapali { grid-column: 1 / -1 }
+}
+@media (max-width: 600px) {
+  .kataloglar { grid-template-columns: minmax(0, 1fr) } .kataloglar .cizim { height: 130px } .satir { grid-template-columns: minmax(0, 1fr); gap: 6px } .urunler .cizim, .durum, .kontrol { width: 100% }
+  main .oncelik { grid-template-columns: minmax(0, 1fr) } .oncelik .cizim { height: 170px } table { font-size: 15px } th, td { padding-right: 8px } .sayilar dd { font-size: 34px }
+  .alt-cubuk button { width: 100% }
+}
+@media (prefers-reduced-motion: reduce) { .ilerleme i { animation: none } }
