@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>İhracatçım tanıtım sayfası</title>
+<meta name="claude:search" content="İhracatçım ürününün Türkçe tanıtım sayfası. Üretici firmalar için yurt dışı alıcı araştırma aracını, örnek firma karnesini, pilot koşullarını ve sık sorulan soruları anlatır. Turuncu zemin üzerinde fan çizimi ve örnek karne vardır. Landing page, açılış sayfası.">
+<meta name="description" content="İhracatçım, üretici firmaların ürününe uygun yurt dışı alıcı adaylarını nedeni ve kaynağıyla gösterir. İlk pilot havalandırma ve iklimlendirme üreticileriyle yapılacak.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta property="og:title" content="Yurt dışı alıcı adaylarını nedeniyle birlikte görün">
+<meta property="og:description" content="Kataloğunuzu yükleyin, ülkeyi seçin, her adayın neden önerildiğini okuyun.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:image" content="https://ihracatcim.ostbilisim.com/onizleme.png">
+<link rel="icon" href="simge.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fontlar.css">
+<style>
+:root { color-scheme: light dark; --bg: light-dark(#fff, #171816); --ink: light-dark(#191a18, #f1f1ed); --soluk: light-dark(#575a54, #b3b5ae); --beton: light-dark(#e3e4df, #262824); --cizgi: light-dark(#c6c8c1, #41443d); --turuncu: #f0662a }
+:root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+html { scroll-behavior: smooth }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 Barlow, 'Segoe UI', system-ui, sans-serif; overflow-x: clip }
+h1, h2, h3 { font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-weight: 700; line-height: 1.08; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(36px, 5vw, 56px) } h2 { font-size: clamp(29px, 3.6vw, 42px) } h3 { font-size: 23px }
+p, ul, ol, dl, dd { margin: 0 } ul, ol, dl { padding: 0; list-style: none } p { max-width: 62ch } a { color: inherit; text-underline-offset: 4px }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px }
+.bant { padding: clamp(44px, 6vw, 88px) max(5vw, 16px) } .ic { max-width: 1200px; margin: auto; display: grid; gap: clamp(24px, 3.4vw, 44px) }
+.dugme { display: inline-flex; align-items: center; min-height: 50px; padding: 10px 22px; background: #191a18; color: #fff; font-weight: 600; text-decoration: none; border-radius: 3px } .dugme:hover { background: #3a3c37 }
+
+.ust { background: var(--turuncu); color: #191a18; padding-top: 20px }
+.ust nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 26px } .ust nav a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none } .ust nav a:hover { text-decoration: underline }
+.logo { margin-right: auto } .logo svg { width: 172px; height: auto }
+.acilis { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: clamp(24px, 4vw, 60px); align-items: center }
+.soz { display: grid; gap: 20px; justify-items: start } .soz p { font-size: 20px; line-height: 1.42 } .soz small { font-size: 15px }
+.sahne { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)) } .sahne > svg { grid-area: 1 / 1 / 2 / 11; width: 100%; background: #fff; align-self: start }
+.karne { grid-area: 1 / 5 / 2 / 13; align-self: end; margin-top: 62%; background: #191a18; color: #fff; padding: 20px 22px; display: grid; gap: 12px }
+.karne header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; align-items: center } .karne header span { background: var(--turuncu); color: #191a18; font-weight: 600; padding: 3px 10px; font-size: 15px }
+.karne p, .karne dd { font-size: 16px; line-height: 1.4 } .karne dl { display: grid; gap: 8px } .karne dl div { border-top: 1px solid #575a54; padding-top: 8px } .karne dt { color: #c6c8c1; font-size: 14px }
+.kurgu { grid-column: 1 / -1; font-size: 14px; padding-top: 10px; justify-self: end }
+
+.adimlar { counter-reset: a; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3vw, 44px) } .adimlar li { counter-increment: a; border-top: 3px solid var(--ink); padding-top: 14px; display: grid; gap: 10px; align-content: start } .adimlar h3::before { content: counter(a) '. ' }
+.ele { background: var(--beton) } .iki { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(24px, 5vw, 72px); align-items: start } .iki > div { display: grid; gap: 16px }
+.liste li { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 4px 20px; padding: 16px 0; border-top: 1px solid var(--soluk) } .liste p { color: var(--soluk) } .liste b { justify-self: end; align-self: start; font-weight: 600; font-size: 15px; padding: 4px 10px; border: 2px solid var(--ink); white-space: nowrap } .liste .al b { background: var(--turuncu); border-color: var(--turuncu); color: #191a18 } .liste .yok b { border-style: dashed } .liste .yok h3 { text-decoration: line-through; text-decoration-thickness: 2px }
+.sinir { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px clamp(24px, 5vw, 72px) } .sinir li { display: grid; gap: 6px; align-content: start } .sinir p { color: var(--soluk) }
+.pilot { background: #191a18; color: #fff } .pilot li { padding: 12px 0; border-top: 1px solid #575a54 }
+details { border-top: 1px solid var(--cizgi) } summary { cursor: pointer; min-height: 56px; padding: 15px 0; font-weight: 600; font-size: 19px } details p { padding-bottom: 20px; color: var(--soluk) }
+.son { background: var(--turuncu); color: #191a18 } .son .ic { justify-items: start } footer { background: #191a18; color: #fff; font-size: 15px; padding: 26px max(5vw, 16px) } footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 30px }
+#iletisim p { font-size: 20px }
+@media (max-width: 860px) { .acilis, .iki, .adimlar { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 560px) { .ust nav a:not(.logo):not(.kal) { display: none } .sinir { grid-template-columns: minmax(0, 1fr) } .sahne > svg { grid-area: 1 / 1 / 2 / 13 } .karne { grid-area: 1 / 2 / 2 / 13; margin-top: 58%; padding: 16px } .liste li { grid-template-columns: minmax(0, 1fr) } .liste b { justify-self: start; order: -1 } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+</style>
+</head>
+<body>
+<header class="bant ust"><div class="ic">
+  <nav aria-label="Sayfa bölümleri">
+    <a class="logo" aria-label="İhracatçım" href="#ust"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 305 64" aria-hidden="true"><path fill="#191a18" fill-rule="evenodd" d="M0 0H64V64H0ZM14 44L32 26V56H14ZM26 8H50V32Z"/><path fill="#191a18" d="M80.76 50.38V15.22Q80.76 14.96 80.94 14.78Q81.12 14.6 81.38 14.6H87.46Q87.72 14.6 87.91 14.78Q88.09 14.96 88.09 15.22V50.38Q88.09 50.64 87.91 50.82Q87.72 51 87.46 51H81.38Q81.12 51 80.94 50.82Q80.76 50.64 80.76 50.38ZM80.29 7.48Q80.29 5.66 81.43 4.51Q82.58 3.37 84.4 3.37Q86.22 3.37 87.36 4.51Q88.5 5.66 88.5 7.48Q88.5 9.24 87.33 10.41Q86.16 11.58 84.4 11.58Q82.63 11.58 81.46 10.41Q80.29 9.24 80.29 7.48ZM114.45 33.01V50.38Q114.45 50.64 114.27 50.82Q114.09 51 113.83 51H107.74Q107.48 51 107.3 50.82Q107.12 50.64 107.12 50.38V34.05Q107.12 32.23 106.24 31.19Q105.35 30.15 103.84 30.15Q102.28 30.15 101.37 31.21Q100.46 32.28 100.46 34.1V50.38Q100.46 50.64 100.28 50.82Q100.1 51 99.84 51H93.76Q93.5 51 93.31 50.82Q93.13 50.64 93.13 50.38V15.22Q93.13 14.96 93.31 14.78Q93.5 14.6 93.76 14.6H99.84Q100.1 14.6 100.28 14.78Q100.46 14.96 100.46 15.22V26.35Q100.46 26.51 100.57 26.53Q100.67 26.56 100.83 26.35Q102.7 23.86 106.34 23.86Q110.14 23.86 112.29 26.27Q114.45 28.69 114.45 33.01ZM134.21 24.53Q134.63 24.79 134.52 25.36L133.48 31.34Q133.43 31.97 132.76 31.71Q131.92 31.5 131.25 31.5Q130.62 31.5 129.9 31.66Q128.39 31.86 127.35 33.11Q126.31 34.36 126.31 36.13V50.38Q126.31 50.64 126.13 50.82Q125.94 51 125.68 51H119.6Q119.34 51 119.16 50.82Q118.98 50.64 118.98 50.38V24.9Q118.98 24.64 119.16 24.45Q119.34 24.27 119.6 24.27H125.68Q125.94 24.27 126.13 24.45Q126.31 24.64 126.31 24.9V26.98Q126.31 27.18 126.39 27.21Q126.46 27.24 126.57 27.08Q128.39 23.91 131.66 23.91Q133.07 23.91 134.21 24.53ZM158.34 32.64V50.38Q158.34 50.64 158.16 50.82Q157.98 51 157.72 51H151.63Q151.37 51 151.19 50.82Q151.01 50.64 151.01 50.38V48.92Q151.01 48.76 150.9 48.71Q150.8 48.66 150.7 48.82Q148.72 51.42 144.56 51.42Q141.02 51.42 138.66 49.6Q136.29 47.78 136.29 43.51Q136.29 35.04 146.9 35.04H150.75Q151.01 35.04 151.01 34.78V33.58Q151.01 32.02 150.1 31.08Q149.19 30.15 147.63 30.15Q146.38 30.15 145.55 30.72Q144.72 31.29 144.51 32.28Q144.35 32.8 143.78 32.8L137.49 32.44Q137.23 32.44 137.05 32.28Q136.86 32.12 136.92 31.86Q137.23 28.28 140.17 26.07Q143.1 23.86 147.58 23.86Q150.7 23.86 153.14 24.97Q155.58 26.09 156.96 28.09Q158.34 30.1 158.34 32.64ZM151.01 42.26V40.08Q151.01 39.82 150.75 39.82H147.84Q145.91 39.82 144.82 40.65Q143.73 41.48 143.73 43.04Q143.73 44.4 144.56 45.12Q145.39 45.85 146.74 45.85Q148.51 45.85 149.76 44.86Q151.01 43.88 151.01 42.26ZM162.6 43.15Q162.19 41.02 162.19 37.53Q162.19 34.93 162.6 32.02Q163.28 28.28 166.14 26.07Q169 23.86 173.32 23.86Q177.53 23.86 180.41 25.99Q183.3 28.12 183.98 31.6Q184.08 32.07 184.18 33.11Q184.18 33.68 183.56 33.79L177.58 34.36H177.48Q177.01 34.36 176.9 33.79Q176.9 33.42 176.85 33.27Q176.75 32.85 176.64 32.54Q176.33 31.5 175.45 30.82Q174.56 30.15 173.26 30.15Q171.86 30.15 170.98 30.98Q170.09 31.81 169.83 33.27Q169.52 34.98 169.52 37.58Q169.52 40.44 169.88 42.06Q170.14 43.46 171 44.29Q171.86 45.12 173.26 45.12Q174.77 45.12 175.68 44.29Q176.59 43.46 176.75 42.21L176.85 41.59Q176.9 41.33 177.09 41.15Q177.27 40.96 177.53 41.02L183.56 41.54Q184.13 41.64 184.13 42.21Q184.13 42.52 184.03 43.25Q183.51 47.05 180.62 49.23Q177.74 51.42 173.32 51.42Q168.95 51.42 166.11 49.21Q163.28 47 162.6 43.15ZM208.94 32.64V50.38Q208.94 50.64 208.75 50.82Q208.57 51 208.31 51H202.23Q201.97 51 201.79 50.82Q201.6 50.64 201.6 50.38V48.92Q201.6 48.76 201.5 48.71Q201.4 48.66 201.29 48.82Q199.32 51.42 195.16 51.42Q191.62 51.42 189.25 49.6Q186.89 47.78 186.89 43.51Q186.89 35.04 197.5 35.04H201.34Q201.6 35.04 201.6 34.78V33.58Q201.6 32.02 200.69 31.08Q199.78 30.15 198.22 30.15Q196.98 30.15 196.14 30.72Q195.31 31.29 195.1 32.28Q194.95 32.8 194.38 32.8L188.08 32.44Q187.82 32.44 187.64 32.28Q187.46 32.12 187.51 31.86Q187.82 28.28 190.76 26.07Q193.7 23.86 198.17 23.86Q201.29 23.86 203.74 24.97Q206.18 26.09 207.56 28.09Q208.94 30.1 208.94 32.64ZM201.6 42.26V40.08Q201.6 39.82 201.34 39.82H198.43Q196.51 39.82 195.42 40.65Q194.32 41.48 194.32 43.04Q194.32 44.4 195.16 45.12Q195.99 45.85 197.34 45.85Q199.11 45.85 200.36 44.86Q201.6 43.88 201.6 42.26ZM226.46 29.78H222.46Q222.2 29.78 222.2 30.04V41.74Q222.2 43.36 222.85 44.06Q223.5 44.76 224.85 44.71H225.89Q226.15 44.71 226.33 44.89Q226.51 45.07 226.51 45.33V50.38Q226.51 51 225.89 51Q225 51.05 223.29 51.05Q219.18 51.05 217.18 49.7Q215.18 48.35 215.18 44.6V30.04Q215.18 29.78 214.92 29.78H212.52Q212.26 29.78 212.08 29.6Q211.9 29.42 211.9 29.16V24.9Q211.9 24.64 212.08 24.45Q212.26 24.27 212.52 24.27H214.92Q215.18 24.27 215.18 24.01V18.03Q215.18 17.77 215.36 17.59Q215.54 17.41 215.8 17.41H221.57Q221.83 17.41 222.01 17.59Q222.2 17.77 222.2 18.03V24.01Q222.2 24.27 222.46 24.27H226.46Q226.72 24.27 226.9 24.45Q227.08 24.64 227.08 24.9V29.16Q227.08 29.42 226.9 29.6Q226.72 29.78 226.46 29.78ZM244.87 41.59Q244.92 41.33 245.1 41.15Q245.28 40.96 245.54 41.02L251.58 41.54Q252.15 41.64 252.15 42.21Q252.15 42.52 252.04 43.25Q251.58 46.42 249.44 48.5Q247.31 50.58 243.98 51.21Q243.67 51.31 243.88 51.52Q246.01 53.7 246.01 56.1Q246.01 56.77 245.86 57.4Q245.44 59.16 244.14 59.89Q242.84 60.62 241.12 60.62Q239.77 60.62 238.32 60.2Q237.8 60 237.85 59.42L238.21 56.93Q238.26 56.36 238.94 56.51Q239.36 56.62 239.62 56.62Q240.29 56.62 240.76 56.17Q241.23 55.73 241.23 54.95Q241.23 53.24 238.89 51.31L238.58 51.16Q235.35 50.53 233.25 48.43Q231.14 46.32 230.62 43.15Q230.2 41.02 230.2 37.53Q230.2 34.93 230.62 32.02Q231.3 28.28 234.16 26.07Q237.02 23.86 241.33 23.86Q245.54 23.86 248.43 25.99Q251.32 28.12 251.99 31.6Q252.1 32.07 252.2 33.11Q252.2 33.68 251.58 33.79L245.6 34.36H245.49Q245.02 34.36 244.92 33.79Q244.92 33.42 244.87 33.27Q244.76 32.85 244.66 32.54Q244.35 31.5 243.46 30.82Q242.58 30.15 241.28 30.15Q239.88 30.15 238.99 30.98Q238.11 31.81 237.85 33.27Q237.54 34.98 237.54 37.58Q237.54 40.44 237.9 42.06Q238.16 43.46 239.02 44.29Q239.88 45.12 241.28 45.12Q242.79 45.12 243.7 44.29Q244.61 43.46 244.76 42.21ZM255.53 50.38V24.9Q255.53 24.64 255.71 24.45Q255.89 24.27 256.15 24.27H262.24Q262.5 24.27 262.68 24.45Q262.86 24.64 262.86 24.9V50.38Q262.86 50.64 262.68 50.82Q262.5 51 262.24 51H256.15Q255.89 51 255.71 50.82Q255.53 50.64 255.53 50.38ZM301.86 33.06V50.38Q301.86 50.64 301.68 50.82Q301.5 51 301.24 51H295.2Q294.94 51 294.76 50.82Q294.58 50.64 294.58 50.38V34.1Q294.58 32.28 293.72 31.21Q292.86 30.15 291.41 30.15Q289.9 30.15 289.02 31.21Q288.13 32.28 288.13 34.05V50.38Q288.13 50.64 287.95 50.82Q287.77 51 287.51 51H281.48Q281.22 51 281.03 50.82Q280.85 50.64 280.85 50.38V34.1Q280.85 32.28 279.97 31.21Q279.08 30.15 277.63 30.15Q276.12 30.15 275.24 31.21Q274.35 32.28 274.35 34.05V50.38Q274.35 50.64 274.17 50.82Q273.99 51 273.73 51H267.7Q267.44 51 267.25 50.82Q267.07 50.64 267.07 50.38V24.9Q267.07 24.64 267.25 24.45Q267.44 24.27 267.7 24.27H273.73Q273.99 24.27 274.17 24.45Q274.35 24.64 274.35 24.9V26.25Q274.35 26.4 274.46 26.46Q274.56 26.51 274.66 26.35Q275.76 25.05 277.21 24.45Q278.67 23.86 280.33 23.86Q282.67 23.86 284.36 24.82Q286.05 25.78 286.99 27.6Q287.04 27.7 287.14 27.68Q287.25 27.65 287.35 27.5Q288.5 25.57 290.26 24.71Q292.03 23.86 294.06 23.86Q297.86 23.86 299.86 26.27Q301.86 28.69 301.86 33.06Z"/></svg></a>
+    <a href="#nasil">Nasıl çalışır</a><a href="#eleme">Kimler listede</a><a href="#sorular">Sorular</a><a class="kal" href="#iletisim">Pilota katılın</a>
+  </nav>
+  <div class="acilis" id="ust">
+    <div class="soz">
+      <h1>Ürününüze uygun yurt dışı alıcı adaylarını nedeniyle birlikte görün</h1>
+      <p>Kataloğunuzu yükleyin, ülkeyi seçin. İhracatçım internette alıcı olabilecek firmaları araştırır, her birinin neden önerildiğini kaynağıyla yazar.</p>
+      <a class="dugme" href="#iletisim">Pilota katılın</a>
+      <small>İlk sürüm hazırlanıyor. Pilot, havalandırma ve iklimlendirme üreticileriyle başlayacak.</small>
+    </div>
+    <div class="sahne">
+      <svg viewBox="0 0 440 320" role="img" aria-label="Ölçüleri yazılı santrifüj fan çizimi" font-family="Barlow, sans-serif" font-size="14">
+        <g transform="translate(-30 -2) scale(1.32)" stroke="#191a18" stroke-width="1.7" stroke-linejoin="round" fill="none">
+          <path fill="#f0662a" d="M148 28H262V84H232C240 98 240 112 236 126C226 164 192 186 152 184C106 182 74 148 76 106C78 62 108 32 148 28Z"/>
+          <path fill="#c9490f" stroke="none" d="M236 126C226 164 192 186 152 184C128 183 108 174 95 159C120 172 190 172 218 118L232 84C240 98 240 112 236 126Z"/>
+          <path fill="#191a18" d="M262 22h9v68h-9z"/><circle fill="#fff" cx="152" cy="108" r="52"/>
+          <g id="kanat" stroke-width="4" stroke-linecap="round"></g>
+          <circle fill="#c6c8c1" cx="152" cy="108" r="22"/><circle fill="#191a18" cx="152" cy="108" r="5"/>
+          <path fill="#8d9088" d="M104 176L92 200H212L200 174"/>
+          <path stroke-width=".8" stroke-dasharray="14 4 3 4" d="M56 108H252M152 12V208"/>
+        </g>
+        <g fill="#191a18"><text x="342" y="62">Hava debisi</text><text x="342" y="80" font-weight="600">45.000</text><text x="342" y="97" font-weight="600">m³/sa</text><text x="14" y="28">Belge</text><text x="14" y="46" font-weight="600">CE</text></g>
+      </svg>
+      <article class="karne">
+        <header><h3>Esempio Ventilazione</h3><span>Yüksek uyum</span></header>
+        <p>Bologna, İtalya. Havalandırma distribütörü.</p>
+        <dl>
+          <div><dt>Neden önerildi?</dt><dd>Ürün listesinde endüstriyel fan var ve başka üreticilerin ürünlerini satıyor.</dd></div>
+          <div><dt>Kaynak</dt><dd>Firmanın kendi web sitesi, ürünler sayfası</dd></div>
+          <div><dt>Şu anda alım yapıyor mu?</dt><dd>Bilinmiyor</dd></div>
+        </dl>
+      </article>
+      <p class="kurgu">Örnek ekrandır, firma kurgusaldır.</p>
+    </div>
+  </div>
+</div></header>
+
+<main>
+<section class="bant" id="nasil"><div class="ic">
+  <h2>Katalogdan aday listesine üç adım</h2>
+  <ol class="adimlar">
+    <li><h3>Kataloğunuzu yükleyin</h3><p>PDF’ten ürün adı, teknik özellikler ve kategori çıkarılır. Yanlış olanı düzeltirsiniz, siz onaylamadan arama başlamaz.</p></li>
+    <li><h3>Ülkeyi seçin</h3><p>Hangi ülkede ve ne tür alıcı aradığınızı söylersiniz: distribütör, proje firması, toptancı ya da makine üreticisi.</p></li>
+    <li><h3>Adayları inceleyin</h3><p>Her firmanın web sitesini, sitesinde yayımladığı genel iletişim bilgisini, önerilme nedenini ve kaynağını okursunuz.</p></li>
+  </ol>
+</div></section>
+
+<section class="bant ele" id="eleme"><div class="ic iki">
+  <div><h2>Uymayan firma da nedeniyle elenir</h2><p>Uzun bir firma listesini tek tek ayıklamak sizin işiniz olmamalı. Bu örnekte bir santrifüj fan için dört tür firma değerlendiriliyor.</p><p>Uyum yalnızca iki şeye bakar: firma bu ürün grubuyla çalışıyor mu ve alıcı rolünde mi?</p></div>
+  <ul class="liste">
+    <li class="al"><div><h3>Havalandırma distribütörü</h3><p>Fan satıyor, başka üreticilerle çalışıyor.</p></div><b>Yüksek uyum</b></li>
+    <li><div><h3>Mekanik tesisat firması</h3><p>Projelerinde fan kullanabilir, kapsamına bakmak gerekir.</p></div><b>Orta uyum</b></li>
+    <li class="yok"><div><h3>Fan üreticisi</h3><p>Aynı ürünü kendisi üretiyor. Alıcı değil, rakip.</p></div><b>Listede yok</b></li>
+    <li class="yok"><div><h3>Ev tipi klima mağazası</h3><p>Ürün grubu ve satış kanalı uymuyor.</p></div><b>Listede yok</b></li>
+  </ul>
+</div></section>
+
+<section class="bant"><div class="ic">
+  <h2>Neyi yapmadığını baştan bilin</h2>
+  <ul class="sinir">
+    <li><h3>Satış garantisi vermez</h3><p>Yüksek uyum, firmanın ürününüzle ilgili olduğunu gösterir. Satın alacağı anlamına gelmez.</p></li>
+    <li><h3>Bilmediğini doldurmaz</h3><p>Alım talebi, kapasite ya da e-posta bulunamadıysa “bilinmiyor” yazar.</p></li>
+    <li><h3>Sizin adınıza yazışmaz</h3><p>E-posta göndermez. Kiminle, ne zaman ve nasıl iletişime geçeceğinize siz karar verirsiniz.</p></li>
+    <li><h3>Danışmanın yerini almaz</h3><p>Gümrük, belge ve sözleşme konularında resmî kaynaklara ve uzmana başvurmanız gerekir.</p></li>
+  </ul>
+</div></section>
+
+<section class="bant pilot"><div class="ic iki">
+  <div><h2>İlk pilot havalandırma ve iklimlendirme üreticileri için</h2><p>Tek sektörle başlıyoruz, çünkü bir fanın kime satılacağını doğru anlamak için o sektörü iyi bilmek gerekir. Sonuç iyi olursa diğer sanayi kollarına geçeceğiz.</p></div>
+  <ul>
+    <li>Türkiye’de üretim yapıyorsunuz.</li>
+    <li>Fan, eşanjör, filtre, klima santrali ya da benzeri bir ürününüz var.</li>
+    <li>Ürününüzün PDF kataloğu veya teknik föyü hazır.</li>
+    <li>Çıkan adayları inceleyip “uygun” ya da “uygun değil” demeye vakit ayırabilirsiniz.</li>
+  </ul>
+</div></section>
+
+<section class="bant" id="sorular"><div class="ic iki">
+  <h2>Sık sorulan sorular</h2>
+  <div style="gap:0">
+    <details open><summary>Ücreti ne kadar?</summary><p>Fiyat henüz belirlenmedi. Pilotta araştırma başına maliyeti ölçüp sonra açıklayacağız.</p></details>
+    <details><summary>Ticaret Bakanlığının Kolay İhracat Platformu varken neden bunu kullanayım?</summary><p>Kolay İhracat Platformu ücretsizdir, pazar önerisi ve ithalatçı bilgisi verir. Onu da kullanmanızı öneririz. İhracatçım kataloğunuzdaki teknik ürünle firmanın ne sattığını karşılaştırmaya odaklanır ve her aday için nedenini yazar.</p></details>
+    <details><summary>İngilizce bilmem gerekiyor mu?</summary><p>Programı kullanmak için hayır, ekranlar ve açıklamalar Türkçedir. Alıcıyla yazışırken onun anlayacağı bir dil gerekir.</p></details>
+    <details><summary>Bulunan firmalara toplu e-posta atabilir miyim?</summary><p>Kurallar ülkeye göre değişir ve bazı ülkelerde önceden izin gerekir. Toplu gönderimden önce hukukçunuza danışın.</p></details>
+    <details><summary>Her firma için e-posta adresi gelir mi?</summary><p>Hayır. Yalnızca firmanın kendi sitesinde yayımladığı genel iletişim bilgisi gösterilir. Yoksa boş bırakılır.</p></details>
+  </div>
+</div></section>
+</main>
+
+<section class="bant son" id="iletisim"><div class="ic">
+  <h2>Bir ürününüzle deneyelim</h2>
+  <p>Ürününüzü ve hedeflediğiniz ülkeyi yazın, pilot başladığında size dönelim.</p>
+  <p id="adres"><strong>İletişim adresi yayından önce buraya eklenecek.</strong></p>
+</div></section>
+<footer><div class="ic"><span>İhracatçım, OST Bilişim</span><span>Ekran örneklerindeki firmalar kurgusaldır.</span></div></footer>
+<script>
+{
+  // Yayından önce doldurun. Boşken sayfa adresin eksik olduğunu yazar.
+  const EPOSTA = '';
+  document.getElementById('kanat').innerHTML = Array.from({ length: 12 }, (_, i) => `<path d="M152 84Q160 72 154 60" transform="rotate(${i * 30} 152 108)"/>`).join('');
+  if (EPOSTA) {
+    const a = document.createElement('a');
+    a.className = 'dugme';
+    a.href = `mailto:${EPOSTA}?subject=${encodeURIComponent('İhracatçım pilot başvurusu')}`;
+    a.textContent = EPOSTA;
+    document.getElementById('adres').replaceChildren(a);
+  }
+}
+</script>
+</body>
+</html>
