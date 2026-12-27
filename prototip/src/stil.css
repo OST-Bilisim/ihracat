@@ -42,7 +42,7 @@ label { font-weight: 500 } fieldset { border: 0; padding: 0; margin: 0 } legend 
 .yan nav, .marka { position: sticky } .marka { top: 24px; display: flex; align-items: center; gap: 10px; font-size: 26px; padding: 0 20px 24px; text-decoration: none } .marka svg { width: 36px; flex: none } .yan nav { top: 84px }
 .yan nav a { display: flex; justify-content: space-between; align-items: center; min-height: 46px; padding: 8px 20px; text-decoration: none; font-weight: 500 }
 .yan nav a:hover { text-decoration: underline } .yan nav a[aria-current] { background: var(--ink); color: var(--bg) }
-.ornek { max-width: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px clamp(16px, 3vw, 40px); border-bottom: 1px solid var(--cizgi); font-size: 14px; color: var(--soluk) } .ornek button { font-size: 14px; flex: none }
+.ornek { max-width: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px clamp(16px, 3vw, 40px); border-bottom: 1px solid var(--cizgi); font-size: 14px; color: var(--soluk) } .ornek > div { display: flex; flex: none } .ornek button { font-size: 14px } .kayit { margin: 16px clamp(16px, 3vw, 40px) 0 }
 main { max-width: 1120px; padding: clamp(24px, 3vw, 40px) clamp(16px, 3vw, 40px) 64px; display: grid; gap: 28px; align-content: start }
 main > form, main section { display: grid; gap: 14px; justify-items: start } main > form { gap: 28px; justify-items: stretch }
 .baslik { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: end } .baslik > div { flex: 1 1 380px } .baslik p { margin-top: 10px; color: var(--soluk) }
@@ -76,8 +76,10 @@ main > form, main section { display: grid; gap: 14px; justify-items: start } mai
 .ulke p { font-size: 15px; color: var(--soluk); margin-top: 4px } .gosterge { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px } .gosterge span { display: block; font-size: 14px; color: var(--soluk) } .gosterge b { font-weight: 600 } .gosterge > div > i { display: block; height: 6px; background: var(--cizgi); margin-top: 6px } .gosterge i i { display: block; height: 100%; background: var(--turuncu) }
 .ulke-puan b { display: block; font: 700 38px/1 'Barlow Semi Condensed', sans-serif } .ulke-puan span, .kapali { font-size: 14px; color: var(--soluk) }
 .alt-cubuk { position: sticky; bottom: 0; background: var(--ink); color: var(--bg); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px }
+.ulkeler.yalin li { grid-template-columns: minmax(0, 1fr) 132px } .alt-cubuk { z-index: 1 }
 
 /* Keşif */
+.son { overflow-wrap: anywhere }
 .arama { background: var(--beton); padding: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px }
 .secenekler { display: flex; flex-wrap: wrap; gap: 6px 20px } .secenekler legend { float: left; margin-right: 20px; line-height: 44px } .secenekler label { display: flex; align-items: center; gap: 8px; min-height: 44px }
 .arama button:disabled { background: transparent; border-color: var(--cizgi) }

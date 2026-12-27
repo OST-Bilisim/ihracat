@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Cizim } from './Cizim'
 import { Baslik, Bilgi, Bilinmiyor } from './ortak'
-import { git, guncelle, useDurum } from './durum'
+import { GERCEK, git, guncelle, urunBul, useDurum } from './durum'
+import { katalogYukle } from './sunucu'
 import { URUNLER, type Urun, type UrunId } from './veri'
 
 export function Urunler() {
@@ -12,7 +13,7 @@ export function Urunler() {
       {urunler.length === 0 && <section className="bos"><h2>Henüz ürün eklemediniz</h2><p>Alıcı arayabilmek için önce bir ürününüzü tanıtın. Katalogdaki bilgiler sizin için doldurulur.</p><a className="dugme" href="#urun-ekle">İlk ürünü ekle</a></section>}
       <ul className="liste urunler">
         {urunler.map((k) => {
-          const u = URUNLER.find((x) => x.id === k.id)!
+          const u = urunBul(k.id)
           return (
             <li key={k.id}>
               <Cizim urun={k.id} />
@@ -27,6 +28,7 @@ export function Urunler() {
                   <button onClick={() => { guncelle({ secili: k.id }); git('pazar') }}>Pazar öner</button>
                   <button className="ikincil" onClick={() => { guncelle({ secili: k.id }); git('kesif') }}>Firma bul</button>
                   <button className="metin" onClick={() => { guncelle({ secili: k.id }); git('urun-duzenle') }}>Düzenle</button>
+                  {GERCEK && <UrunSil id={k.id} />}
                 </div>
               </div>
             </li>
@@ -37,7 +39,53 @@ export function Urunler() {
   )
 }
 
+function UrunSil({ id }: { id: UrunId }) {
+  const [emin, setEmin] = useState(false)
+  const sil = () => guncelle((d) => ({
+    urunler: d.urunler.filter((u) => u.id !== id), takip: d.takip.filter((t) => t.urun !== id), elenen: d.elenen.filter((e) => e.urun !== id),
+    secili: d.secili === id ? d.urunler.find((u) => u.id !== id)?.id ?? null : d.secili,
+  }))
+  return emin ? <><span>Ürün ve takipleri silinsin mi?</span><button className="ikincil" onClick={sil}>Sil</button><button className="metin" onClick={() => setEmin(false)}>Vazgeç</button></> : <button className="metin" onClick={() => setEmin(true)}>Sil</button>
+}
+
 export function UrunEkle() {
+  return GERCEK ? <GercekUrunEkle /> : <OrnekUrunEkle />
+}
+
+function GercekUrunEkle() {
+  const { okunan } = useDurum()
+  const [dosya, setDosya] = useState('')
+  const [secilen, setSecilen] = useState<Urun | null>(null)
+  const [hata, setHata] = useState('')
+
+  async function yukle(f: File) {
+    setHata(''); setDosya(f.name)
+    try {
+      const yeni = await katalogYukle(f)
+      if (!yeni.length) setHata('Bu dosyada ürün bulunamadı. Başka bir katalog deneyin.')
+      if (yeni.length === 1) setSecilen(yeni[0])
+    } catch (e) { setHata((e as Error).message) }
+    setDosya('')
+  }
+  if (secilen) return <UrunFormu urun={secilen} />
+  if (dosya) return <section className="bekle" role="status"><Cizim urun="" /><h1>Katalog okunuyor</h1><p>{dosya}. Bir iki dakika sürebilir, bu sayfada kalın.</p></section>
+  return (
+    <>
+      <Baslik alt="Kataloğunuzu yükleyin. Ürün bilgileri otomatik doldurulur, siz kontrol edip onaylarsınız.">Hangi ürününüzü yurt dışına satmak istiyorsunuz?</Baslik>
+      {hata && <p className="uyari" role="alert">{hata}</p>}
+      <label className="yukle" htmlFor="katalog-dosya">
+        <strong>Ürün kataloğu</strong><span>PDF, en çok 20 MB. Dosya okunmak için Claude API’ye gönderilir, sunucuda saklanmaz.</span>
+        <span className="dosya-sec">PDF seç</span>
+        <input className="gizli" id="katalog-dosya" type="file" accept="application/pdf" onChange={(e) => { const f = e.target.files?.[0]; if (f) yukle(f) }} />
+      </label>
+      {okunan.length > 0 && <><h2>Katalogdan okunan ürünler</h2><ul className="kataloglar">
+        {okunan.map((u) => <li key={u.id}><button onClick={() => setSecilen(u)}><strong>{u.ad}</strong><span>{u.katalog}</span></button></li>)}
+      </ul></>}
+    </>
+  )
+}
+
+function OrnekUrunEkle() {
   const { urunler } = useDurum()
   const [secilen, setSecilen] = useState<Urun | null>(null)
   const [okunuyor, setOkunuyor] = useState(false)
@@ -82,7 +130,7 @@ export function UrunEkle() {
 }
 
 export function UrunDuzenle({ id }: { id: UrunId }) {
-  return <UrunFormu urun={URUNLER.find((u) => u.id === id)!} />
+  return <UrunFormu urun={urunBul(id)} />
 }
 
 function UrunFormu({ urun }: { urun: Urun }) {
@@ -94,8 +142,8 @@ function UrunFormu({ urun }: { urun: Urun }) {
   const [degerler, setDegerler] = useState<Record<string, string>>(eski?.degerler ?? Object.fromEntries(urun.ozellikler.map((o) => [o.id, o.deger])))
 
   function kaydet() {
-    const yeni = { id: urun.id, ad: ad.trim(), kullanim, hsOnay, degerler }
-    guncelle((d) => ({ urunler: eski ? d.urunler.map((k) => (k.id === urun.id ? yeni : k)) : [...d.urunler, yeni], secili: urun.id }))
+    const yeni = { id: urun.id, ad: ad.trim(), kullanim, hsOnay, degerler, ...(GERCEK && { tanim: urun }) }
+    guncelle((d) => ({ urunler: eski ? d.urunler.map((k) => (k.id === urun.id ? yeni : k)) : [...d.urunler, yeni], secili: urun.id, okunan: d.okunan.filter((u) => u.id !== urun.id) }))
     git(eski ? 'urunler' : 'pazar')
   }
   return (
@@ -109,7 +157,7 @@ function UrunFormu({ urun }: { urun: Urun }) {
             <legend>Teknik özellikler</legend>
             {urun.ozellikler.map((o) => (
               <label key={o.id} htmlFor={`oz-${o.id}`} className="satir">
-                <span>{o.ad}<small>{o.sayfa ? `Katalog, sayfa ${o.sayfa}` : 'Katalogda bulunamadı'}</small></span>
+                <span>{o.ad}<small>{o.sayfa ? `Katalog, sayfa ${o.sayfa}` : o.deger ? 'Sayfası belirlenemedi' : 'Katalogda bulunamadı'}</small></span>
                 <input id={`oz-${o.id}`} value={degerler[o.id] ?? ''} placeholder="Boş kalırsa bilinmiyor sayılır" onChange={(e) => setDegerler({ ...degerler, [o.id]: e.target.value })} />
               </label>
             ))}
@@ -119,7 +167,7 @@ function UrunFormu({ urun }: { urun: Urun }) {
           <div className="levha"><Cizim urun={urun.id} /></div>
           <label className="onay" htmlFor="hs-onay">
             <input id="hs-onay" type="checkbox" checked={hsOnay} onChange={(e) => setHsOnay(e.target.checked)} />
-            <span><strong>HS kodu {urun.hs} doğru</strong>{urun.hsAd}. Bu kod bir tahmindir. Onaylamazsanız ülkeler puanla sıralanmaz. Emin değilseniz gümrük müşavirinize sorun.</span>
+            <span><strong>HS kodu {urun.hs} doğru</strong>{urun.hsAd}. Bu kod bir tahmindir. {!GERCEK && 'Onaylamazsanız ülkeler puanla sıralanmaz. '}Emin değilseniz gümrük müşavirinize sorun.</span>
           </label>
           <button type="submit">{eski ? 'Değişiklikleri kaydet' : 'Ürünü onayla'}</button>
         </aside>
