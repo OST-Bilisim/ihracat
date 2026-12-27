@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Baslik, Bos, Rozet } from './ortak'
 import { UrunSecici } from './Pazar'
 import type { KayitliUrun } from './durum'
-import { aramaAnahtari, firmalar, GERCEK, guncelle, tarihYaz, useDurum } from './durum'
+import { ARAMA_VAR, aramaAnahtari, firmalar, gecerliUlkeler, guncelle, tarihYaz, useDurum } from './durum'
 import { uyum, type Bant } from './puan'
 import { arastir, useSunucu } from './sunucu'
 import { ULKELER, type Firma, type Tur, type UrunId } from './veri'
@@ -14,11 +14,12 @@ const sonKanit = (f: Firma) => f.kanit.map((k) => k.tarih).sort().at(-1)!
 export const firmaUyumu = (f: Firma, urun: UrunId) => uyum(f.urun[urun].puan, f.rolPuan)
 
 export function Kesif() {
-  const { urunler, secili, ulkeler, aranan, takip, elenen } = useDurum()
+  const { urunler, secili, ulkeler: tumUlkeler, aranan, takip, elenen } = useDurum()
   const [adim, setAdim] = useState(-1)
   const [turler, setTurler] = useState<Tur[]>([])
   const [sira, setSira] = useState('uyum')
-  const urun = urunler.find((u) => u.id === secili)
+  const urun = urunler.find((u) => u.id === secili), kendi = Boolean(urun?.tanim)
+  const ulkeler = gecerliUlkeler(urun, tumUlkeler)
   const anahtar = urun ? aramaAnahtari(urun.id, ulkeler) : ''
 
   useEffect(() => {
@@ -32,7 +33,7 @@ export function Kesif() {
 
   if (!urun) return <Bos baslik="Önce bir ürün ekleyin" metin="Firmalar, ürününüzün özelliklerine göre bulunur." git="urun-ekle" dugme="Ürün ekle" />
 
-  const bitti = GERCEK || (aranan === anahtar && adim < 0)
+  const bitti = kendi || (aranan === anahtar && adim < 0)
   const tumu = firmalar().filter((f) => ulkeler.includes(f.ulke) && f.urun[urun.id]).map((f) => ({ f, ...firmaUyumu(f, urun.id) }))
   const elendi = (f: Firma) => elenen.find((e) => e.firma === f.id && e.urun === urun.id)
   const adaylar = tumu.filter((x) => x.bant !== 'liste-disi' && !elendi(x.f))
@@ -49,8 +50,8 @@ export function Kesif() {
 
   return (
     <>
-      <Baslik alt={`${urun.ad} satın alabilecek firmalar`} yan={<UrunSecici />}>Firma keşfi</Baslik>
-      {GERCEK ? <GercekArama urun={urun} /> : <div className="arama">
+      <Baslik alt={`${urun.ad} satın alabilecek firmalar${kendi ? '' : ' (kurgusal örnek)'}`} yan={<UrunSecici />}>Firma keşfi</Baslik>
+      {kendi ? ARAMA_VAR ? <GercekArama urun={urun} /> : <AramaKapali /> : <div className="arama">
         <fieldset className="secenekler">
           <legend>Ülke</legend>
           {ULKELER.filter((u) => u.firmaVar).map((u) => (
@@ -70,7 +71,7 @@ export function Kesif() {
       )}
       {!bitti && adim < 0 && <p className="ipucu">{ulkeler.length ? 'Aramayı başlatmak için “Firmaları bul” düğmesine basın.' : <>Ülke seçin ya da <a href="#pazar">size ülke önermemizi isteyin</a>.</>}</p>}
 
-      {bitti && (!GERCEK || tumu.length > 0) && (
+      {bitti && (!kendi || tumu.length > 0) && (
         <>
           <div className="sonuc-ust">
             <h2>{adaylar.length} aday firma</h2>
@@ -104,6 +105,14 @@ export function Kesif() {
     </>
   )
 }
+
+const AramaKapali = () => (
+  <section className="bos">
+    <h2>Kendi ürününüz için firma araştırması henüz açık değil</h2>
+    <p>Kataloğunuz okundu ve ürününüz kaydedildi. Gerçek alıcı firmaları webde arama bu sürümde kapalı. Akışın nasıl çalıştığını örnek ürünlerden biriyle görebilirsiniz.</p>
+    <a className="dugme" href="#urun-ekle">Örnek ürün ekle</a>
+  </section>
+)
 
 function GercekArama({ urun }: { urun: KayitliUrun }) {
   const { ulkeler, is, firmalar: bulunan, aranan } = useDurum()

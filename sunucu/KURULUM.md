@@ -1,6 +1,6 @@
 # İhracatçım sunucu kurulumu
 
-Giriş sayfası, katalog okuma ve firma araştırması tek bir Node uygulamasıdır. Docker ile çalışır, dış bağımlılık indirmez.
+Giriş sayfası ve portal tek bir Node uygulamasıdır; Docker ile çalışır. İlk kurulum aşağıdadır. Katalog okuyucu ayrı bir konteynerdir ve güncelleme betiğiyle kurulur.
 
 ```sh
 cp ornek.env .env && chmod 600 .env     # yalnızca ilk kurulumda
@@ -18,19 +18,27 @@ ihracatcim.ostbilisim.com {
 
 Eski `basic_auth` satırları kaldırılır. Caddy bir konteynerde çalışıyorsa `127.0.0.1` yerine iki konteynerin ortak ağı kullanılır.
 
-- **API anahtarı:** `.env` içindeki `ANTHROPIC_API_KEY` satırına yazılır, sonra `docker compose up -d` çalıştırılır.
+- **API anahtarı (isteğe bağlı):** Yalnızca kendi ürünleri için webde firma araştırmasını açar, ücretlidir. `.env` içindeki `ANTHROPIC_API_KEY` satırına yazılır, sonra `docker compose up -d` çalıştırılır.
 - **Kullanıcı silme:** `docker compose exec uygulama node sunucu.mjs kullanici-sil ost`. `kullanici` komutu var olan adda şifreyi yeniler.
 - **Yedek:** `docker compose cp uygulama:/veri ./yedek`
 
 ## GitHub'dan güncelleme ("yeni sürümü yükle")
 
-Yayınlanan sürüm her zaman `main` dalıdır; numarası `sunucu/package.json` içindedir. Depoda derlenmiş dosya yoktur.
+Yayınlanan sürüm her zaman `main` dalıdır; numarası `sunucu/package.json` içindedir. Depoda derlenmiş dosya yoktur. `main` dalının temiz bir kopyasında:
 
-1. `main` dalını çekin.
-2. Depo kökünde derleyin (Node 22; yoksa `node:22-alpine` konteynerinde):
-   `npm ci --prefix prototip && npm ci --prefix sunucu && npm run paket --prefix sunucu`
-3. Kurulu klasördeki `sunucu.mjs`, `index.html` ve `giris.html` dosyalarını yedekleyip `sunucu/dist/` içindekilerle değiştirin. `.env`, `compose.yaml` ve Caddy ayarı aynı kalır.
-4. Kurulu klasörde `docker compose up -d --build` çalıştırın.
-5. `/saglik` adresinin "tamam" döndürdüğünü ve giriş sayfasının açıldığını kontrol edin. Sorun varsa yedekteki dosyaları geri koyun.
+```sh
+bash sunucu/yukle.sh
+```
+
+Betik kurulu siteyi kendisi bulur, bir Node konteynerinde derler, eski dosyaları `yedek-…` klasörüne alır, siteyi günceller ve katalog okuyucuyu kurar. Site açılmazsa önceki sürüme döner. `.env`, compose dosyası ve Caddy ayarı değişmez.
 
 **Şifreler ve kayıtlar korunmalı:** Güncellemede `kullanici` komutunu çalıştırmayın, var olan şifreyi yeniler. `docker compose down -v` çalıştırmayın, verileri siler. Kurulu klasörü ve Docker proje adını değiştirmeyin; değişirse Docker boş bir veri birimi açar.
+
+## Katalog okuyucu
+
+`ihracatcim-okuyucu` konteyneri, yüklenen PDF'leri açık kaynak Gemma 4 E2B modeliyle bu sunucuda okur. API anahtarı ve ücret gerektirmez. İlk açılışta 3,1 GB model indirir (`ihracatcim-model` birimi).
+
+- 6 GB boş bellek ve 8 GB boş disk ister. En çok 5,5 GB bellek kullanır, 10 dakika boş kalınca modeli bellekten çıkarır.
+- İşlemci önceliği düşüktür, dışarıya port açmaz.
+- Durdurma: `docker stop ihracatcim-okuyucu`. Site çalışmaya devam eder, katalog yükleyene okuyucunun çalışmadığını söyler.
+- Başka bir makinede çalışacaksa sitenin `.env` dosyasına `OKUYUCU_ADRES` yazılır.

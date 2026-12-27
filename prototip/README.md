@@ -2,9 +2,9 @@
 
 V0.2 brifindeki ana akışı gösteren tıklanabilir prototip: ürün ekle, ülke seç, firma bul, karneyi incele, takibe al.
 
-**Tüm firmalar, ticaret rakamları ve kaynaklar örnektir.** Tek başına açılan dosya katalog okumaz, internette arama yapmaz ve kimseye mesaj göndermez; girilen bilgiler yalnızca kullanıcının tarayıcısında durur.
+**Örnek ürünlerin firmaları, ticaret rakamları ve kaynakları kurgudur.** Örnek katalogların PDF'leri `ornek/` içindedir ve sayfadan açılır; `ornek/uret.mjs` ile üretilir, değerleri `src/veri.ts` ile karşılaştırır.
 
-Aynı arayüz `../sunucu` tarafından API anahtarıyla sunulduğunda gerçek araştırma açılır: örnek firmalar gizlenir, katalog ve firma bilgileri sunucudan gelir (`src/sunucu.ts`).
+Arayüz `../sunucu` tarafından sunulduğunda kullanıcı kendi PDF kataloğunu okutabilir. Kendi ürünü için firma araştırması yalnızca sunucuda API anahtarı varsa açıktır.
 
 ## Çalıştırma
 

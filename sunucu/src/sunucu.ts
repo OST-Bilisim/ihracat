@@ -6,10 +6,13 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
 import { Butce, ButceDoldu, MODELLER } from './butce.ts'
-import { ARAMA_PAYI, Bildirim, Claude, KATALOG_PAYI, type Ilerleme } from './claude.ts'
+import { ARAMA_PAYI, Claude, type Ilerleme } from './claude.ts'
 import { Depo } from './depo.ts'
 import type { Firma } from './dogrula.ts'
+import { Bildirim } from './hata.ts'
+import { coz, katalogOku, okuyucuDurumu, sayfaSec, type KatalogSonucu } from './katalog.ts'
 import { Oturum } from './oturum.ts'
+import { pdfMetni } from './pdf.ts'
 
 const ULKELER: Record<string, string> = { IT: 'İtalya', AZ: 'Azerbaycan', DE: 'Almanya', PL: 'Polonya', RO: 'Romanya', AE: 'Birleşik Arap Emirlikleri', UZ: 'Özbekistan' }
 const kisa = z.string().max(600)
@@ -19,6 +22,8 @@ const AramaGovdesi = z.object({
   bilinen: z.array(z.string().max(200)).max(100),
 })
 interface Is { id: string; kim: string; urunId: string; ulke: string; durum: 'suruyor' | 'bitti' | 'hata'; ilerleme: Ilerleme; firmalar: Firma[]; hata?: string }
+
+interface Okuma { kim: string; durum: 'suruyor' | 'bitti' | 'hata'; sonuc: KatalogSonucu; hata?: string }
 
 class Red extends Error { kod: number; constructor(kod: number, mesaj: string) { super(mesaj); this.kod = kod } }
 
@@ -44,15 +49,16 @@ function hataMetni(e: unknown): [number, string] {
   return [500, 'Beklenmeyen bir hata oluştu. Yeniden deneyin.']
 }
 
-export interface Ayar { veri: string; statik: string; claude: Claude | null; sinir: number }
+export interface Ayar { veri: string; statik: string; claude: Claude | null; sinir: number; okuyucu: string }
 
-export function uygulama({ veri, statik, claude, sinir }: Ayar) {
+export function uygulama({ veri, statik, claude, sinir, okuyucu }: Ayar) {
   const depo = new Depo(veri), oturum = new Oturum(depo), butce = new Butce(depo, sinir)
   const uygulamaSayfasi = readFileSync(join(statik, 'index.html'), 'utf8')
   const girisSayfasi = readFileSync(join(statik, 'giris.html'), 'utf8')
   const betikler = [...girisSayfasi.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`).join(' ')
   const girisKurali = `default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src ${betikler || "'none'"}; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`
   const isler = new Map<string, Is>()
+  const okumalar = new Map<string, Okuma>()
   const mesgul = new Set<string>()
 
   const json = (y: ServerResponse, kod: number, v: unknown) => y.writeHead(kod, { 'content-type': 'application/json; charset=utf-8' }).end(JSON.stringify(v))
@@ -85,7 +91,7 @@ export function uygulama({ veri, statik, claude, sinir }: Ayar) {
 
   async function api(istek: IncomingMessage, y: ServerResponse, yol: string, kim: string) {
     const is = `${istek.method} ${yol}`
-    if (is === 'GET /api/durum') return json(y, 200, { durum: depo.oku(`durum/${kim}.json`, null), kullanim: butce.ozet() })
+    if (is === 'GET /api/durum') return json(y, 200, { durum: depo.oku(`durum/${kim}.json`, null), kullanim: butce.ozet(), okuyucu: await okuyucuDurumu(okuyucu) })
     if (is === 'PUT /api/durum') {
       const v: unknown = JSON.parse((await govde(istek, 3_000_000)).toString('utf8'))
       if (typeof v !== 'object' || !v || Array.isArray(v)) throw new Red(400, 'Geçersiz veri.')
@@ -99,13 +105,28 @@ export function uygulama({ veri, statik, claude, sinir }: Ayar) {
       if (!a || a.kim !== kim) throw new Red(404, 'Araştırma yarıda kaldı. Yeniden başlatın.')
       return json(y, 200, { ...a, kullanim: butce.ozet() })
     }
-    if (!claude) throw new Red(503, 'Claude API anahtarı sunucuya eklenmedi.')
     if (is === 'POST /api/katalog') {
       const pdf = await govde(istek, 20_000_000)
-      if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Red(415, 'Bu dosya PDF değil.')
-      const urunler = await calistir(kim, KATALOG_PAYI, (harca) => claude.katalogOku(pdf, harca))
-      return json(y, 200, { urunler, kullanim: butce.ozet() })
+      if (pdf.subarray(0, 1024).indexOf('%PDF-') < 0) throw new Red(415, 'Bu dosya PDF değil.')
+      const hazir = await okuyucuDurumu(okuyucu)
+      if (hazir !== 'hazir') throw new Red(503, hazir === 'yok' ? 'Katalog okuyucu sunucuda çalışmıyor. Dosyanız okunmadı.' : 'Katalog okuyucu ilk açılış için hazırlanıyor. Birkaç dakika sonra yeniden deneyin.')
+      if ([...okumalar.values()].some((o) => o.kim === kim && o.durum === 'suruyor')) throw new Red(409, 'Süren bir okuma var. Bitmesini bekleyin.')
+      const o: Okuma = { kim, durum: 'suruyor', sonuc: { urunler: [], elenen: 0 } }, id = randomUUID()
+      okumalar.set(id, o)
+      let sayfalar: string[]
+      try { sayfalar = await pdfMetni(pdf) } catch { okumalar.delete(id); throw new Red(422, 'PDF açılamadı. Dosya bozuk veya şifreli olabilir.') }
+      if (sayfalar.join('').length < 80) { okumalar.delete(id); throw new Red(422, 'Bu PDF’te seçilebilir yazı yok, büyük olasılıkla taranmış bir resim. Kataloğun yazı içeren halini yükleyin.') }
+      katalogOku(sayfalar, okuyucu, (y) => { o.sonuc = coz(y.slice(0, y.lastIndexOf('\n') + 1), sayfalar) })
+        .then((sonuc) => Object.assign(o, { durum: 'bitti', sonuc }), (e) => Object.assign(o, { durum: 'hata', hata: hataMetni(e)[1] }))
+        .finally(() => setTimeout(() => okumalar.delete(id), 15 * 60_000).unref())
+      return json(y, 202, { id, sayfa: sayfalar.length, okunan: sayfaSec(sayfalar).map((i) => i + 1) })
     }
+    if (is.startsWith('GET /api/katalog/')) {
+      const o = okumalar.get(yol.slice('/api/katalog/'.length))
+      if (!o || o.kim !== kim) throw new Red(404, 'Katalog okuması yarıda kaldı. Dosyayı yeniden yükleyin.')
+      return json(y, 200, o)
+    }
+    if (!claude) throw new Red(503, 'Kendi ürünleriniz için firma araştırması bu sürümde kapalı.')
     if (is === 'POST /api/arama') {
       const g = AramaGovdesi.safeParse(JSON.parse((await govde(istek, 100_000)).toString('utf8')))
       if (!g.success) throw new Red(400, 'Ürün bilgileri geçersiz.')
@@ -141,7 +162,7 @@ export function uygulama({ veri, statik, claude, sinir }: Ayar) {
       if (yol.startsWith('/api/')) return await api(istek, y, yol, kim)
       if (yol !== '/') return yonlendir(y, '/')
       y.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "frame-ancestors 'none'; base-uri 'none'; form-action 'self'" })
-        .end(uygulamaSayfasi.replace('<html lang="tr"', `<html lang="tr" data-kullanici="${kim}" data-mod="${claude ? 'gercek' : 'ornek'}"`))
+        .end(uygulamaSayfasi.replace('<html lang="tr"', `<html lang="tr" data-kullanici="${kim}" data-arama="${claude ? 'var' : 'yok'}"`))
     } catch (e) {
       const [kod, hata] = e instanceof SyntaxError ? [400, 'Geçersiz istek.'] as const : hataMetni(e)
       if (!y.headersSent) json(y, kod, { hata }); else y.end()
@@ -164,6 +185,6 @@ async function ana() {
   if (!(sinir >= 0)) throw new Error('AYLIK_SINIR_USD bir sayı olmalı.')
   const claude = process.env.ANTHROPIC_API_KEY ? new Claude(new Anthropic(), model) : null
   const port = Number(process.env.PORT || 8080)
-  uygulama({ veri, statik: process.env.STATIK ?? import.meta.dirname, claude, sinir }).listen(port, () => console.log(`İhracatçım ${port} portunda. ${claude ? `Gerçek araştırma açık (${model}, ayda en çok ${sinir} $).` : 'API anahtarı yok: örnek veriyle çalışıyor.'}`))
+  uygulama({ veri, statik: process.env.STATIK ?? import.meta.dirname, claude, sinir, okuyucu: process.env.OKUYUCU_ADRES ?? 'http://ihracatcim-okuyucu:8081' }).listen(port, () => console.log(`İhracatçım ${port} portunda. ${claude ? `Firma araştırması açık (${model}, ayda en çok ${sinir} $).` : 'API anahtarı yok: firma araştırması kapalı.'}`))
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await ana()

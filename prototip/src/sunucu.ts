@@ -1,12 +1,14 @@
 import { useSyncExternalStore } from 'react'
 import { aramaAnahtari, guncelle, sunucudanBaslat, type Durum, type KayitliUrun } from './durum'
+import { pdfEkle } from './pdf'
 import type { Rubrik } from './puan'
 import type { Firma, Kanit, Teknik, Tur, Urun } from './veri'
 
-// Sunucuyla konuşan tek dosya. Yalnızca gerçek araştırma açıkken kullanılır.
+// Sunucuyla konuşan tek dosya. Yalnızca giriş yapılmışsa kullanılır.
 interface Kullanim { harcanan: number; sinir: number }
 const BOS_ILERLEME = { arama: 0, sayfa: 0, son: '' }
-let s = { kullanim: { harcanan: 0, sinir: 0 } as Kullanim, ilerleme: BOS_ILERLEME, hata: '', basliyor: false, kayitHatasi: false }
+interface Okuma { ad: string; basladi: number; urunler: OkunanUrun[] }
+let s = { okuma: null as Okuma | null, kullanim: { harcanan: 0, sinir: 0 } as Kullanim, ilerleme: BOS_ILERLEME, hata: '', basliyor: false, kayitHatasi: false }
 const dinleyen = new Set<() => void>()
 const yaz = (degisim: Partial<typeof s>) => { s = { ...s, ...degisim }; dinleyen.forEach((f) => f()) }
 export const useSunucu = () => useSyncExternalStore((f) => { dinleyen.add(f); return () => dinleyen.delete(f) }, () => s)
@@ -41,13 +43,29 @@ export async function baglan() {
   if (durum?.is) izle(durum.is)
 }
 
-interface OkunanUrun extends Omit<Urun, 'id' | 'katalog' | 'sayfa' | 'ozellikler'> { ozellikler: { ad: string; deger: string; sayfa: number | null }[] }
+interface OkunanUrun { ad: string; kullanim: string; hs: string; hsAd: string; ozellikler: { ad: string; deger: string; sayfa: number | null }[] }
+interface OkumaYaniti { durum: 'suruyor' | 'bitti' | 'hata'; sonuc: { urunler: OkunanUrun[]; elenen: number }; hata?: string }
+/** Kataloğu sunucuya okutur. Okuma sürerken bulunanlar `okuma` içinde görünür; sayfa değişse de sürer. */
 export async function katalogYukle(dosya: File): Promise<Urun[]> {
-  const { urunler, kullanim } = await cagir<{ urunler: OkunanUrun[]; kullanim: Kullanim }>('/api/katalog', { method: 'POST', body: dosya })
-  const yeni = urunler.map((u) => ({ ...u, id: crypto.randomUUID(), katalog: dosya.name, sayfa: 0, ozellikler: u.ozellikler.map((o, i) => ({ ...o, id: `o${i}` })) }))
-  yaz({ kullanim })
-  guncelle((d) => ({ okunan: [...d.okunan, ...yeni] }))
-  return yeni
+  const okuma = { ad: dosya.name, basladi: Date.now(), urunler: [] as OkunanUrun[] }
+  yaz({ okuma })
+  try {
+    const { id, sayfa, okunan } = await cagir<{ id: string; sayfa: number; okunan: number[] }>('/api/katalog', { method: 'POST', body: dosya })
+    for (let kopma = 0; ;) {
+      await new Promise((c) => setTimeout(c, 1000))
+      let o: OkumaYaniti
+      try { o = await cagir<OkumaYaniti>(`/api/katalog/${id}`); kopma = 0 } catch (e) {
+        if ((e as SunucuHatasi).kod !== 0 || ++kopma > 20) throw e
+        continue
+      }
+      if (o.durum === 'hata') throw new Error(o.hata)
+      if (o.durum === 'suruyor') { yaz({ okuma: { ...okuma, urunler: o.sonuc.urunler } }); continue }
+      const yeni: Urun[] = o.sonuc.urunler.map((u) => ({ ...u, id: crypto.randomUUID(), katalog: dosya.name, sayfa, okunan, elenen: o.sonuc.elenen, ozellikler: u.ozellikler.map((x, i) => ({ ...x, id: `o${i}` })) }))
+      yeni.forEach((u) => pdfEkle(u.id, dosya))
+      guncelle((d) => ({ okunan: [...d.okunan, ...yeni] }))
+      return yeni
+    }
+  } finally { yaz({ okuma: null }) }
 }
 
 export async function arastir(urun: KayitliUrun, ulke: string) {

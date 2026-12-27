@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,9 +10,11 @@ import { Butce, ButceDoldu, ucret } from './butce.ts'
 import { Claude } from './claude.ts'
 import { Depo } from './depo.ts'
 import { anahtar, dogrula, kisisel, type HamFirma } from './dogrula.ts'
+import { araligaTamamla, birimEkle, coz, sayfaBul, sayfaSec } from './katalog.ts'
 import { Oturum } from './oturum.ts'
 import { uygulama } from './sunucu.ts'
-import { taklitClaude } from './taklit.ts'
+import { pdfMetni } from './pdf.ts'
+import { taklitClaude, taklitOkuyucu } from './taklit.ts'
 
 const klasor = () => mkdtempSync(join(tmpdir(), 'ihr-'))
 const ham = (d: Partial<HamFirma> = {}): HamFirma => ({
@@ -51,6 +53,31 @@ test('şifre yenilenince ve kullanıcı silinince oturum düşer', async () => {
   await o.sifreVer('ayca'); assert.equal(o.kim(c), null)
 })
 
+const ORNEK = (ad: string) => new URL(`../../prototip/ornek/${ad}.pdf`, import.meta.url)
+test('PDF tablosu sayfa sayfa, sütunları ayrık çıkar', async () => {
+  const s = await pdfMetni(readFileSync(ORNEK('santrifuj-fan-katalogu')))
+  assert.equal(s.length, 6); assert.ok(s[2].includes('SF-250 | 1.500–4.000 | 400–1.200'))
+})
+test('değerin sayfası bulunur, katalogda olmayan elenir', () => {
+  const s = ['Kapak CE', 'Güç 5 kW\nBasınç 10 bar', 'Belge\nCE işareti']
+  assert.equal(sayfaBul('10 bar', 'Basınç', s), 2); assert.equal(sayfaBul('CE', 'Belge', s), 3)
+  assert.equal(sayfaBul('110 bar', 'Basınç', s), null); assert.equal(sayfaBul('0 bar', 'Basınç', s), null)
+})
+test('tek satır değeri sütun aralığına tamamlanır', () => {
+  const t = 'Type | Airflow (m³/h) | Power (kW)\nAX-1 | 1,850 | 0.12\nAX-2 | 21,600 | 2.2\nAX-3 | 7,400 | 0.55\nNot'
+  assert.equal(araligaTamamla('Debi (m³/h)', '1,850', t), '1,850–21,600 m³/h')
+  assert.equal(araligaTamamla('Güç', '0.12 kW', t), '0.12–2.2 kW')
+  assert.equal(araligaTamamla('Güç', '3 kW', t), '3 kW')
+  assert.equal(araligaTamamla('Ses', '58', 'Type | Noise dB(A)\nA | 58\nB | 76'), '58–76 dB(A)')
+  assert.equal(birimEkle('Power', '0.12–2.2', t), '0.12–2.2 kW')
+  assert.equal(birimEkle('Debi', '400–1.200', 'Basınç\n400–1.200 Pa'), '400–1.200 Pa')
+  assert.equal(coz('ÜRÜN: **Fan**\n- Debi (m³/h): 1,850\n- Güç: 77 kW', [t]).elenen, 1)
+})
+test('uzun katalogda ilk sayfalar ve teknik sayfalar seçilir', () => {
+  const s = Array.from({ length: 40 }, (_, i) => (i === 30 ? 'Güç 5 kW, basınç 10 bar, debi 20 m³/h '.repeat(20) : 'Genel bilgi yazısı '.repeat(60)))
+  const x = sayfaSec(s); assert.ok(x.includes(0) && x.includes(1) && x.includes(30) && x.length < 15)
+})
+
 // --- HTTP: gerçek SDK, taklit Claude sunucusu ---
 let taban: string, sifre: string, kapat: () => void, cerez: string
 const istek = (yol: string, a: RequestInit & { baslik?: Record<string, string> } = {}) => fetch(taban + yol, { redirect: 'manual', ...a, headers: { 'sec-fetch-site': 'same-origin', ...(cerez && { cookie: cerez }), ...a.baslik } })
@@ -61,10 +88,11 @@ before(async () => {
   writeFileSync(join(statik, 'giris.html'), '<p>{{hata}}</p><input value="{{kullanici}}"><script>1</script>')
   sifre = await new Oturum(new Depo(veri)).sifreVer('ost')
   const taklit = taklitClaude().listen(0); await once(taklit, 'listening')
+  const okuyucu = taklitOkuyucu().listen(0); await once(okuyucu, 'listening')
   const claude = new Claude(new Anthropic({ apiKey: 'test', baseURL: `http://127.0.0.1:${(taklit.address() as AddressInfo).port}` }), 'claude-opus-5-6')
-  const s = uygulama({ veri, statik, claude, sinir: 20 }).listen(0); await once(s, 'listening')
+  const s = uygulama({ veri, statik, claude, sinir: 20, okuyucu: `http://127.0.0.1:${(okuyucu.address() as AddressInfo).port}` }).listen(0); await once(s, 'listening')
   taban = `http://127.0.0.1:${(s.address() as AddressInfo).port}`; cerez = ''
-  kapat = () => { s.close(); taklit.close() }
+  kapat = () => { s.close(); taklit.close(); okuyucu.close() }
 })
 after(() => kapat())
 
@@ -84,10 +112,13 @@ test('yanlış şifre kaçışlı ileti verir, çok deneme girişi kilitlemez', 
 test('giriş, katalog, araştırma ve kayıt', async () => {
   const g = await istek('/giris', { method: 'POST', body: new URLSearchParams({ kullanici: ' OST ', sifre }) })
   assert.equal(g.status, 303); cerez = g.headers.get('set-cookie')!.split(';')[0]
-  assert.match(await (await istek('/')).text(), /data-kullanici="ost" data-mod="gercek"/)
+  assert.match(await (await istek('/')).text(), /data-kullanici="ost" data-arama="var"/)
   assert.equal((await istek('/api/katalog', { method: 'POST', body: 'metin' })).status, 415)
-  const k = await json(await istek('/api/katalog', { method: 'POST', body: '%PDF-1.7 deneme' }))
-  assert.equal(k.urunler.length, 2); assert.ok(k.kullanim.harcanan > 0)
+  const { id: kid, sayfa } = await json(await istek('/api/katalog', { method: 'POST', body: readFileSync(ORNEK('santrifuj-fan-katalogu')) }))
+  assert.equal(sayfa, 6)
+  let k; do { await new Promise((c) => setTimeout(c, 30)); k = await json(await istek(`/api/katalog/${kid}`)) } while (k.durum === 'suruyor')
+  assert.deepEqual(k.sonuc.urunler[0].ozellikler, [{ ad: 'Hava debisi', deger: '1.500–45.000 m³/sa', sayfa: 3 }, { ad: 'Belge', deger: 'CE', sayfa: 6 }])
+  assert.equal(k.sonuc.elenen, 1) // katalogda olmayan ağırlık yazılmadı
 
   const govde = JSON.stringify({ urunId: 'u1', ulke: 'IT', bilinen: [], urun: { ad: 'Fan', kullanim: '', hs: '8414.59', ozellikler: [] } })
   assert.equal((await istek('/api/arama', { method: 'POST', body: govde.replace('IT', 'XX') })).status, 400)

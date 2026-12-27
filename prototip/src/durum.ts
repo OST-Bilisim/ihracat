@@ -1,17 +1,18 @@
 import { useSyncExternalStore } from 'react'
-import { FIRMALAR, URUNLER, type Asama, type Firma, type Urun, type UrunId } from './veri'
+import { FIRMALAR, ULKELER, URUNLER, type Asama, type Firma, type Urun, type UrunId } from './veri'
 
-/** Sayfayı sunucu verdiyse ve API anahtarı varsa gerçek araştırma açıktır; yoksa örnek veri gösterilir. */
-export const GERCEK = typeof document !== 'undefined' && document.documentElement.dataset.mod === 'gercek'
-export const KULLANICI = typeof document !== 'undefined' ? document.documentElement.dataset.kullanici : undefined
+/** Sunucu, sayfayı verirken giriş yapan kullanıcıyı ve firma araştırmasının açık olup olmadığını yazar. Tek başına açılan dosyada ikisi de yoktur. */
+const kok = typeof document !== 'undefined' ? document.documentElement.dataset : {}
+export const KULLANICI = kok.kullanici
+export const ARAMA_VAR = kok.arama === 'var'
 
-export interface KayitliUrun { id: UrunId; ad: string; hsOnay: boolean; kullanim: string; degerler: Record<string, string>; tanim?: Urun }
+export interface KayitliUrun { id: UrunId; ad: string; hsOnay: boolean; kullanim: string; degerler: Record<string, string>; tanim?: Urun } // tanim: kullanıcının kendi kataloğundan okunan ürün; örnek ürünlerde yoktur
 export interface Takip { firma: string; urun: UrunId; asama: Asama; notlar: { metin: string; tarih: string }[]; hatirlat: string }
 export interface Durum {
   urunler: KayitliUrun[]; secili: UrunId | null; ulkeler: string[]
   aranan: string | null // son tamamlanan aramanın anahtarı
   takip: Takip[]; elenen: { firma: string; urun: UrunId; neden: string }[]
-  // Gerçek araştırma: katalogdan okunan, henüz onaylanmamış ürünler; bulunan firmalar; süren iş
+  // Kullanıcının kendi ürünleri: katalogdan okunan, henüz onaylanmamış ürünler; bulunan firmalar; süren iş
   okunan: Urun[]; firmalar: Firma[]; is: { id: string; urunId: UrunId; ulke: string } | null
 }
 
@@ -21,15 +22,16 @@ const ANAHTAR = 'ihracat-prototip-1'
 function oku(): Durum {
   try { return { ...BOS, ...JSON.parse(localStorage.getItem(ANAHTAR) ?? '{}') } } catch { return BOS }
 }
-let durum = GERCEK ? BOS : oku()
+let durum = KULLANICI ? BOS : oku()
 const dinleyen = new Set<() => void>()
 let kaydet = (d: Durum) => {
   try { localStorage.setItem(ANAHTAR, JSON.stringify(d)) } catch { /* kayıt kapalıysa oturum boyunca bellekte kalır */ }
 }
-/** Gerçek araştırmada veriler tarayıcıda değil sunucuda durur. */
+/** Giriş yapan kullanıcının verileri tarayıcıda değil sunucuda durur. Sunucuda kayıt yoksa tarayıcıdaki eski kayıt taşınır. */
 export function sunucudanBaslat(ilk: Partial<Durum> | null, kaydedici: typeof kaydet) {
-  durum = { ...BOS, ...ilk }
+  durum = ilk ? { ...BOS, ...ilk } : oku()
   kaydet = kaydedici
+  if (!ilk && durum.urunler.length) { kaydet(durum); try { localStorage.removeItem(ANAHTAR) } catch { /* kayıt kapalı */ } }
 }
 
 export function guncelle(degisim: Partial<Durum> | ((d: Durum) => Partial<Durum>)) {
@@ -38,7 +40,7 @@ export function guncelle(degisim: Partial<Durum> | ((d: Durum) => Partial<Durum>
   dinleyen.forEach((f) => f())
 }
 export const sifirla = () => guncelle(BOS)
-export const firmalar = () => (GERCEK ? durum.firmalar : FIRMALAR)
+export const firmalar = () => [...FIRMALAR, ...durum.firmalar]
 export const firmaBul = (id: string) => firmalar().find((f) => f.id === id)
 export const urunBul = (id: UrunId) => durum.urunler.find((u) => u.id === id)?.tanim ?? durum.okunan.find((u) => u.id === id) ?? URUNLER.find((u) => u.id === id)!
 export const useDurum = () => useSyncExternalStore((f) => { dinleyen.add(f); return () => dinleyen.delete(f) }, () => durum)
@@ -53,4 +55,7 @@ export const tarihYaz = (t: string) => {
   return new Date(y, a - 1, g).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 export const aramaAnahtari = (urun: UrunId, ulkeler: string[]) => `${urun}:${[...ulkeler].sort().join(',')}`
+/** Örnek firmalar yalnızca bazı ülkelerde vardır; kendi ürününde tek ülke araştırılır. */
+export const gecerliUlkeler = (urun: KayitliUrun | undefined, ulkeler: string[]) =>
+  urun?.tanim ? ulkeler.slice(0, 1) : ulkeler.filter((k) => ULKELER.find((u) => u.kod === k)?.firmaVar)
 export const git = (sayfa: string) => { location.hash = sayfa }
