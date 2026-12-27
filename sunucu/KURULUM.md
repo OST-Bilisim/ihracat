@@ -20,5 +20,17 @@ Eski `basic_auth` satırları kaldırılır. Caddy bir konteynerde çalışıyor
 
 - **API anahtarı:** `.env` içindeki `ANTHROPIC_API_KEY` satırına yazılır, sonra `docker compose up -d` çalıştırılır.
 - **Kullanıcı silme:** `docker compose exec uygulama node sunucu.mjs kullanici-sil ost`. `kullanici` komutu var olan adda şifreyi yeniler.
-- **Güncelleme:** `.env` dışındaki dosyaları değiştirip `docker compose up -d --build` çalıştırın. Veriler `veri` biriminde kalır; `docker compose down -v` bu birimi siler, kullanmayın.
 - **Yedek:** `docker compose cp uygulama:/veri ./yedek`
+
+## GitHub'dan güncelleme ("yeni sürümü yükle")
+
+Yayınlanan sürüm her zaman `main` dalıdır; numarası `sunucu/package.json` içindedir. Depoda derlenmiş dosya yoktur.
+
+1. `main` dalını çekin.
+2. Depo kökünde derleyin (Node 22; yoksa `node:22-alpine` konteynerinde):
+   `npm ci --prefix prototip && npm ci --prefix sunucu && npm run paket --prefix sunucu`
+3. Kurulu klasördeki `sunucu.mjs`, `index.html` ve `giris.html` dosyalarını yedekleyip `sunucu/dist/` içindekilerle değiştirin. `.env`, `compose.yaml` ve Caddy ayarı aynı kalır.
+4. Kurulu klasörde `docker compose up -d --build` çalıştırın.
+5. `/saglik` adresinin "tamam" döndürdüğünü ve giriş sayfasının açıldığını kontrol edin. Sorun varsa yedekteki dosyaları geri koyun.
+
+**Şifreler ve kayıtlar korunmalı:** Güncellemede `kullanici` komutunu çalıştırmayın, var olan şifreyi yeniler. `docker compose down -v` çalıştırmayın, verileri siler. Kurulu klasörü ve Docker proje adını değiştirmeyin; değişirse Docker boş bir veri birimi açar.
