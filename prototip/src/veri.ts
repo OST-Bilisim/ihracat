@@ -6,7 +6,7 @@ export interface Ozellik { id: string; ad: string; deger: string; sayfa: number 
 export interface Urun {
   id: UrunId; katalog: string; sayfa: number; ad: string; hs: string; hsAd: string
   kullanim: string; ozellikler: Ozellik[]
-  okunan?: number[]; elenen?: number // kendi kataloğunda: okunan sayfalar, PDF'te karşılığı bulunmadığı için yazılmayan değer sayısı
+  elenen?: number // kendi kataloğunda PDF'te karşılığı bulunmadığı için yazılmayan değer sayısı
 }
 
 export const URUNLER: Urun[] = [

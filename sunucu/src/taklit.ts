@@ -43,5 +43,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) taklitClaude(
 
 /** Katalog okuyucunun taklidi: her zaman aynı yanıtı verir. */
 export const taklitOkuyucu = () => createServer((istek, y) => {
-  y.end(istek.url === '/durum' ? 'hazir' : ' Santrifüj fan\nKULLANIM: Fabrika havalandırması.\n- Hava debisi: 1.500–45.000 m³/sa\n- Ağırlık: 999 kg\n- Belge: CE\n')
+  y.end(istek.url === '/durum' ? 'hazir' : ' **santrifüj fan**\nKULLANIM: Fabrika havalandırması.\n')
 })

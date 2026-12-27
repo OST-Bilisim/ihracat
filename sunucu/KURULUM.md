@@ -30,15 +30,15 @@ Yayınlanan sürüm her zaman `main` dalıdır; numarası `sunucu/package.json` 
 bash sunucu/yukle.sh
 ```
 
-Betik kurulu siteyi kendisi bulur, bir Node konteynerinde derler, eski dosyaları `yedek-…` klasörüne alır, siteyi günceller ve katalog okuyucuyu kurar. Site açılmazsa önceki sürüme döner. `.env`, compose dosyası ve Caddy ayarı değişmez.
+Betik kurulu siteyi kendisi bulur, bir Node konteynerinde derler, çalışan imajı `ihracatcim-yedek:…` adıyla saklar, aynı adla yeni imaj hazırlayıp siteyi yeniden açar ve katalog okuyucuyu kurar. Dosyaların klasörde ya da yalnızca imajın içinde olması fark etmez. Site açılmazsa önceki sürüme döner. `.env`, compose dosyası ve Caddy ayarı değişmez.
 
 **Şifreler ve kayıtlar korunmalı:** Güncellemede `kullanici` komutunu çalıştırmayın, var olan şifreyi yeniler. `docker compose down -v` çalıştırmayın, verileri siler. Kurulu klasörü ve Docker proje adını değiştirmeyin; değişirse Docker boş bir veri birimi açar.
 
 ## Katalog okuyucu
 
-`ihracatcim-okuyucu` konteyneri, yüklenen PDF'leri açık kaynak Gemma 4 E2B modeliyle bu sunucuda okur. API anahtarı ve ücret gerektirmez. İlk açılışta 3,1 GB model indirir (`ihracatcim-model` birimi).
+`ihracatcim-okuyucu` konteyneri, açık kaynak Qwen3.5 0.8B modelini bu sunucuda çalıştırır. Teknik değerleri site tablolardan kendisi okur (`src/tablo.ts`); model ürünün adını ve kullanımını yazar, tablosu okunamayan katalogda özellikleri de çıkarır. API anahtarı ve ücret gerektirmez. İlk açılışta 0,5 GB model indirir (`ihracatcim-model` birimi).
 
-- 6 GB boş bellek ve 8 GB boş disk ister. En çok 5,5 GB bellek kullanır, 10 dakika boş kalınca modeli bellekten çıkarır.
+- 1,2 GB boş bellek ve kurulum sırasında 2,5 GB boş disk ister. En çok 1 GB bellek kullanır, 10 dakika boş kalınca modeli bellekten çıkarır.
 - İşlemci önceliği düşüktür, dışarıya port açmaz.
-- Durdurma: `docker stop ihracatcim-okuyucu`. Site çalışmaya devam eder, katalog yükleyene okuyucunun çalışmadığını söyler.
+- Durdurma: `docker stop ihracatcim-okuyucu`. Site çalışmaya devam eder, katalogların yalnızca tablolarını okur.
 - Başka bir makinede çalışacaksa sitenin `.env` dosyasına `OKUYUCU_ADRES` yazılır.

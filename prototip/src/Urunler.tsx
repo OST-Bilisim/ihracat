@@ -78,7 +78,7 @@ export function UrunEkle() {
       {KULLANICI ? (
         <label className="yukle" htmlFor="katalog-dosya">
           <strong>Kendi kataloğunuz</strong>
-          <span>PDF, en çok 20 MB. Dosyayı kendi sunucumuzdaki açık kaynak yapay zekâ okur; başka bir şirkete gönderilmez ve saklanmaz.</span>
+          <span>PDF, en çok 20 MB. Dosya kendi sunucumuzda, açık kaynak yapay zekâ ile okunur; başka bir şirkete gönderilmez ve saklanmaz.</span>
           <span className="dosya-sec">PDF seç</span>
           <input className="gizli" id="katalog-dosya" type="file" accept="application/pdf" onChange={(e) => { const f = e.target.files?.[0]; if (f) yukle(f) }} />
         </label>
@@ -110,7 +110,7 @@ function Okunuyor() {
     <section className="bekle">
       <Cizim urun="" />
       <h1 role="status">Katalog okunuyor</h1>
-      <p>{okuma.ad}, {Math.max(0, Math.round((simdi - okuma.basladi) / 1000))} saniye geçti. Kataloğun uzunluğuna göre yarım dakika ile iki dakika sürer. Sekmeyi kapatmayın.</p>
+      <p>{okuma.ad}, {Math.max(0, Math.round((simdi - okuma.basladi) / 1000))} saniye geçti. Birkaç dakika sürebilir. Sayfadan ayrılabilirsiniz, okuma sürer ve sonuç burada görünür.</p>
       {okuma.urunler.map((u, i) => (
         <div className="bulunan" key={i}><h2>{u.ad}</h2>
           <dl className="ozellik">{u.ozellikler.map((o) => <Bilgi key={o.ad} ad={o.ad}>{o.deger}</Bilgi>)}</dl></div>
@@ -141,7 +141,6 @@ function UrunFormu({ urun }: { urun: Urun }) {
   return (
     <form onSubmit={(e) => { e.preventDefault(); kaydet() }}>
       <Baslik alt={<>Bu bilgiler {urun.katalog} dosyasından çıkarıldı. {pdfVar(urun.id) && <>Karşılaştırmak için <PdfBaglanti urun={urun.id}>PDF’i açın</PdfBaglanti> ya da sayfa numarasına basın. </>}Yanlış olanı düzeltin, sonra onaylayın.</>}>Ürün bilgilerini kontrol edin</Baslik>
-      {kendi && urun.okunan && urun.okunan.length < urun.sayfa && <p className="ipucu">Katalog {urun.sayfa} sayfa. Teknik bilgisi en yoğun {urun.okunan.length} sayfa okundu: {urun.okunan.join(', ')}.</p>}
       {kendi && Boolean(urun.elenen) && <p className="ipucu">Yapay zekânın yazdığı {urun.elenen} değer PDF’te bulunamadığı için buraya konmadı.</p>}
       <div className="iki">
         <div className="form">

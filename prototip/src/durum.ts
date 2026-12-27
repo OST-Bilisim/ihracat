@@ -8,15 +8,17 @@ export const ARAMA_VAR = kok.arama === 'var'
 
 export interface KayitliUrun { id: UrunId; ad: string; hsOnay: boolean; kullanim: string; degerler: Record<string, string>; tanim?: Urun } // tanim: kullanıcının kendi kataloğundan okunan ürün; örnek ürünlerde yoktur
 export interface Takip { firma: string; urun: UrunId; asama: Asama; notlar: { metin: string; tarih: string }[]; hatirlat: string }
+export interface OkumaIsi { id: string; ad: string; sayfa: number; basladi: number }
 export interface Durum {
   urunler: KayitliUrun[]; secili: UrunId | null; ulkeler: string[]
   aranan: string | null // son tamamlanan aramanın anahtarı
   takip: Takip[]; elenen: { firma: string; urun: UrunId; neden: string }[]
   // Kullanıcının kendi ürünleri: katalogdan okunan, henüz onaylanmamış ürünler; bulunan firmalar; süren iş
   okunan: Urun[]; firmalar: Firma[]; is: { id: string; urunId: UrunId; ulke: string } | null
+  okumaIsi: OkumaIsi | null // sunucuda süren katalog okuması; sayfa kapanıp açılsa da izlenir
 }
 
-const BOS: Durum = { urunler: [], secili: null, ulkeler: [], aranan: null, takip: [], elenen: [], okunan: [], firmalar: [], is: null }
+const BOS: Durum = { urunler: [], secili: null, ulkeler: [], aranan: null, takip: [], elenen: [], okunan: [], firmalar: [], is: null, okumaIsi: null }
 const ANAHTAR = 'ihracat-prototip-1'
 
 function oku(): Durum {
