@@ -1,4 +1,4 @@
-# İhracat portalı prototipi
+# İhracatçım prototipi
 
 V0.2 brifindeki ana akışı gösteren tıklanabilir prototip: ürün ekle, ülke seç, firma bul, karneyi incele, takibe al.
 
@@ -33,3 +33,13 @@ Her görüşmeden önce "Baştan başla" düğmesine basın. Yardım etmeden izl
 5. Firmayı takibe alın ve iki hafta sonrasına hatırlatma koyun.
 
 Sonunda sorun: Bu listeye güvenir miydiniz? Bugün bu işi nasıl yapıyorsunuz? Örnek bir aylık ücret söyleyip ödeyip ödemeyeceğini sorun.
+
+## Test adresinde yayınlama
+
+Hedef adres: `ihracatcim.ostbilisim.com`. Prototip tek bir statik dosyadır; veritabanı, sunucu kodu veya gizli anahtar gerekmez.
+
+1. `npm run build` çalıştırın.
+2. `dist/index.html` dosyasını sitenin kök klasörüne koyun.
+3. DNS'te `ihracatcim` alt alan adını sunucuya yönlendirin ve HTTPS sertifikasını açın.
+
+Sayfa arama motorlarına kapalıdır (`noindex`), ancak adresi bilen herkes açabilir. Yazı tipleri dosyanın içindedir, dış kaynağa istek gitmez.

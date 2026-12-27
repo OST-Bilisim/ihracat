@@ -1,5 +1,13 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource/barlow/latin-400.css'
+import '@fontsource/barlow/latin-ext-400.css'
+import '@fontsource/barlow/latin-500.css'
+import '@fontsource/barlow/latin-ext-500.css'
+import '@fontsource/barlow/latin-600.css'
+import '@fontsource/barlow/latin-ext-600.css'
+import '@fontsource/barlow-semi-condensed/latin-700.css'
+import '@fontsource/barlow-semi-condensed/latin-ext-700.css'
 import './stil.css'
 import { Cizim } from './Cizim'
 import { FirmaKarnesi } from './FirmaKarnesi'
@@ -32,7 +40,7 @@ function Uygulama() {
   return (
     <div className="kabuk">
       <div className="yan">
-        <a className="marka" href="#panel">İhracat portalı</a>
+        <a className="marka" href="#panel"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#f0662a" d="M0 0H64V64H0Z" /><path fill="#fff" d="M14 44L32 26V56H14Z" /><path fill="#191a18" d="M26 8H50V32Z" /></svg>İhracatçım</a>
         <nav aria-label="Ana menü">{MENU.map(([id, ad]) => <a key={id} href={`#${id}`} aria-current={etkin === id ? 'page' : undefined}>{ad}{sayi[id] ? <b>{sayi[id]}</b> : null}</a>)}</nav>
       </div>
       <div className="govde-alan">

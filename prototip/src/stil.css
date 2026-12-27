@@ -39,7 +39,7 @@ label { font-weight: 500 } fieldset { border: 0; padding: 0; margin: 0 } legend 
 /* Kabuk */
 .kabuk { display: grid; grid-template-columns: 216px minmax(0, 1fr); min-height: 100vh }
 .yan { background: var(--beton); padding: 24px 0 }
-.yan nav, .marka { position: sticky } .marka { top: 24px; display: block; font-size: 24px; padding: 0 20px 24px; text-decoration: none } .yan nav { top: 76px }
+.yan nav, .marka { position: sticky } .marka { top: 24px; display: flex; align-items: center; gap: 10px; font-size: 26px; padding: 0 20px 24px; text-decoration: none } .marka svg { width: 36px; flex: none } .yan nav { top: 84px }
 .yan nav a { display: flex; justify-content: space-between; align-items: center; min-height: 46px; padding: 8px 20px; text-decoration: none; font-weight: 500 }
 .yan nav a:hover { text-decoration: underline } .yan nav a[aria-current] { background: var(--ink); color: var(--bg) }
 .ornek { max-width: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px clamp(16px, 3vw, 40px); border-bottom: 1px solid var(--cizgi); font-size: 14px; color: var(--soluk) } .ornek button { font-size: 14px; flex: none }
@@ -106,7 +106,7 @@ main .oncelik { background: var(--kapak); color: #191a18; display: grid; grid-te
 .rehber li { align-items: center; justify-content: space-between } .rehber p { color: var(--soluk) } .rehber li > a { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center }
 
 @media (max-width: 960px) {
-  .kabuk { display: block } .yan { padding: 12px 0 0 } .marka { position: static; padding: 0 16px 8px } .yan nav { position: static; display: flex; overflow-x: auto; padding: 0 8px } .yan nav a { flex: none; gap: 8px; padding: 8px 12px; white-space: nowrap }
+  .kabuk { display: block } .yan { padding: 12px 0 0 } .marka { position: static; padding: 0 16px 10px } .yan nav { position: static; display: flex; overflow-x: auto; padding: 0 8px } .yan nav a { flex: none; gap: 8px; padding: 8px 12px; white-space: nowrap }
   .iki { grid-template-columns: minmax(0, 1fr); gap: 28px } .levha { display: none }
   .ulkeler li { grid-template-columns: minmax(0, 1fr) auto; gap: 14px 20px } .gosterge { grid-column: 1 / -1; grid-row: 2 } .ulke-puan { grid-column: 2; grid-row: 1; text-align: right } .ulkeler li > button, .kapali { grid-column: 1 / -1 }
 }
