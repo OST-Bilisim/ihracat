@@ -38,8 +38,20 @@ Sonunda sorun: Bu listeye güvenir miydiniz? Bugün bu işi nasıl yapıyorsunuz
 
 Hedef adres: `ihracatcim.ostbilisim.com`. Prototip tek bir statik dosyadır; veritabanı, sunucu kodu veya gizli anahtar gerekmez.
 
-1. `npm run build` çalıştırın.
-2. `dist/index.html` dosyasını sitenin kök klasörüne koyun.
-3. DNS'te `ihracatcim` alt alan adını sunucuya yönlendirin ve HTTPS sertifikasını açın.
+### Bir kerelik kurulum
+
+1. cPanel > **Domains** bölümünde `ihracatcim.ostbilisim.com` alt alan adını oluşturun. Klasörü `public_html` dışında, örneğin `ihracatcim.ostbilisim.com` olsun.
+2. cPanel > **FTP Accounts** bölümünde yeni bir hesap açın. **Directory** alanına yalnızca bu klasörü yazın. Ana cPanel hesabını kullanmayın.
+3. GitHub'da deponun **Settings > Secrets and variables > Actions** sayfasına üç gizli değer ekleyin:
+   - `FTP_SUNUCU`: cPanel'in FTP istemci ayarlarında yazan sunucu adı
+   - `FTP_KULLANICI`: FTP hesabının tam adı (`ad@ostbilisim.com` biçiminde)
+   - `FTP_SIFRE`: FTP hesabının şifresi
+4. cPanel > **SSL/TLS Status** bölümünde alt alan adı için AutoSSL'i çalıştırın.
+
+### Yayınlama
+
+`prototip/` klasöründeki bir değişiklik ana dala birleşince site kendiliğinden güncellenir. Elle başlatmak için GitHub'da **Actions > Test yayını > Run workflow** düğmesini kullanın.
+
+Yükleme şifreli bağlantıyla yapılır. Klasörde ana siteye veya başka bir siteye ait dosya görülürse işlem durur ve hiçbir şey yazılmaz.
 
 Sayfa arama motorlarına kapalıdır (`noindex`), ancak adresi bilen herkes açabilir. Yazı tipleri dosyanın içindedir, dış kaynağa istek gitmez.

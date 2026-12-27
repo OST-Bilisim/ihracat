@@ -1,0 +1,41 @@
+name: Test yayını
+# Prototip ana dalda değişince ihracatcim.ostbilisim.com adresine yükler.
+on:
+  push:
+    branches: [main]
+    paths: ['prototip/**', '.github/workflows/test-yayini.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency: test-yayini
+
+jobs:
+  yayinla:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: prototip
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Test sitesine yükle
+        env:
+          FTP_SUNUCU: ${{ secrets.FTP_SUNUCU }}
+          FTP_KULLANICI: ${{ secrets.FTP_KULLANICI }}
+          FTP_SIFRE: ${{ secrets.FTP_SIFRE }}
+        run: |
+          if [ -z "$FTP_SUNUCU" ] || [ -z "$FTP_KULLANICI" ] || [ -z "$FTP_SIFRE" ]; then
+            echo "::warning::FTP bilgileri GitHub Secrets'ta tanımlı değil, yükleme atlandı."
+            exit 0
+          fi
+          ./yayinla.sh
