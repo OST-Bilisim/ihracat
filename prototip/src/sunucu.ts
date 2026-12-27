@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { aramaAnahtari, guncelle, sunucudanBaslat, type Durum, type KayitliUrun } from './durum'
+import { aramaAnahtari, guncelle, sunucudanBaslat, type Durum, type KayitliUrun, type OkumaIsi } from './durum'
 import { pdfEkle } from './pdf'
 import type { Rubrik } from './puan'
 import type { Firma, Kanit, Teknik, Tur, Urun } from './veri'
@@ -41,30 +41,43 @@ export async function baglan() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) gonder(true) })
   yaz({ kullanim })
   if (durum?.is) izle(durum.is)
+  if (durum?.okumaIsi) okumayiIzle(durum.okumaIsi).catch(() => { /* okuma yarıda kaldıysa yükleme ekranı yeniden açılır */ })
 }
 
 interface OkunanUrun { ad: string; kullanim: string; hs: string; hsAd: string; ozellikler: { ad: string; deger: string; sayfa: number | null }[] }
 interface OkumaYaniti { durum: 'suruyor' | 'bitti' | 'hata'; sonuc: { urunler: OkunanUrun[]; elenen: number }; hata?: string }
-/** Kataloğu sunucuya okutur. Okuma sürerken bulunanlar `okuma` içinde görünür; sayfa değişse de sürer. */
+/** Kataloğu sunucuya okutur. Okuma sunucuda sürer; sayfa kapanırsa `okumayiIzle` kaldığı yerden devam eder. */
 export async function katalogYukle(dosya: File): Promise<Urun[]> {
-  const okuma = { ad: dosya.name, basladi: Date.now(), urunler: [] as OkunanUrun[] }
+  const basladi = Date.now()
+  yaz({ okuma: { ad: dosya.name, basladi, urunler: [] } })
+  try {
+    const { id, sayfa } = await cagir<{ id: string; sayfa: number }>('/api/katalog', { method: 'POST', body: dosya })
+    const is = { id, ad: dosya.name, sayfa, basladi }
+    guncelle({ okumaIsi: is })
+    return await okumayiIzle(is, dosya)
+  } catch (e) { yaz({ okuma: null }); throw e }
+}
+async function okumayiIzle(is: OkumaIsi, dosya?: File): Promise<Urun[]> {
+  const okuma = { ad: is.ad, basladi: is.basladi, urunler: [] as OkunanUrun[] }
   yaz({ okuma })
   try {
-    const { id, sayfa, okunan } = await cagir<{ id: string; sayfa: number; okunan: number[] }>('/api/katalog', { method: 'POST', body: dosya })
-    for (let kopma = 0; ;) {
-      await new Promise((c) => setTimeout(c, 1000))
+    for (;;) {
       let o: OkumaYaniti
-      try { o = await cagir<OkumaYaniti>(`/api/katalog/${id}`); kopma = 0 } catch (e) {
-        if ((e as SunucuHatasi).kod !== 0 || ++kopma > 20) throw e
+      try { o = await cagir<OkumaYaniti>(`/api/katalog/${is.id}`) } catch (e) {
+        if ((e as SunucuHatasi).kod) throw e
+        await new Promise((c) => setTimeout(c, 3000)) // bağlantı koptu; okuma sunucuda sürüyor
         continue
       }
       if (o.durum === 'hata') throw new Error(o.hata)
-      if (o.durum === 'suruyor') { yaz({ okuma: { ...okuma, urunler: o.sonuc.urunler } }); continue }
-      const yeni: Urun[] = o.sonuc.urunler.map((u) => ({ ...u, id: crypto.randomUUID(), katalog: dosya.name, sayfa, okunan, elenen: o.sonuc.elenen, ozellikler: u.ozellikler.map((x, i) => ({ ...x, id: `o${i}` })) }))
-      yeni.forEach((u) => pdfEkle(u.id, dosya))
-      guncelle((d) => ({ okunan: [...d.okunan, ...yeni] }))
+      if (o.durum === 'suruyor') { yaz({ okuma: { ...okuma, urunler: o.sonuc.urunler } }); await new Promise((c) => setTimeout(c, 1000)); continue }
+      const yeni: Urun[] = o.sonuc.urunler.filter((u) => u.ozellikler.length || u.kullanim).map((u) => ({ ...u, id: crypto.randomUUID(), katalog: is.ad, sayfa: is.sayfa, elenen: o.sonuc.elenen, ozellikler: u.ozellikler.map((x, i) => ({ ...x, id: `o${i}` })) }))
+      if (dosya) yeni.forEach((u) => pdfEkle(u.id, dosya))
+      guncelle((d) => ({ okunan: [...d.okunan, ...yeni], okumaIsi: null }))
       return yeni
     }
+  } catch (e) {
+    if ((e as SunucuHatasi).kod !== 401) guncelle({ okumaIsi: null })
+    throw e
   } finally { yaz({ okuma: null }) }
 }
 

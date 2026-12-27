@@ -1,5 +1,5 @@
 // Açık kaynak dil modelini bu makinede çalıştırır. Portu dışarı açılmaz; yalnızca aynı Docker ağındaki uygulama çağırır.
-// POST /oku { talimat, metin, basla } -> yanıt metni, üretildikçe akar
+// POST /oku { talimat, metin, basla, uzunluk } -> yanıt metni, üretildikçe akar
 import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -9,14 +9,14 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { getLlama, LlamaChatSession, resolveChatWrapper } from 'node-llama-cpp'
 
-// Gemma 4 E2B (Q4_K_M). Dosya özetiyle sabitlenir: başka bir içerik inerse kullanılmaz.
-const DEPO = 'ai/gemma4', OZET = '740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8'
-const klasor = process.env.MODEL_KLASORU || '/model', dosya = join(klasor, 'gemma-4-e2b-q4.gguf')
+// Qwen3.5 0.8B (Q4_K_M). 1 GB bellekte çalışması için küçük seçildi. Dosya özetiyle sabitlenir: başka bir içerik inerse kullanılmaz.
+const DEPO = 'ai/qwen3.5', OZET = 'bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517'
+const klasor = process.env.MODEL_KLASORU || '/model', dosya = join(klasor, 'qwen3.5-0.8b-q4.gguf')
 
 async function indir() {
   if (existsSync(dosya)) return
   mkdirSync(klasor, { recursive: true })
-  console.log('Model indiriliyor (3,1 GB). Bu yalnızca ilk açılışta olur.')
+  console.log('Model indiriliyor (0,5 GB). Bu yalnızca ilk açılışta olur.')
   const gecici = `${dosya}.iniyor`
   const { token } = await (await fetch(`https://auth.docker.io/token?service=registry.docker.io&scope=repository:${DEPO}:pull`)).json()
   const y = await fetch(`https://registry-1.docker.io/v2/${DEPO}/blobs/sha256:${OZET}`, { headers: { authorization: `Bearer ${token}` } })
@@ -30,17 +30,17 @@ async function indir() {
 
 let durum = 'hazirlaniyor', sira = Promise.resolve(), model, bosta
 const BOSTA_KALMA = 10 * 60_000 // bu kadar süre okuma olmazsa model bellekten çıkar
-const cekirdek = Number(process.env.OKUYUCU_CEKIRDEK) || Math.min(8, Math.max(1, availableParallelism() - 1))
+const cekirdek = Number(process.env.OKUYUCU_CEKIRDEK) || Math.min(4, availableParallelism())
 const llama = await getLlama({ gpu: false, build: 'never', maxThreads: cekirdek })
 
-async function oku({ talimat, metin, basla }, yaz, signal) {
+async function oku({ talimat, metin, basla, uzunluk }, yaz, signal) {
   clearTimeout(bosta)
   model ??= await llama.loadModel({ modelPath: dosya })
-  const baglam = await model.createContext({ contextSize: 8192 })
+  const baglam = await model.createContext({ contextSize: Math.min(8192, model.tokenize(talimat + metin).length + uzunluk + 200), batchSize: 128 })
   try {
     const oturum = new LlamaChatSession({ contextSequence: baglam.getSequence(), systemPrompt: talimat, chatWrapper: resolveChatWrapper(model) })
     // Yanıtın başı verilir; model düşünme adımına girmeden doğrudan biçime uyar.
-    await oturum.prompt(metin, { temperature: 0, maxTokens: 900, budgets: { thoughtTokens: 0 }, responsePrefix: basla, onTextChunk: yaz, signal })
+    await oturum.prompt(metin, { temperature: 0, maxTokens: uzunluk, budgets: { thoughtTokens: 0 }, responsePrefix: basla, onTextChunk: yaz, signal })
   } finally {
     await baglam.dispose()
     bosta = setTimeout(() => { sira = sira.then(async () => { const m = model; model = null; await m?.dispose() }) }, BOSTA_KALMA)

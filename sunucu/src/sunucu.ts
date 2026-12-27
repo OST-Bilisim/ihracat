@@ -10,7 +10,7 @@ import { ARAMA_PAYI, Claude, type Ilerleme } from './claude.ts'
 import { Depo } from './depo.ts'
 import type { Firma } from './dogrula.ts'
 import { Bildirim } from './hata.ts'
-import { coz, katalogOku, okuyucuDurumu, sayfaSec, type KatalogSonucu } from './katalog.ts'
+import { katalogOku, type KatalogSonucu } from './katalog.ts'
 import { Oturum } from './oturum.ts'
 import { pdfMetni } from './pdf.ts'
 
@@ -91,7 +91,7 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu }: Ayar) {
 
   async function api(istek: IncomingMessage, y: ServerResponse, yol: string, kim: string) {
     const is = `${istek.method} ${yol}`
-    if (is === 'GET /api/durum') return json(y, 200, { durum: depo.oku(`durum/${kim}.json`, null), kullanim: butce.ozet(), okuyucu: await okuyucuDurumu(okuyucu) })
+    if (is === 'GET /api/durum') return json(y, 200, { durum: depo.oku(`durum/${kim}.json`, null), kullanim: butce.ozet() })
     if (is === 'PUT /api/durum') {
       const v: unknown = JSON.parse((await govde(istek, 3_000_000)).toString('utf8'))
       if (typeof v !== 'object' || !v || Array.isArray(v)) throw new Red(400, 'Geçersiz veri.')
@@ -108,18 +108,16 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu }: Ayar) {
     if (is === 'POST /api/katalog') {
       const pdf = await govde(istek, 20_000_000)
       if (pdf.subarray(0, 1024).indexOf('%PDF-') < 0) throw new Red(415, 'Bu dosya PDF değil.')
-      const hazir = await okuyucuDurumu(okuyucu)
-      if (hazir !== 'hazir') throw new Red(503, hazir === 'yok' ? 'Katalog okuyucu sunucuda çalışmıyor. Dosyanız okunmadı.' : 'Katalog okuyucu ilk açılış için hazırlanıyor. Birkaç dakika sonra yeniden deneyin.')
       if ([...okumalar.values()].some((o) => o.kim === kim && o.durum === 'suruyor')) throw new Red(409, 'Süren bir okuma var. Bitmesini bekleyin.')
       const o: Okuma = { kim, durum: 'suruyor', sonuc: { urunler: [], elenen: 0 } }, id = randomUUID()
       okumalar.set(id, o)
       let sayfalar: string[]
       try { sayfalar = await pdfMetni(pdf) } catch { okumalar.delete(id); throw new Red(422, 'PDF açılamadı. Dosya bozuk veya şifreli olabilir.') }
       if (sayfalar.join('').length < 80) { okumalar.delete(id); throw new Red(422, 'Bu PDF’te seçilebilir yazı yok, büyük olasılıkla taranmış bir resim. Kataloğun yazı içeren halini yükleyin.') }
-      katalogOku(sayfalar, okuyucu, (y) => { o.sonuc = coz(y.slice(0, y.lastIndexOf('\n') + 1), sayfalar) })
+      katalogOku(sayfalar, okuyucu, (s) => { o.sonuc = s })
         .then((sonuc) => Object.assign(o, { durum: 'bitti', sonuc }), (e) => Object.assign(o, { durum: 'hata', hata: hataMetni(e)[1] }))
-        .finally(() => setTimeout(() => okumalar.delete(id), 15 * 60_000).unref())
-      return json(y, 202, { id, sayfa: sayfalar.length, okunan: sayfaSec(sayfalar).map((i) => i + 1) })
+        .finally(() => setTimeout(() => okumalar.delete(id), 24 * 3600_000).unref())
+      return json(y, 202, { id, sayfa: sayfalar.length })
     }
     if (is.startsWith('GET /api/katalog/')) {
       const o = okumalar.get(yol.slice('/api/katalog/'.length))

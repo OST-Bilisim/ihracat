@@ -10,10 +10,11 @@ import { Butce, ButceDoldu, ucret } from './butce.ts'
 import { Claude } from './claude.ts'
 import { Depo } from './depo.ts'
 import { anahtar, dogrula, kisisel, type HamFirma } from './dogrula.ts'
-import { araligaTamamla, birimEkle, coz, sayfaBul, sayfaSec } from './katalog.ts'
+import { basliktanAd, birimEkle, coz, dayanakli, kullanimCumlesi, sayfaBul, sayfaSec } from './katalog.ts'
 import { Oturum } from './oturum.ts'
 import { uygulama } from './sunucu.ts'
 import { pdfMetni } from './pdf.ts'
+import { aileler } from './tablo.ts'
 import { taklitClaude, taklitOkuyucu } from './taklit.ts'
 
 const klasor = () => mkdtempSync(join(tmpdir(), 'ihr-'))
@@ -63,15 +64,29 @@ test('değerin sayfası bulunur, katalogda olmayan elenir', () => {
   assert.equal(sayfaBul('10 bar', 'Basınç', s), 2); assert.equal(sayfaBul('CE', 'Belge', s), 3)
   assert.equal(sayfaBul('110 bar', 'Basınç', s), null); assert.equal(sayfaBul('0 bar', 'Basınç', s), null)
 })
-test('tek satır değeri sütun aralığına tamamlanır', () => {
-  const t = 'Type | Airflow (m³/h) | Power (kW)\nAX-1 | 1,850 | 0.12\nAX-2 | 21,600 | 2.2\nAX-3 | 7,400 | 0.55\nNot'
-  assert.equal(araligaTamamla('Debi (m³/h)', '1,850', t), '1,850–21,600 m³/h')
-  assert.equal(araligaTamamla('Güç', '0.12 kW', t), '0.12–2.2 kW')
-  assert.equal(araligaTamamla('Güç', '3 kW', t), '3 kW')
-  assert.equal(araligaTamamla('Ses', '58', 'Type | Noise dB(A)\nA | 58\nB | 76'), '58–76 dB(A)')
-  assert.equal(birimEkle('Power', '0.12–2.2', t), '0.12–2.2 kW')
-  assert.equal(birimEkle('Debi', '400–1.200', 'Basınç\n400–1.200 Pa'), '400–1.200 Pa')
-  assert.equal(coz('ÜRÜN: **Fan**\n- Debi (m³/h): 1,850\n- Güç: 77 kW', [t]).elenen, 1)
+test('örnek kataloglarda tablodaki değerler doğru sayfadan okunur', async () => {
+  const oku = async (ad: string) => Object.fromEntries(aileler(await pdfMetni(readFileSync(ORNEK(ad))))[0].ozellikler.map((o) => [o.ad, `${o.deger}, s.${o.sayfa}`]))
+  const fan = await oku('santrifuj-fan-katalogu'), es = await oku('plakali-esanjor-foyu'), fil = await oku('hava-filtreleri-2026')
+  assert.equal(fan['Motor gücü'], '1,5–55 kW, s.4'); assert.equal(fan['Belge'], 'CE, s.6'); assert.equal(fan['Gövde malzemesi'], 'Boyalı çelik sac, s.5')
+  assert.equal(es['Isıl kapasite'], '20–4.500 kW, s.2'); assert.equal(es['Çalışma basıncı'], 'En çok 16 bar, s.2')
+  assert.equal(fil['Nominal debi'], '900–5.000 m³/sa, s.4'); assert.equal(fil['Standart'], 'ISO 16890, s.6')
+})
+test('ürün aileleri model koduna göre ayrılır, İngilizce başlıklar çevrilir', () => {
+  const [ax, rv, ...fazla] = aileler(['AX 2\nRV 3', 'Type | Airflow (m³/h) | Power (kW) | Sound dB(A)\nAX-1 | 1,850 | 0.12 | 58\nAX-2 | 21,600 | 2.2 | 76\nAX motor. Housing: cast iron. Class IP55.', 'Type | Voltage\nRV-1 | 230 V\nRV-2 | 400 V', 'Firma ISO 9001 belgelidir. Phone: 555'])
+  assert.equal(fazla.length, 0)
+  assert.deepEqual(ax.ozellikler, [{ ad: 'Hava debisi', deger: '1,850–21,600 m³/h', sayfa: 2 }, { ad: 'Güç', deger: '0.12–2.2 kW', sayfa: 2 }, { ad: 'Koruma sınıfı', deger: 'IP55', sayfa: 2 }, { ad: 'Gövde malzemesi', deger: 'cast iron', sayfa: 2 }, { ad: 'Ses düzeyi', deger: '58–76 dB(A)', sayfa: 2 }])
+  assert.deepEqual(rv.ozellikler, [{ ad: 'Gerilim', deger: '230–400 V', sayfa: 3 }])
+})
+test('modelin yazdığı değer yalnızca PDF’te varsa alınır', () => {
+  const r = coz('ÜRÜN: Fan\n- **Power**: 5\n- Ağırlık: 999 kg\n- Model: 5 kW', ['Fan 5 kW'])
+  assert.deepEqual(r, { ozellikler: [{ ad: 'Güç', deger: '5 kW', sayfa: 1 }], elenen: 1 })
+  assert.equal(coz('- Debi: 450 L/s', ['Dakikada 450 litreye kadar su basar.']).ozellikler.length, 0)
+  assert.equal(coz('- Ölçü: 32 kg', ['Pompa 32 kg ağırlığındadır.']).ozellikler[0].ad, 'Ağırlık')
+  assert.ok(dayanakli('Fabrika havalandırması için kullanılır', 'Fabrikalarda havalandırma')); assert.ok(!dayanakli('Tarım işletmeleri satın alır', 'Fabrikalarda havalandırma'))
+  assert.equal(basliktanAd('RV Series Roof Ventilators\nVertical units', 'RV'), 'Çatı tipi fan')
+  assert.equal(kullanimCumlesi('Başlık\nVertical units for kitchens,\nfactories and car parks. Bird guard.'), 'Vertical units for kitchens, factories and car parks.')
+  assert.deepEqual(aileler(['Motor 1,5 kW, pompa 32 kg.'])[0].ozellikler.map((o) => o.deger), ['1,5 kW', '32 kg'])
+  assert.equal(birimEkle('400–1.200', 'Basınç\n400–1.200 Pa'), '400–1.200 Pa')
 })
 test('uzun katalogda ilk sayfalar ve teknik sayfalar seçilir', () => {
   const s = Array.from({ length: 40 }, (_, i) => (i === 30 ? 'Güç 5 kW, basınç 10 bar, debi 20 m³/h '.repeat(20) : 'Genel bilgi yazısı '.repeat(60)))
@@ -117,8 +132,8 @@ test('giriş, katalog, araştırma ve kayıt', async () => {
   const { id: kid, sayfa } = await json(await istek('/api/katalog', { method: 'POST', body: readFileSync(ORNEK('santrifuj-fan-katalogu')) }))
   assert.equal(sayfa, 6)
   let k; do { await new Promise((c) => setTimeout(c, 30)); k = await json(await istek(`/api/katalog/${kid}`)) } while (k.durum === 'suruyor')
-  assert.deepEqual(k.sonuc.urunler[0].ozellikler, [{ ad: 'Hava debisi', deger: '1.500–45.000 m³/sa', sayfa: 3 }, { ad: 'Belge', deger: 'CE', sayfa: 6 }])
-  assert.equal(k.sonuc.elenen, 1) // katalogda olmayan ağırlık yazılmadı
+  assert.equal(k.sonuc.urunler[0].ad, 'Santrifüj fan'); assert.equal(k.sonuc.urunler[0].kullanim, 'Fabrika havalandırması.')
+  assert.deepEqual(k.sonuc.urunler[0].ozellikler.slice(0, 2), [{ ad: 'Hava debisi', deger: '1.500–45.000 m³/sa', sayfa: 3 }, { ad: 'Toplam basınç', deger: '400–3.200 Pa', sayfa: 3 }])
 
   const govde = JSON.stringify({ urunId: 'u1', ulke: 'IT', bilinen: [], urun: { ad: 'Fan', kullanim: '', hs: '8414.59', ozellikler: [] } })
   assert.equal((await istek('/api/arama', { method: 'POST', body: govde.replace('IT', 'XX') })).status, 400)
