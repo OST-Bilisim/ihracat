@@ -11,3 +11,4 @@ main { max-width: 1320px } .ornek a { font-size: 14px }
 .uclu { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end } .durum-iyi::before, .durum-kotu::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; background: var(--ink) } .durum-kotu::before { background: var(--turuncu); border-radius: 50% }
 @media (max-width: 960px) { .iki.genis-yan { grid-template-columns: minmax(0, 1fr) } }
 @media (max-width: 600px) { .gecmis li { grid-template-columns: minmax(0, 1fr); gap: 0 } }
+.bildirim { display: grid; gap: 6px; max-width: 720px; margin-top: 16px }

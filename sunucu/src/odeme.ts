@@ -17,9 +17,10 @@ export const urunAdi = (o: Pick<Odeme, 'paket' | 'donem'>) => `İhracat Ofisim $
 export const tl = (kurus: number) => `${(kurus / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL`
 
 export class Odemeler {
-  private depo: Depo; private uyelik: Uyelik; readonly paytr: PaytrAyar | null; private site: string
-  constructor(depo: Depo, uyelik: Uyelik, paytr: PaytrAyar | null, site: string) { this.depo = depo; this.uyelik = uyelik; this.paytr = paytr; this.site = site }
+  private depo: Depo; private uyelik: Uyelik; private ayar: () => PaytrAyar | null; private site: string
+  constructor(depo: Depo, uyelik: Uyelik, ayar: () => PaytrAyar | null, site: string) { this.depo = depo; this.uyelik = uyelik; this.ayar = ayar; this.site = site }
 
+  get paytr() { return this.ayar() }
   /** Canlı satış, sözleşmedeki şirket bilgileri tamamlanmadan açılmaz. */
   get canli() { return Boolean(this.paytr && !this.paytr.test && !EKSIK_BILGILER.length) }
   /** Deneme kipinde sahte kartla ödenebilir; bu yüzden yalnızca panelde deneme hesabı diye işaretlenen firmalara açıktır. */
@@ -29,12 +30,13 @@ export class Odemeler {
   hepsi() { return this.depo.liste('odeme').map((no) => this.oku(no)).filter((o) => o !== null).sort((a, b) => b.t - a.t) }
 
   async baslat(uye: Uye, g: { paket: PaketId; donem: Donem; fatura: Fatura; telefon: string; onay: string }, ip: string): Promise<Odeme> {
-    if (!this.paytr || !this.acik(uye.hesap)) throw new Red(503, 'Online ödeme şu an kapalı.')
+    const paytr = this.paytr
+    if (!paytr || !this.acik(uye.hesap)) throw new Red(503, 'Online ödeme şu an kapalı.')
     const indirim = g.donem === 'ay' ? this.uyelik.fiyatIndirimi(uye.hesap) : 0
-    const o: Odeme = { no: `IO${randomBytes(10).toString('hex')}`, hesap: uye.hesap, firma: this.uyelik.hesap(uye.hesap)!.firma, kim: uye.id, eposta: uye.eposta, t: Date.now(), ...g, ...tutar(g.paket, g.donem, indirim), indirim, kosul: uye.onay, test: this.paytr.test, durum: 'bekliyor' }
+    const o: Odeme = { no: `IO${randomBytes(10).toString('hex')}`, hesap: uye.hesap, firma: this.uyelik.hesap(uye.hesap)!.firma, kim: uye.id, eposta: uye.eposta, t: Date.now(), ...g, ...tutar(g.paket, g.donem, indirim), indirim, kosul: uye.onay, test: paytr.test, durum: 'bekliyor' }
     this.depo.yaz(`odeme/${o.no}.json`, o) // önce kaydedilir: bildirim gelirse karşılığı bulunur
     try {
-      const form = await formAl(this.paytr, { oid: o.no, ip, eposta: o.eposta, toplam: o.toplam, urun: urunAdi(o), ad: uye.ad, adres: g.fatura.adres, telefon: g.telefon, tamam: `${this.site}/odeme/${o.no}/sonuc`, hata: `${this.site}/odeme/${o.no}/sonuc` })
+      const form = await formAl(paytr, { oid: o.no, ip, eposta: o.eposta, toplam: o.toplam, urun: urunAdi(o), ad: uye.ad, adres: g.fatura.adres, telefon: g.telefon, tamam: `${this.site}/odeme/${o.no}/sonuc`, hata: `${this.site}/odeme/${o.no}/sonuc` })
       this.uyelik.olay(uye.hesap, uye.id, 'odeme-basladi', `${urunAdi(o)}, ${tl(o.toplam)}`)
       return this.yaz(o.no, { form })
     } catch (e) {
@@ -43,6 +45,15 @@ export class Odemeler {
       this.uyelik.olay(uye.hesap, uye.id, 'odeme-hata', 'Ödeme formu açılamadı')
       throw new Red(502, 'Ödeme sayfası açılamadı. Biraz sonra yeniden deneyin ya da info@ostbilisim.com adresine yazın.')
     }
+  }
+
+  /** Mağaza bilgilerini PayTR'ye deneme formu açtırarak dener; karttan çekim olmaz. Sorun yoksa boş döner. */
+  async dene(ip: string): Promise<string> {
+    if (!this.paytr) return 'Kayıtlı bilgi yok'
+    try {
+      await formAl({ ...this.paytr, test: true }, { oid: `IODENE${randomBytes(8).toString('hex')}`, ip, eposta: 'info@ostbilisim.com', toplam: 100, urun: 'Ayar denemesi', ad: 'İhracat Ofisim', adres: 'Ankara', telefon: '03128701506', tamam: this.site, hata: this.site })
+      return ''
+    } catch (e) { const m = (e as Error).message; return m.startsWith('PayTR') ? m : 'PayTR’ye ulaşılamadı.' }
   }
 
   /** PayTR bildirimi. Aynı bildirim birden çok gelebilir; paket yalnızca bir kez açılır. Ödeme bu çağrıda tamamlandıysa kaydı döndürür. */

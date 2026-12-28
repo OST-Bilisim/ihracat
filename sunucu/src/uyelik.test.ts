@@ -7,6 +7,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, beforeEach, test } from 'node:test'
+import { Ayarlar } from './ayarlar.ts'
 import { Depo } from './depo.ts'
 import type { Posta } from './eposta.ts'
 import { METINLER } from './metinler.ts'
@@ -170,4 +171,21 @@ test('süre hatırlatması bir kez gider, 2 yıllık hareketler silinir', async 
 test('sözleşmeler girişsiz açılır, satılmayan paket alınamaz', async () => {
   for (const ad of Object.keys(METINLER)) { const y = await istek(`/sozlesme/${ad}`); assert.equal(y.status, 200); assert.ok((await y.text()).length > 500, ad) }
   assert.equal(PAKETLER.premium.satista, false); assert.equal((await istek('/kayit?paket=constructor')).status, 200)
+})
+test('PayTR ve e-posta ayarı panelden girilir, gizli değerler geri dönmez', async () => {
+  const y = await girisYap('patron', await uyelik.calisanEkle('patron', 'Patron', 'yonetici')), e = await girisYap('ekipten', await uyelik.calisanEkle('ekipten', 'Ekip', 'ekip'))
+  const yeni = { islem: 'paytr', no: '99', anahtar: 'YENI-ANAHTAR', tuz: 'YENI-TUZ' }
+  assert.equal((await api(e, '/api/yonetim/ayar', yeni)).s, 403); assert.equal((await api(e, '/api/yonetim')).v.ayar, undefined)
+  assert.equal((await api(y, '/api/yonetim/ayar', { ...yeni, tuz: '' })).s, 400); assert.equal((await api(y, '/api/yonetim/ayar', { ...yeni, no: 'x' })).s, 400)
+  assert.deepEqual((await api(y, '/api/yonetim/ayar', yeni)).v, { sorun: '' }); assert.equal(paytrIstegi!.get('merchant_id'), '99'); assert.equal(paytrIstegi!.get('test_mode'), '1')
+  const onceki = paytrYanit; paytrYanit = { status: 'failed', reason: 'merchant_id gecersiz' }; assert.match((await api(y, '/api/yonetim/ayar', yeni)).v.sorun, /merchant_id gecersiz/); paytrYanit = onceki
+  const { v } = await api(y, '/api/yonetim'); assert.equal(v.kurulum.odeme, 'deneme'); assert.equal(v.ayar.paytr.kayitli, true); assert.doesNotMatch(JSON.stringify(v), /YENI-/); assert.match(v.ayar.bildirim, /\/paytr\/bildirim$/)
+  assert.equal((await api(e, '/api/yonetim/ayar', { islem: 'paytr-kip', canli: true })).s, 403)
+  await api(y, '/api/yonetim/ayar', { islem: 'paytr-kip', canli: true }); assert.equal((await api(y, '/api/yonetim')).v.kurulum.odeme, 'canli')
+  await api(y, '/api/yonetim/ayar', yeni); assert.equal((await api(y, '/api/yonetim')).v.kurulum.odeme, 'deneme') // yeni bilgi denemeden başlar
+  const smtp = { islem: 'posta', sunucu: '127.0.0.1', port: 1, kullanici: 'info@a.co', sifre: 'POSTA-SIFRE', gonderen: 'info@a.co', yerel: false }
+  assert.ok((await api(y, '/api/yonetim/ayar', smtp)).v.sorun); assert.equal((await api(y, '/api/yonetim/ayar', { ...smtp, sifre: '' })).s, 200)
+  assert.equal((await api(y, '/api/yonetim/ayar', { ...smtp, sifre: '', sunucu: 'baska.co' })).s, 400) // kayıtlı şifre başka sunucuya gitmez
+  assert.doesNotMatch(JSON.stringify((await api(y, '/api/yonetim')).v), /POSTA-SIFRE/)
+  const a = new Ayarlar(depo, null, { acik: false, gonder: async () => false }); assert.equal(a.paytr?.no, '99'); assert.equal(a.paytr?.test, true); assert.equal(a.posta.acik, true)
 })

@@ -11,6 +11,7 @@ import { ARAMA_PAYI, Claude, type Ilerleme } from './claude.ts'
 import { Depo } from './depo.ts'
 import type { Firma } from './dogrula.ts'
 import { alanAdi, ucretsizAra } from './firma.ts'
+import { Ayarlar } from './ayarlar.ts'
 import { postaci, type Postaci } from './eposta.ts'
 import type { Getir } from './getir.ts'
 import { Bildirim } from './hata.ts'
@@ -55,9 +56,10 @@ export interface Ayar { veri: string; statik: string; claude: Claude | null; sin
 const surumu = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16)
 const ES_ZAMANLI = 4 // sunucunun belleği dar; araştırma ve okuma sayısı ayrı ayrı sınırlıdır
 
-export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, getir, posta, paytr, site, ekipEposta, pazar = null, plusVar: denetim }: Ayar) {
+export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, getir, posta: ilkPosta, paytr, site, ekipEposta, pazar = null, plusVar: denetim }: Ayar) {
   const depo = new Depo(veri), oturum = new Oturum(depo), butce = new Butce(depo, sinir)
-  const uyelik = new Uyelik(depo, oturum), odemeler = new Odemeler(depo, uyelik, paytr, site)
+  const ayarlar = new Ayarlar(depo, paytr, ilkPosta), { posta } = ayarlar
+  const uyelik = new Uyelik(depo, oturum), odemeler = new Odemeler(depo, uyelik, () => ayarlar.paytr, site)
   uyelik.yaridaKalanlar()
   const plusVar = denetim ?? ((hesap: string) => uyelik.plusVar(hesap))
   setInterval(() => { try { uyelik.eskileriSil(); hatirlat(uyelik, posta, site) } catch (e) { console.error(e) } }, 3600_000).unref()
@@ -85,7 +87,7 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
       .end(girisSayfasi.replace(/\{\{(baslik|sinif|icerik)\}\}/g, (_, k: string) => yer[k]))
   }
   const hesapYolu = hesapYollari({ uyelik, oturum, odemeler, posta, site, ekibe, goster })
-  const musteriYolu = musteriYollari({ uyelik, odemeler, posta, site, ekibe }), yonetimYolu = yonetimYollari({ uyelik, odemeler, posta, site })
+  const musteriYolu = musteriYollari({ uyelik, odemeler, posta, site, ekibe }), yonetimYolu = yonetimYollari({ uyelik, odemeler, ayarlar, site, ekipEposta })
 
   function yerVar(kim: string, suren: number) {
     if (suren >= ES_ZAMANLI) throw new Red(503, 'Şu an çok sayıda işlem sürüyor. Birkaç dakika sonra yeniden deneyin.')
@@ -256,8 +258,8 @@ async function ana() {
     return console.log(`Yönetim paneli: ${process.env.SITE ?? 'https://ihracatofisim.com'}/yonetim\nKullanıcı adı: ${ad}\nŞifre: ${sifre}\nBu şifre bir daha gösterilmez.`)
   }
   if (komut === 'eposta-dene' && ad) {
-    const p = postaci(process.env)
-    if (!p.acik) return console.log('SMTP_SUNUCU yazılmamış; e-posta gönderimi kapalı.')
+    const p = new Ayarlar(new Depo(veri), null, postaci(process.env)).posta
+    if (!p.acik) return console.log('E-posta sunucusu tanımlı değil. Yönetim panelinde Ayarlar sayfasından girin.')
     return console.log(await p.gonder({ kime: ad, konu: 'İhracat Ofisim deneme e-postası', metin: 'E-posta gönderimi çalışıyor.' }) ? 'Gönderildi. Gelen kutusuna ve istenmeyen klasörüne bakın.' : 'Gönderilemedi, neden yukarıda yazıyor.')
   }
   if (komut) throw new Error('Komutlar: kullanici <ad>, kullanici-sil <ad>, yonetici <ad>, eposta-dene <adres>')
