@@ -41,7 +41,7 @@ test('yalnızca genel e-posta ve sabit hat alınır', () => {
 const SITELER: Record<string, string> = {
   'https://www.dagitici.test/': `<title>Dagitici Srl - forniture idrauliche</title><meta name="description" content="Distributore di materiale idraulico per l'industria dal 1980"><script>var x = "valvole"</script><p>${'Forniture industriali. '.repeat(20)}</p><a href="/prodotti/valvole-a-sfera">Valvole a sfera</a><a href="/contatti">Contatti</a>`,
   'https://www.dagitici.test/prodotti/valvole-a-sfera': '<h1>Valvole a sfera in acciaio inox</h1><p>Siamo distributori di valvole a sfera AISI 316, PN 16.</p>',
-  'https://www.dagitici.test/contatti': '<p>Tel. +39 051 5550101</p><a href="mailto:info@dagitici.test">scrivici</a> mario.rossi@dagitici.test',
+  'https://www.dagitici.test/contatti': '<p>Tel. 051 5550101</p><a href="mailto:info@dagitici.test">scrivici</a> mario.rossi@dagitici.test',
   'https://uretici.test/': `<title>Uretici valvole</title><p>Produttore di valvole a sfera. Siamo produttori di valvole. ${'Qualità italiana. '.repeat(20)}</p>`,
   'https://yasakli.test/': `<p>valvole ${'testo '.repeat(80)}</p>`, 'https://yasakli.test/robots.txt': 'User-agent: *\nDisallow: /',
   'https://ilgisiz.test/': `<title>Idraulica Ilgisiz</title><p>${'Installazione impianti e montaggio bagni. '.repeat(20)}</p>`,

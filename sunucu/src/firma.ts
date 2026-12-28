@@ -118,6 +118,7 @@ export function sayfaOku(url: string, html: string): Okunan {
   const metin = `${baslik}. ${tanitim}. ${yazisi(h)}`.slice(0, 200_000)
   eposta.push(...(metin.match(/[\w.+-]{1,40}@[\w-]{1,60}(?:\.[\w-]{2,20}){1,3}/g) ?? []))
   tel.push(...(metin.match(/(?:\+|\b00)\d[\d ()./-]{7,18}\d/g) ?? []))
+  for (const m of metin.matchAll(/(?:\btel(?:efono?|efon)?|phone|fon|тел(?:ефон)?)\.?\s?:?\s?(\(?0\d[\d ()./-]{5,16}\d)/giu)) tel.push(m[1])
   return { url, metin, duz: duz(metin), baslik, tanitim, baglar, eposta, tel }
 }
 

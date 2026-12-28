@@ -21,7 +21,8 @@ www.ihracatofisim.com, ihracatcim.ostbilisim.com {
 
 Eski `basic_auth` satırları kaldırılır. Caddy bir konteynerde çalışıyorsa `127.0.0.1` yerine iki konteynerin ortak ağı kullanılır.
 
-- **API anahtarı (isteğe bağlı):** Yalnızca kendi ürünleri için webde firma araştırmasını açar, ücretlidir. `.env` içindeki `ANTHROPIC_API_KEY` satırına yazılır, sonra `docker compose up -d` çalıştırılır.
+- **Firma araştırması:** Anahtarsız ve ücretsiz çalışır; konteynerin internete çıkabilmesi yeterlidir. Adaylar `firma-verisi/` içindeki Overture Maps listesinden seçilir, siteleri o anda açılır. Liste `firma-verisi/hazirla.py` ile yenilenir.
+- **API anahtarı (isteğe bağlı):** Ücretsiz araştırmanın yerine Claude ile webde aramayı koyar, ücretlidir. `.env` içindeki `ANTHROPIC_API_KEY` satırına yazılır, sonra `docker compose up -d` çalıştırılır.
 - **Kullanıcı silme:** `docker compose exec uygulama node sunucu.mjs kullanici-sil ost`. `kullanici` komutu var olan adda şifreyi yeniler.
 - **Yedek:** `docker compose cp uygulama:/veri ./yedek`
 
