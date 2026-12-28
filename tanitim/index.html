@@ -56,7 +56,7 @@ html[data-arastirma=yakinda] .ac, html[data-arastirma=acik] .yk { display: none 
 .liste li { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 4px 20px; padding: 18px 0; border-top: 1px solid var(--cizgi) } .liste p { color: var(--soluk) } .liste b { justify-self: end; align-self: start; font-weight: 600; font-size: 15px; padding: 4px 10px; border: 2px solid var(--ink); white-space: nowrap } .liste .al b { background: var(--turuncu); border-color: var(--turuncu); color: #191a18 } .liste .yok b { border-style: dashed } .liste .yok h3 { text-decoration: line-through; text-decoration-thickness: 2px }
 
 .paketler { background: var(--turuncu); color: #191a18 } .deneme { border-block: 2px solid #191a18; padding-block: 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px } .deneme > div { display: grid; gap: 6px }
-.paket-bas { display: flex; align-items: center; justify-content: space-between; gap: 12px } .paket .durum.yakinda { color: inherit } .fiyat small { display: block; margin-top: 6px; font: 400 16px/1.4 Barlow, sans-serif }
+.paketler .durum { background: #191a18; color: #fff } .fiyat small { display: block; margin-top: 6px; font: 400 16px/1.4 Barlow, sans-serif }
 #paketler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px }
 .paket { background: #fff; color: #191a18; padding: clamp(24px, 3vw, 40px); display: flex; flex-direction: column; gap: 18px } .paket.koyu { background: #191a18; color: #fff } .paket h3 { font-size: 36px } .fiyat { font: 700 26px/1.1 'Barlow Semi Condensed', sans-serif; padding-block: 14px; border-block: 1px solid currentColor } .paket li { padding: 7px 0 7px 26px; position: relative } .paket li::before { content: ''; position: absolute; left: 0; top: 13px; width: 12px; height: 12px; background: var(--turuncu) } .paket .dugme { margin-top: auto } .paket.koyu .dugme { background: var(--turuncu); border-color: var(--turuncu); color: #191a18 }
 
@@ -165,7 +165,7 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
 </div></section>
 
 <section class="bant paketler" id="paket"><div class="ic">
-  <div class="ust-yazi"><h2>Kendi hızınızda başlayın, büyüdükçe yükseltin</h2><p class="giris-metni">Paketler, kayıtlarla birlikte satışa açılacak. Her pakette aynı özenle seçilmiş, kaynağı gösterilen bilgi alırsınız. Aradaki fark araştırma kapasitesi ve uzman desteğidir.</p></div>
+  <div class="ust-yazi"><b class="durum">Ön kayıt açık, satış henüz başlamadı</b><h2>Kendi hızınızda başlayın, büyüdükçe yükseltin</h2><p class="giris-metni">Aşağıdaki özellikler, paketler satışa açıldığında içinde olacak. Her pakette bilginin kaynağı gösterilecek. Aradaki fark araştırma kapasitesi, analiz ve uzman desteği.</p></div>
   <div class="deneme"><div><h3>Önce ücretsiz deneyin</h3><p>1 katalog, 1 ürün, 1 ülke. Kredi kartı istemeyeceğiz, deneme bitince üyelik kendiliğinden başlamayacak.</p></div><a class="dugme" href="#kayit">Deneme için ön kayıt ol</a></div>
   <div id="paketler"></div>
   <p class="kucuk">Fiyatlara KDV dahil değildir.</p>
@@ -239,10 +239,10 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
       dugme: 'Basic için ön kayıt ol', adres: '#kayit'
     },
     {
-      ad: 'Plus', soz: 'Pazarını büyüt', kime: 'Düzenli ihracat yapan, birden çok pazara bakan firmalar için.', yakinda: true,
-      fiyat: 'Ayda 6.990 TL', ek: 'Basic’ten sonra açılacak',
+      ad: 'Plus', soz: 'Pazarını büyüt', kime: 'Düzenli ihracat yapan, birden çok pazara bakan firmalar için.',
+      fiyat: 'Ayda 6.990 TL', ek: 'veya yılda 69.900 TL, 2 ay bedava',
       maddeler: ['Basic’teki her şey', 'Daha geniş araştırma kapasitesi', 'Gelişmiş ülke ve pazar analizi', 'Rakip ve alıcı grubu analizi', 'Gelişmiş raporlama ve dışa aktarma', 'Birden çok kullanıcı ve yetkilendirme'],
-      dugme: 'Açılınca haber ver', adres: '#kayit'
+      dugme: 'Plus için ön kayıt ol', adres: '#kayit'
     },
     {
       ad: 'Premium', soz: 'Birlikte büyüyelim', kime: 'İhracata ayıracak ekibi olmayan, uzmanla ilerlemek isteyen firmalar için.', koyu: true,
@@ -251,7 +251,7 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
       dugme: 'Teklif alın', adres: 'mailto:info@ostbilisim.com,ayca@ostbilisim.com?subject=Premium%20teklif%20iste%C4%9Fi&body=Firma%3A%0A%C3%9Cr%C3%BCn%3A%0AHedef%20%C3%BClke%3A%0ATelefon%3A%0A'
     }
   ];
-  document.getElementById('paketler').innerHTML = PAKETLER.map((p) => `<article class="paket${p.koyu ? ' koyu' : ''}"><div class="paket-bas"><h3>${p.ad}</h3>${p.yakinda ? '<b class="durum yakinda">Yakında</b>' : ''}</div><p><strong>${p.soz}.</strong> ${p.kime}</p><div class="fiyat">${p.fiyat}<small>${p.ek}</small></div><ul>${p.maddeler.map((m) => `<li>${m}</li>`).join('')}</ul><a class="dugme" href="${p.adres}">${p.dugme}</a></article>`).join('');
+  document.getElementById('paketler').innerHTML = PAKETLER.map((p) => `<article class="paket${p.koyu ? ' koyu' : ''}"><h3>${p.ad}</h3><p><strong>${p.soz}.</strong> ${p.kime}</p><div class="fiyat">${p.fiyat}<small>${p.ek}</small></div><ul>${p.maddeler.map((m) => `<li>${m}</li>`).join('')}</ul><a class="dugme" href="${p.adres}">${p.dugme}</a></article>`).join('');
 }
 </script>
 </body>
