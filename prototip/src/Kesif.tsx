@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Baslik, Bos, Rozet } from './ortak'
 import { UrunSecici } from './Pazar'
 import type { KayitliUrun } from './durum'
-import { ARAMA_UCRETLI, ARAMA_VAR, aramaAnahtari, firmalar, gecerliUlkeler, guncelle, tarihYaz, useDurum } from './durum'
+import { ARAMA_UCRETLI, ARAMA_VAR, aramaAnahtari, firmalar, gecerliUlkeler, guncelle, tarihYaz, useDurum, UYE } from './durum'
 import { uyum, type Bant } from './puan'
 import { arastir, useSunucu } from './sunucu'
 import { ULKELER, type Firma, type Tur, type UrunId } from './veri'
@@ -141,7 +141,7 @@ function GercekArama({ urun }: { urun: KayitliUrun }) {
       )}
       {bosDondu && <p className="ipucu">{ulke!.ad} için bu aramada uygun firma bulunamadı. Ürün adını daha genel yazıp (örneğin “küresel vana”) ya da başka bir ülke seçip yeniden deneyebilirsiniz.</p>}
       {!is && !ARAMA_UCRETLI && <p className="ipucu">Aday firmalar <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer">Overture Maps</a> açık firma rehberinden seçilir, her firmanın kendi sitesi düğmeye bastığınız anda açılıp ürününüz orada aranır. Her aramada 90’a kadar siteye bakılır.</p>}
-      {!is && ARAMA_UCRETLI && <p className="ipucu">Her araştırma Claude API hesabınızdan ücret düşer. Bu ay {kullanim.harcanan.toLocaleString('tr', { maximumFractionDigits: 2 })} $ kullanıldı, sınır {kullanim.sinir.toLocaleString('tr')} $.</p>}
+      {!is && ARAMA_UCRETLI && !UYE && <p className="ipucu">Her araştırma Claude API hesabınızdan ücret düşer. Bu ay {kullanim.harcanan.toLocaleString('tr', { maximumFractionDigits: 2 })} $ kullanıldı, sınır {kullanim.sinir.toLocaleString('tr')} $.</p>}
     </>
   )
 }
