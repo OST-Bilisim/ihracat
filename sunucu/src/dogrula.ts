@@ -17,11 +17,15 @@ export const HamListe = z.object({ firmalar: z.array(HamFirma) })
 export type HamFirma = z.infer<typeof HamFirma>
 
 export interface Gorulen { adresler: Set<string>; sayfalar: Map<string, string> }
-export interface Olcut { ad: string; durum: 'var' | 'kismen' | 'yok'; aciklama: string }
+export interface Eksen { puan: HamFirma['rolPuani']; aciklama: string[] } // null: sitesinden anlaşılmadı
+/** Birbirinden ayrı üç uygunluk puanı; biri diğerinin zayıflığını örtmez. */
+export interface Eksenler { sektor: Eksen; teknik: Eksen; rol: Eksen }
 export interface Firma extends Omit<HamFirma, 'teknik' | 'kanit' | 'tur'> {
-  tur: HamFirma['tur'] | 'Türü belirsiz'
+  tur: HamFirma['tur'] | 'Satıcı' | 'Türü belirsiz'
   guven: 'Yüksek' | 'Orta' | 'Düşük'
-  olcutler?: Olcut[] // uygunluğun ölçüt ölçüt dökümü; ücretsiz araştırmada yazılır
+  // Ücretsiz araştırmada yazılır
+  eksenler?: Eksenler; turler?: Firma['tur'][] // firmanın bütün kategorileri; `tur` ilkidir
+  alanlar?: string[] // sitesinde görülen iş alanları, ana işi ilk sırada
   teknik: HamFirma['teknik']
   kanit: (Omit<HamFirma['kanit'][number], 'url'> & { url?: string; tarih: string })[]
 }

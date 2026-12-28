@@ -121,6 +121,8 @@ const TURLER = harfli<[string, string, Grup, string]>(TUR_LISTESI)
 const kucuk = (m: string) => m.replace(/I(?=[a-zA-Z])/g, 'ı').toLocaleLowerCase('tr')
 // İngilizce büyük I, Türkçe küçültmede ı olur; iki yazım da denenir.
 const bul = (m: string) => { const a = kucuk(m), b = m.toLowerCase(); return TURLER.find(([k]) => k.test(a) || k.test(b)) }
+/** Terimin ürün grubu; aynı sözcüğü kullanan başka ürünleri ayırmak için */
+export const terimGrubu = Object.fromEntries(TUR_LISTESI.map((t) => [t[4], t[3]])) as Record<string, Grup>
 export const urunTuru = (m: string) => bul(m)?.[1]
 /** Firma araştırmasında kullanılacak ürün türü. Ad tanınmazsa HS kodundan, o da yoksa kullanım yazısından bulunur. */
 export function aramaTuru(ad: string, hs: string, kullanim: string): { grup: Grup; terim: string } | null {

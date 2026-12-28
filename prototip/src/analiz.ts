@@ -66,11 +66,11 @@ export function yorumlar(r: PazarKaydi, s: Satir): string[] {
   return c
 }
 
-export interface FirmaOzeti { tur: string; sehir: string; uygun: boolean; iletisim: boolean; takipte: boolean }
+export interface FirmaOzeti { turler: string[]; sehir: string; uygun: boolean; iletisim: boolean; takipte: boolean }
 export interface Segment { tur: string; firma: number; uygun: number; iletisim: number; takipte: number; sehirler: [string, number][] }
-/** Bulunan firmaları alıcı türüne göre toplar; uygun aday sayısı yüksek olan önce. */
+/** Bulunan firmaları alıcı türüne göre toplar; birkaç kategorisi olan firma her birinde sayılır, uygun aday sayısı yüksek olan önce. */
 export function segmentler(firmalar: FirmaOzeti[]): Segment[] {
-  return [...Map.groupBy(firmalar, (f) => f.tur)].map(([tur, l]) => ({
+  return [...Map.groupBy(firmalar.flatMap((f) => f.turler.map((tur) => ({ ...f, tur }))), (f) => f.tur)].map(([tur, l]) => ({
     tur, firma: l.length, uygun: l.filter((f) => f.uygun).length, iletisim: l.filter((f) => f.iletisim).length, takipte: l.filter((f) => f.takipte).length,
     sehirler: [...Map.groupBy(l.filter((f) => f.sehir !== 'Şehir bilinmiyor'), (f) => f.sehir)].map(([s, x]) => [s, x.length] as [string, number]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr')).slice(0, 3),
   })).sort((a, b) => b.uygun - a.uygun || b.firma - a.firma)

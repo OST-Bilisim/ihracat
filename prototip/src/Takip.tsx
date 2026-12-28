@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Baslik, Bos } from './ortak'
 import { bugun, firmaBul, guncelle, tarihYaz, useDurum, type Takip as Kayit } from './durum'
-import { ASAMALAR, ULKELER, type Asama } from './veri'
+import { ASAMALAR, turYaz, ULKELER, type Asama } from './veri'
 
 const firma = (id: string) => firmaBul(id)!
 const ulke = (kod: string) => ULKELER.find((u) => u.kod === kod)!.ad
@@ -20,7 +20,7 @@ export function Takip() {
   return (
     <>
       <Baslik alt={`${takip.length} firma izleniyor`} yan={<button className="ikincil" aria-expanded={csv} onClick={() => setCsv(!csv)}>Listeyi dışa aktar</button>}>Satış takibi</Baslik>
-      {csv && <Csv satirlar={[['Firma', 'Ülke', 'Tür', 'Ürün', 'Aşama', 'Hatırlatma', 'Son not', 'Web sitesi', 'E-posta', 'Telefon'], ...takip.map((t) => { const f = firma(t.firma); return [f.ad, ulke(f.ulke), f.tur, urunAdi(t.urun), t.asama, t.hatirlat, t.notlar[0]?.metin ?? '', f.site ?? '', f.eposta ?? '', f.telefon ?? ''] })]} />}
+      {csv && <Csv satirlar={[['Firma', 'Ülke', 'Tür', 'Ürün', 'Aşama', 'Hatırlatma', 'Son not', 'Web sitesi', 'E-posta', 'Telefon'], ...takip.map((t) => { const f = firma(t.firma); return [f.ad, ulke(f.ulke), turYaz(f), urunAdi(t.urun), t.asama, t.hatirlat, t.notlar[0]?.metin ?? '', f.site ?? '', f.eposta ?? '', f.telefon ?? ''] })]} />}
       <div className="asamalar" role="group" aria-label="Aşamaya göre göster">
         <button aria-pressed={!asama} onClick={() => setAsama(null)}>Tümü <b>{takip.length}</b></button>
         {kullanilan.map((a) => <button key={a} aria-pressed={asama === a} onClick={() => setAsama(a)}>{a} <b>{takip.filter((t) => t.asama === a).length}</b></button>)}
@@ -40,7 +40,7 @@ function Satir({ k, urun, degistir }: { k: Kayit; urun: string; degistir: (y: Pa
     <li>
       <div className="esnek">
         <h2><a href={`#firma-${f.id}`} onClick={() => guncelle({ secili: k.urun })}>{f.ad}</a></h2>
-        <p className="yer">{f.tur}, {ulke(f.ulke)}. {urun}</p>
+        <p className="yer">{turYaz(f)}, {ulke(f.ulke)}. {urun}</p>
         {k.asama === 'İletişim reddi' && <p className="uyari">Bu firma iletişim istemiyor. Yeniden iletişime geçmeyin.</p>}
         <form className="not" onSubmit={(e) => { e.preventDefault(); if (not.trim()) { degistir({ notlar: [{ metin: not.trim(), tarih: bugun() }, ...k.notlar] }); setNot('') } }}>
           <label className="gizli" htmlFor={`not-${id}`}>{f.ad} için not</label>

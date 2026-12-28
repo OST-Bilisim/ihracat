@@ -1,5 +1,5 @@
 // TÜM VERİLER ÖRNEKTİR. Firmalar kurgusaldır; ticaret rakamları gerçek istatistik değildir.
-import type { PazarVerisi, Rubrik } from './puan'
+import type { EksenAdi, PazarVerisi, Rubrik } from './puan'
 
 export type UrunId = string // örnekler: fan, esanjor, filtre
 export interface Ozellik { id: string; ad: string; deger: string; sayfa: number | null }
@@ -71,20 +71,24 @@ export const PAZAR: Record<UrunId, Record<string, PazarVerisi>> = {
   filtre: { IT: p(610, 7, 2), AZ: p(21, 9, 27), DE: p(1420, 4, 2), PL: p(380, 9, 3), RO: p(130, 12, 8), AE: p(240, 8, 4), UZ: p(33, null, 12) },
 }
 
-export type Tur = 'Distribütör' | 'Proje firması' | 'Makine üreticisi (OEM)' | 'Toptancı' | 'Perakendeci' | 'Rakip üretici' | 'Türü belirsiz'
+export type Tur = 'Distribütör' | 'Proje firması' | 'Makine üreticisi (OEM)' | 'Toptancı' | 'Perakendeci' | 'Satıcı' | 'Rakip üretici' | 'Türü belirsiz'
 export type Teknik = 'uyar' | 'kismen'
 export interface Kanit { iddia: string; tur: 'Firma sitesi' | 'Resmî sicil' | 'Sektör rehberi' | 'İhale ilanı'; tarih: string; url?: string }
-export interface UrunUyumu { puan: Rubrik; neden: string; teknik?: Record<string, [string, Teknik]>; olcutler?: Olcut[] }
-/** Uygunluğun dökümü; 0.5.3'ten önce bulunan firmalarda yoktur. */
-export interface Olcut { ad: string; durum: 'var' | 'kismen' | 'yok'; aciklama: string }
+export interface UrunUyumu { puan: Rubrik; neden: string; teknik?: Record<string, [string, Teknik]>; eksenler?: Eksenler }
+/** Ayrı ayrı verilen uygunluk puanları; 0.5.5'ten önce bulunan firmalarda ve ücretli araştırmada yoktur. */
+export type Eksenler = Record<EksenAdi, { puan: Rubrik; aciklama: string[] }>
 export interface Firma {
   id: string; ad: string; ulke: string; sehir: string; tur: Tur; rolPuan: Rubrik; ozet: string
+  turler?: Tur[]; alanlar?: string[] // firmanın bütün kategorileri ve iş alanları
   guven: 'Yüksek' | 'Orta' | 'Düşük'
   sinyal: string | null; olcek: string | null; iletisim: 'Doğrulanmış kurumsal kanal' | 'Bilinmiyor' | 'Kısıtlı'
   urun: Record<UrunId, UrunUyumu>; kanit: Kanit[]
   // Yalnızca gerçek araştırmada dolar; firmanın sitesinde görülen genel bilgiler
   site?: string; eposta?: string | null; telefon?: string | null; iletisimSayfasi?: string | null
 }
+
+export const turleri = (f: Firma): Tur[] => (f.turler?.length ? f.turler : [f.tur])
+export const turYaz = (f: Firma) => turleri(f).join(' ve ')
 
 const u = (puan: Rubrik, neden: string, teknik?: UrunUyumu['teknik']): UrunUyumu => ({ puan, neden, teknik })
 

@@ -31,7 +31,7 @@ test('yorum, olmayan veri için cümle yazmaz', () => {
   expect(bul('DE')).toContain('%20 ucuz')
 })
 test('segmentler', () => {
-  const f = (tur: string, sehir: string, uygun: boolean) => ({ tur, sehir, uygun, iletisim: true, takipte: false })
+  const f = (tur: string, sehir: string, uygun: boolean) => ({ turler: [tur], sehir, uygun, iletisim: true, takipte: false })
   expect(segmentler([f('Toptancı', 'Roma', false), f('Distribütör', 'Milano', true), f('Distribütör', 'Şehir bilinmiyor', true)])[0]).toEqual({ tur: 'Distribütör', firma: 2, uygun: 2, iletisim: 2, takipte: 0, sehirler: [['Milano', 1]] })
 })
 test('dışa aktarma: formül kaçışı, XML kaçışı, sayılar sayı kalır', () => {

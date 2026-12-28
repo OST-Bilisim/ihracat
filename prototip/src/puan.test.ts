@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pazarPuanlari, uyum } from './puan'
+import { pazarPuanlari, ucluUyum, uyum } from './puan'
 import { FIRMALAR, URUNLER } from './veri'
 
 describe('uyum', () => {
@@ -12,6 +12,13 @@ describe('uyum', () => {
     expect(uyum(75, 50).bant).toBe('orta')
     expect(uyum(50, 50).bant).toBe('incelenmeli')
   })
+})
+
+describe('üç ayrı puan', () => {
+  const b = (sektor: 0 | 25 | 50 | 75 | 100 | null, teknik: typeof sektor, rol: typeof sektor) => ucluUyum({ sektor, teknik, rol }).bant
+  it('güçlü puan zayıf olanı örtmez', () => { expect(b(100, 25, 100)).toBe('incelenmeli'); expect(b(100, 100, 50)).toBe('orta'); expect(b(100, 75, 75)).toBe('yuksek') })
+  it('bilinmeyen puan yüksek göstermez', () => { expect(b(100, 100, null)).toBe('incelenmeli'); expect(b(75, null, null)).toBe('yetersiz') })
+  it('yabancı sektör ya da rakip listelenmez', () => { expect(b(0, 100, 100)).toBe('liste-disi'); expect(b(100, 100, 0)).toBe('liste-disi') })
 })
 
 describe('pazar puanı', () => {

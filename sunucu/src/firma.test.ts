@@ -65,7 +65,7 @@ test('ücretsiz araştırma siteleri açar, rakibi ayırır, uydurmaz', async ()
   assert.match(d.urunNedeni, /[Vv]alvole a sfera/); assert.equal(d.kanit[0].url, 'https://www.dagitici.test/prodotti/valvole-a-sfera')
   assert.deepEqual(d.teknik, [{ ozellik: 'Gövde', deger: 'Sitesinde AISI 316 geçiyor', uyum: 'uyar' }])
   const r = f.find((x) => x.ad === 'Uretici Valvole')!; assert.equal(r.tur, 'Rakip üretici'); assert.equal(r.rolPuani, 0)
-  const i = f.find((x) => x.ad === 'Idraulica Ilgisiz')!; assert.equal(i.guven, 'Düşük'); assert.equal(i.urunPuani, 50); assert.match(i.urunNedeni, /görülmedi/); assert.equal(i.sehir, null)
+  const i = f.find((x) => x.ad === 'Idraulica Ilgisiz')!; assert.equal(i.eksenler!.teknik.puan, null); assert.match(i.urunNedeni, /görülmedi/); assert.equal(i.sehir, null)
   assert.ok(!acilan.some((u) => u.includes('pizza'))); assert.deepEqual(await ara(), [])
 })
 
@@ -81,8 +81,10 @@ async function dene(ulke: string, ad: string, sahte: Record<string, Sahte>, ek: 
   })
   return Object.fromEntries(f.map((x) => [new URL(x.site).hostname.replace('.test', ''), x]))
 }
-/** Arayüzdeki "Yüksek uyum" eşiği (prototip/src/puan.ts) */
-const yuksek = (f: { urunPuani: number | null; rolPuani: number | null }) => f.urunPuani! >= 50 && f.rolPuani! >= 50 && 0.65 * f.urunPuani! + 0.35 * f.rolPuani! >= 80
+type F = Awaited<ReturnType<typeof dene>>[string]
+const puanlar = (f: F) => [f.eksenler!.sektor.puan, f.eksenler!.teknik.puan, f.eksenler!.rol.puan]
+/** Arayüzdeki "Yüksek uyum" kuralı (prototip/src/puan.ts): üç puan da en az 75 */
+const yuksek = (f: F) => puanlar(f).every((p) => (p ?? 0) >= 75)
 
 const VINC: Sahte = ['Kran Servis Baku', 'm', 'Kran icarəsi və satışı - rəsmi diler', 'Avtokran, qüllə kran və ekskavator satışı. XCMG rəsmi dileri', ['Kranlar', 'Avtokran', 'Ekskavator', 'Buldozer', 'Əlaqə'], 'Kran 25 ton, kran 50 ton, kran 100 ton. Kran icarəsi, kran satışı, kran servisi. Xüsusi texnika. Su nasosu olan ekskavator. Kran kran kran kran.']
 const DEMIR: Sahte = ['Baku Armatur Zavodu', 'm', 'İnşaat armaturu istehsalı', 'Azərbaycanda A500C polad armatur istehsalçısı və topdan satışı', ['Armatur', 'Katanka', 'Şveller', 'Əlaqə'], 'Armatur Ø10 mm, armatur Ø12 mm, armatur A500C, armatur A400. Metal prokat, boru, profil. Armatur topdan satış.']
@@ -93,7 +95,21 @@ test('Azerbaycan: vana araştırmasında vinç, inşaat demiri ve lazer epilasyo
   for (const k of ['vinc', 'demir', 'lazer']) assert.ok(!f[k] || elendi(f[k]), `${k}: ${f[k]?.urunNedeni}`)
   assert.match(f.vinc.urunNedeni, /vinç ve iş makinesi.*[Kk]ran/); assert.ok(!f.bosluk || !yuksek(f.bosluk))
   assert.ok(yuksek(f.vanaci), JSON.stringify(f.vanaci)); assert.equal(f.vanaci.tur, 'Distribütör')
-  assert.deepEqual(f.vanaci.olcutler!.map((o) => [o.ad, o.durum]), [['Ürün kategorisi', 'var'], ['Teknik özellikler', 'var'], ['Kullanım alanı', 'var'], ['Ticari rol', 'var'], ['Satın alma profili', 'var']])
+  assert.deepEqual(puanlar(f.vanaci), [100, 100, 100])
+})
+test('üç puan ayrı verilir, firma birden fazla kategori alır, adı pompa olan başka ürünler sayılmaz', async () => {
+  const f = await dene('AZ', 'Paslanmaz çelik yatay santrifüj pompa', {
+    tam: ['Aqua Nasos', 's', 'Nasos və su təchizatı', 'Santrifuqa nasoslarının rəsmi distribütoru, layihə və quraşdırma', ['Nasoslar', 'Borular', 'Quraşdırılması'], 'Su nasosları 0,75 kW, 7,5 kW. Quraşdırılması və servis. AISI 316, DN50, DN40. Kanalizasiya, su təmizləmə. Sənaye müəssisələri.'],
+    isipompa: ['İqlim Servis', 'i', 'İstilik nasosu və kondisioner', 'Kondisioner və istilik nasosları satışı', ['İstilik nasosu', 'Kondisionerlər', 'Ventilyasiya'], 'İstilik nasosları, kondisioner, ventilyasiya, havalandırma. İstilik nasosu quraşdırılması.'],
+    yakit: ['Oil Servis', 'c', 'Yanacaq avadanlığı', 'Yanacaq nasosları, neft və qaz avadanlığı', ['Yanacaq nasosları', 'Neft avadanlığı'], 'Yanacaq nasosu, benzin nasosu, neft məhsulları, qaz avadanlığı.'],
+    satici: ['Nasos Evi', 'z', 'Su nasosları və borular', 'Nasos satışı', ['Nasoslar', 'Borular'], 'Nasos, boru, fitinq və su çənlərinin satışı.'],
+    klima: ['Klima Bakı', 'i', 'Kondisioner və ventilyasiya', 'Kondisionerlərin rəsmi distribütoru', ['Kondisionerlər', 'Ventilyasiya'], 'Kondisioner, ventilyasiya, havalandırma. Su nasosu da var.'],
+  }, { kullanim: 'Endüstriyel tesislerde temiz suyun basılması', ozellikler: [{ ad: 'Gövde', deger: 'AISI316 paslanmaz çelik' }, { ad: 'Emiş', deger: 'DN50' }, { ad: 'Motor gücü', deger: '3 kW' }] })
+  assert.deepEqual(puanlar(f.tam), [100, 100, 100]); assert.deepEqual(f.tam.turler, ['Distribütör', 'Proje firması'])
+  assert.match(f.tam.teknik.find((t) => t.ozellik === 'Motor gücü')!.deger, /0,75 ile 7,5 kW/)
+  assert.deepEqual(f.satici.turler, ['Satıcı']); assert.ok(!yuksek(f.satici) && !elendi(f.satici))
+  for (const k of ['isipompa', 'yakit']) assert.ok(!f[k] || (f[k].eksenler!.teknik.puan ?? 0) < 50, `${k}: ${JSON.stringify(f[k]?.eksenler)}`)
+  assert.ok(!f.klima || !yuksek(f.klima), JSON.stringify(f.klima?.eksenler))
 })
 test('anlam ürüne göre değişir: vinç araştırmasında vinççi uygun, vanacı değildir', async () => {
   const f = await dene('AZ', 'Köprülü vinç', { vinc: [...VINC.slice(0, 4), ['Körpülü kranlar', 'Avtokran'], VINC[5] + ' Körpülü kran və kran-balka, zavodlar üçün.'] as Sahte, vanaci: VANACI }, { kullanim: 'Fabrika ve atölyeler' })

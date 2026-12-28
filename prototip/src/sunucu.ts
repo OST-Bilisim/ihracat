@@ -4,7 +4,7 @@ import type { PazarKaydi } from './analiz'
 import { pdfEkle } from './pdf'
 import type { Rubrik } from './puan'
 import { uclu } from './uclu'
-import { ULKELER, type Firma, type Kanit, type Model, type Olcut, type Teknik, type Tur, type Urun } from './veri'
+import { ULKELER, type Firma, type Kanit, type Model, type Eksenler, type Teknik, type Tur, type Urun } from './veri'
 
 // Sunucuyla konuşan tek dosya. Yalnızca giriş yapılmışsa kullanılır.
 interface Kullanim { harcanan: number; sinir: number }
@@ -127,8 +127,8 @@ export async function arastir(urun: KayitliUrun, ulkeler: string[]) {
     const tanim = { ...urun.tanim!, ozellikler: urun.tanim!.ozellikler.map((o) => ({ ...o, deger: urun.degerler[o.id] ?? '' })) }
     let bilinen: Record<string, string[]> = {}, yeniden: Record<string, string[]> = {}
     guncelle((d) => {
-      // Ücretli araştırma ölçüt dökümü yazmaz; onun kayıtları olduğu gibi kalır.
-      const olan = (k: string, eski: boolean) => d.firmalar.filter((f) => f.ulke === k && f.urun[urun.id] && (!ARAMA_UCRETLI && !f.urun[urun.id].olcutler) === eski)
+      // Ücretli araştırma ayrı puanları yazmaz; onun kayıtları olduğu gibi kalır.
+      const olan = (k: string, eski: boolean) => d.firmalar.filter((f) => f.ulke === k && f.urun[urun.id] && (!ARAMA_UCRETLI && !f.urun[urun.id].eksenler) === eski)
       bilinen = Object.fromEntries(ulkeler.map((k) => [k, olan(k, false).map((f) => `${f.ad} (${f.site})`).slice(-100)]))
       yeniden = Object.fromEntries(ulkeler.map((k) => [k, olan(k, true).flatMap((f) => f.site ?? []).slice(-100)]))
       return { urunler: d.urunler.map((u) => (u.id === urun.id ? { ...u, tanim } : u)) }
@@ -146,7 +146,7 @@ export async function arastir(urun: KayitliUrun, ulkeler: string[]) {
 export interface HamFirma {
   ad: string; sehir: string | null; tur: Tur; site: string; ozet: string; guven: Firma['guven']
   urunPuani: Rubrik; urunNedeni: string; rolPuani: Rubrik; teknik: { ozellik: string; deger: string; uyum: Teknik }[]
-  olcutler?: Olcut[]; sinyal: string | null; olcek: string | null; eposta: string | null; telefon: string | null; iletisimSayfasi: string | null; kanit: Kanit[]
+  eksenler?: Eksenler; turler?: Tur[]; alanlar?: string[]; sinyal: string | null; olcek: string | null; eposta: string | null; telefon: string | null; iletisimSayfasi: string | null; kanit: Kanit[]
 }
 /** Gelen firmaları listeye katar. Aynı site başka bir ürün için de bulunduysa tek firma olarak birleşir. */
 export function birlestir(eski: Firma[], gelen: HamFirma[], urun: Urun, ulke: string): Firma[] {
@@ -159,10 +159,10 @@ export function birlestir(eski: Firma[], gelen: HamFirma[], urun: Urun, ulke: st
     }))
     const i = liste.findIndex((f) => f.id === id), onceki = liste[i]
     const firma: Firma = {
-      id, ulke, ad: h.ad, sehir: h.sehir ?? 'Şehir bilinmiyor', tur: h.tur, rolPuan: h.rolPuani, ozet: h.ozet, guven: h.guven, sinyal: h.sinyal ?? onceki?.sinyal ?? null, olcek: h.olcek ?? onceki?.olcek ?? null,
+      id, ulke, ad: h.ad, sehir: h.sehir ?? 'Şehir bilinmiyor', tur: h.tur, ...(h.turler && { turler: h.turler }), ...(h.alanlar && { alanlar: h.alanlar }), rolPuan: h.rolPuani, ozet: h.ozet, guven: h.guven, sinyal: h.sinyal ?? onceki?.sinyal ?? null, olcek: h.olcek ?? onceki?.olcek ?? null,
       iletisim: h.eposta || h.telefon || h.iletisimSayfasi ? 'Doğrulanmış kurumsal kanal' : 'Bilinmiyor',
       site: h.site, eposta: h.eposta ?? onceki?.eposta, telefon: h.telefon ?? onceki?.telefon, iletisimSayfasi: h.iletisimSayfasi ?? onceki?.iletisimSayfasi,
-      urun: { ...onceki?.urun, [urun.id]: { puan: h.urunPuani, neden: h.urunNedeni, teknik, ...(h.olcutler && { olcutler: h.olcutler }) } },
+      urun: { ...onceki?.urun, [urun.id]: { puan: h.urunPuani, neden: h.urunNedeni, teknik, ...(h.eksenler && { eksenler: h.eksenler }) } },
       kanit: [...h.kanit, ...(onceki?.kanit ?? []).filter((k) => !h.kanit.some((y) => y.iddia === k.iddia))],
     }
     if (i < 0) liste.push(firma); else liste[i] = firma
@@ -170,11 +170,11 @@ export function birlestir(eski: Firma[], gelen: HamFirma[], urun: Urun, ulke: st
   return liste
 }
 
-/** Ölçütlerle değerlendirilmemiş eski kayıtları yeni sonuç gelince bırakır; takibe alınanlar kalır. */
+/** Üç ayrı puanı olmayan eski kayıtları yeni sonuç gelince bırakır; takibe alınanlar kalır. */
 export function eskileriAt(d: Pick<Durum, 'firmalar' | 'takip'>, urun: string, ulke: string): Firma[] {
   if (ARAMA_UCRETLI) return d.firmalar
   return d.firmalar.flatMap((f) => {
-    if (f.ulke !== ulke || !f.urun[urun] || f.urun[urun].olcutler || d.takip.some((t) => t.firma === f.id)) return [f]
+    if (f.ulke !== ulke || !f.urun[urun] || f.urun[urun].eksenler || d.takip.some((t) => t.firma === f.id)) return [f]
     const { [urun]: _, ...kalan } = f.urun
     return Object.keys(kalan).length ? [{ ...f, urun: kalan }] : []
   })
