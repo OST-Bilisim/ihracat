@@ -8,7 +8,9 @@ ihracatofisim.com'a giriş yapmadan gelen kişinin göreceği sayfa.
 - `gorseller/`: LinkedIn görselleri. `node tanitim/gorseller/uret.cjs` ile üretilir; çıkan `onizleme.png` bir üst klasöre taşınır.
 - `logo.svg`, `logo-yalin.svg`, `simge.svg`: `marka/` içindeki `logo.svg`, `logo-arayuz.svg` ve `simge-kutulu.svg` dosyalarının kopyası.
 
-**Paketler:** `index.html` sonundaki `PAKETLER` listesini değiştirin. Şimdiki içerik ürün brifi V0.2'den alınmış taslaktır, fiyat yoktur. Kesinleşince "Taslak" satırını (`.taslak`) silin.
+**Paketler:** Şimdilik "Paketler yakında" yazar. Kesinleşince `index.html` sonundaki `PAKETLER` listesi doldurulur, başlık ve metin değiştirilir.
+
+**Durum etiketleri:** "Denemede" ve "Yakında" uygulamada gerçekten açık olanı gösterir. Bir özellik kendi ürünüyle çalışmaya başlayınca etiketi ve gelecek zamanlı cümleyi güncelleyin.
 
 **Bağlantılar:** "Giriş yap" `/giris` adresine gider. "Kayıt ol" sayfanın altındaki ön kayda iner; başvurular info@ostbilisim.com ve ayca@ostbilisim.com adreslerine e-postayla gelir. Portalda kayıt açılınca `href="#kayit"` bağlantıları kayıt adresiyle değiştirilir.
 

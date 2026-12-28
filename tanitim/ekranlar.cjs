@@ -3,7 +3,7 @@
 const { chromium } = require('playwright')
 const path = require('path')
 ;(async () => {
-  const b = await chromium.launch()
+  const b = await chromium.launch({ args: ['--lang=tr-TR'], env: { ...process.env, LANGUAGE: 'tr', LANG: 'tr_TR.UTF-8' } })
   const p = await b.newPage({ viewport: { width: 1000, height: 900 }, colorScheme: 'light', deviceScaleFactor: 1.6, locale: 'tr-TR' })
   const git = async (h) => { await p.evaluate((x) => { location.hash = x }, h); await p.waitForTimeout(400) }
   const cek = async (ad, y = 50) => {
