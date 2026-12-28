@@ -1,0 +1,11 @@
+// Görselleri kaynak.html'den PNG olarak üretir. Kullanım: node tanitim/gorseller/uret.cjs (playwright gerekir)
+const { chromium } = require('playwright')
+const path = require('path')
+;(async () => {
+  const b = await chromium.launch()
+  const p = await b.newPage({ viewport: { width: 1300, height: 1200 } })
+  await p.goto('file://' + path.join(__dirname, 'kaynak.html'))
+  await p.evaluate(() => document.fonts.ready)
+  for (const s of await p.$$('section')) await s.screenshot({ path: path.join(__dirname, (await s.getAttribute('id')) + '.png') })
+  await b.close()
+})()
