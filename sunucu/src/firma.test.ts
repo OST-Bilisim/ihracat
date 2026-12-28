@@ -96,7 +96,7 @@ test('Azerbaycan: vana araştırmasında vinç, inşaat demiri ve lazer epilasyo
   assert.deepEqual(f.vanaci.olcutler!.map((o) => [o.ad, o.durum]), [['Ürün kategorisi', 'var'], ['Teknik özellikler', 'var'], ['Kullanım alanı', 'var'], ['Ticari rol', 'var'], ['Satın alma profili', 'var']])
 })
 test('anlam ürüne göre değişir: vinç araştırmasında vinççi uygun, vanacı değildir', async () => {
-  const f = await dene('AZ', 'Köprülü vinç', { vinc: [...VINC.slice(0, 5), VINC[5] + ' Körpülü kran və kran-balka, zavodlar üçün.'] as Sahte, vanaci: VANACI })
+  const f = await dene('AZ', 'Köprülü vinç', { vinc: [...VINC.slice(0, 4), ['Körpülü kranlar', 'Avtokran'], VINC[5] + ' Körpülü kran və kran-balka, zavodlar üçün.'] as Sahte, vanaci: VANACI }, { kullanim: 'Fabrika ve atölyeler' })
   assert.ok(!elendi(f.vinc) && f.vinc.urunPuani! >= 75, f.vinc.urunNedeni); assert.ok(!f.vanaci || elendi(f.vanaci))
 })
 test('başka dil ve ürünlerdeki iki anlamlı adlar', async () => {

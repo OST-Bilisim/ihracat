@@ -234,6 +234,7 @@ async function siteyeBak(a: Aday, ulke: string, t: Terimler, c: Cevre, tur_: { g
   }
   const asilIz = bul(t.asil), asil = asilIz?.m ? asilIz : null, yakinIz = asil ? null : bul(t.yakin), yakin = yakinIz?.m ? yakinIz : null, iz = asil ?? yakin
   // Öne çıkıyor: ürün başlıkta, tanıtımda ya da menüde; yazının içinde bir kez anılmak yetmez.
+  t.asil.lastIndex = 0 // matchAll kalıbın kaldığı yerden başlar
   const one = Boolean(asil && [...vitrin.matchAll(t.asil)].some((m) => !ciftMi(t, m[0]) || is.tur === 'kendi' || is.tur === 'komsu'))
   const eposta = genelEposta(sayfalar.flatMap((s) => s.eposta), ev.url), telefon = sabitHat(sayfalar.flatMap((s) => s.tel), ulke)
   const iletisim = iletisimBagi && sayfalar.some((s) => s.url === iletisimBagi.url) ? iletisimBagi.url : null
