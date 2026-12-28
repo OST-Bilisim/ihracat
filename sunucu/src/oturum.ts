@@ -25,16 +25,20 @@ export class Oturum {
     if (!AD_KURALI.test(ad)) throw new Error('Kullanıcı adı 2-32 karakter olmalı; küçük harf (a-z), rakam, - ve _ kullanın.')
     const harfler = 'abcdefghjkmnpqrstuvwxyz23456789'
     const sifre = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => harfler[randomInt(harfler.length)]).join('')).join('-')
+    await this.sifreYaz(ad, sifre)
+    return sifre
+  }
+  async sifreYaz(ad: string, sifre: string) {
     const tuz = randomBytes(16)
     const ozet = await turet(sifre, tuz, 32)
     this.depo.yaz('kullanicilar.json', { ...this.kullanicilar(), [ad]: { tuz: tuz.toString('hex'), ozet: ozet.toString('hex') } })
-    return sifre
   }
   sil(ad: string) {
     const { [ad]: silinen, ...kalan } = this.kullanicilar()
     this.depo.yaz('kullanicilar.json', kalan)
     return Boolean(silinen)
   }
+  var(ad: string) { return this.bul(ad) !== null }
   private bul(ad: string) { const k = this.kullanicilar(); return Object.hasOwn(k, ad) ? k[ad] : null }
 
   async sifreDogru(ad: string, sifre: string) {
