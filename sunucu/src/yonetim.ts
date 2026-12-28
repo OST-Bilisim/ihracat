@@ -2,6 +2,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Ayarlar } from './ayarlar.ts'
 import type { Postaci } from './eposta.ts'
+import type { Giden } from './giden.ts'
 import { ip, json, jsonGovde, Red } from './http.ts'
 import { EKSIK_BILGILER, OLCUM_ONAYI } from './metinler.ts'
 import { type Odeme, type Odemeler } from './odeme.ts'
@@ -38,8 +39,7 @@ export function neden(h: Hesap, hak: { paket: PaketId; suresiDoldu: boolean }, s
   return !h.ilk['katalog-bitti'] ? 'Katalog yüklemedi' : !h.ilk.urun ? 'Ürününü onaylamadı' : 'Araştırma yapmadı'
 }
 
-export function yonetimYollari({ uyelik, odemeler, ayarlar, site, ekipEposta }: { uyelik: Uyelik; odemeler: Odemeler; ayarlar: Ayarlar; site: string; ekipEposta: string[] }) {
-  const { posta } = ayarlar
+export function yonetimYollari({ uyelik, odemeler, ayarlar, posta, site, ekipEposta }: { uyelik: Uyelik; odemeler: Odemeler; ayarlar: Ayarlar; posta: Giden; site: string; ekipEposta: string[] }) {
   const odemeOzeti = ({ form: _, ...o }: Odeme) => o
   function ozet(h: Hesap) {
     const s = uyelik.sahip(h.id), hak = uyelik.haklar(h.id)
@@ -61,7 +61,7 @@ export function yonetimYollari({ uyelik, odemeler, ayarlar, site, ekipEposta }: 
       musteriler: Object.values(uyelik.hesaplar()).map(ozet).sort((a, b) => b.sonHareket - a.sonHareket),
       odemeler: odemeler.hepsi().map(odemeOzeti),
       ekip: Object.entries(uyelik.calisanlar()).map(([k, c]) => ({ id: k, ...c })),
-      kurulum: { eposta: posta.acik, odeme: !odemeler.paytr ? 'yok' : odemeler.paytr.test ? 'deneme' : 'canli', eksik: EKSIK_BILGILER },
+      kurulum: { eposta: posta.acik, odeme: !odemeler.paytr ? 'yok' : odemeler.paytr.test ? 'deneme' : 'canli', eksik: EKSIK_BILGILER, posta: posta.ozet() },
       // Ödeme ve e-posta ayarını yalnızca yönetici görür; gizli değerler ona da gönderilmez.
       ...(rol === 'yonetici' && { ayar: { ...ayarlar.ozet(), olcum: ayarlar.olcumKaydi, olcumMetni: !!OLCUM_ONAYI.aktarim, tesekkur: { kayit: `${site}/hosgeldiniz`, satis: `${site}/tesekkurler` }, bildirim: `${site}/paytr/bildirim`, denendi: odemeler.hepsi().some((o) => o.test && o.durum === 'odendi') } }),
     })
@@ -136,9 +136,11 @@ export function yonetimYollari({ uyelik, odemeler, ayarlar, site, ekipEposta }: 
       if (g.islem === 'olcum-ac') { ayarlar.olcumAc(g.acik === true); return json(y, 200, {}) }
       if (g.islem === 'posta') {
         ayarlar.postaYaz(g)
-        const kime = ekipEposta[0], gitti = await posta.gonder({ kime, konu: 'İhracat Ofisim deneme e-postası', metin: 'E-posta gönderimi çalışıyor.' })
+        const kime = ekipEposta[0], gitti = await posta.hemen({ kime, konu: 'İhracat Ofisim deneme e-postası', metin: 'E-posta gönderimi çalışıyor.' })
+        if (gitti) posta.yenidenDene()
         return json(y, 200, { kime, sorun: gitti ? '' : posta.hata || 'Gönderilemedi' })
       }
+      if (g.islem === 'posta-gonder') { posta.yenidenDene(); return json(y, 200, {}) }
       throw new Red(400, 'Geçersiz işlem.')
     }
     throw new Red(404, 'Bulunamadı.')
@@ -155,6 +157,6 @@ export function hatirlat(uyelik: Uyelik, posta: Postaci, site: string, simdi = D
     if (h.hatirlatilan === im) continue
     uyelik.hesapYaz(h.id, () => ({ hatirlatilan: im })); uyelik.olay(h.id, 'sistem', 'hatirlatma', doldu ? 'süre doldu e-postası' : 'süre bitiyor e-postası')
     const ad = PAKETLER[h.paket].ad, gun = new Date(h.bitis).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', year: 'numeric' })
-    void posta.gonder({ kime: s.eposta, konu: doldu ? `${ad} paketinizin süresi doldu` : `${ad} paketiniz ${gun} tarihinde bitiyor`, metin: `Merhaba ${s.ad},\n\n${doldu ? `${ad} paketinizin süresi doldu. Kayıtlarınız duruyor.` : `${ad} paketiniz ${gun} tarihinde bitiyor.`} Paket kendiliğinden yenilenmez, kartınızdan çekim yapılmaz. Devam etmek için:\n${site}/giris?sonra=paket` })
+    void posta.gonder({ hesap: h.id, gun: 3, kime: s.eposta, konu: doldu ? `${ad} paketinizin süresi doldu` : `${ad} paketiniz ${gun} tarihinde bitiyor`, metin: `Merhaba ${s.ad},\n\n${doldu ? `${ad} paketinizin süresi doldu. Kayıtlarınız duruyor.` : `${ad} paketiniz ${gun} tarihinde bitiyor.`} Paket kendiliğinden yenilenmez, kartınızdan çekim yapılmaz. Devam etmek için:\n${site}/giris?sonra=paket` })
   }
 }

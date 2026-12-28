@@ -11,13 +11,14 @@ export interface Uye {
   id: string; eposta: string; ad: string; telefon: string; hesap: string; yetki: Yetki
   kayit: number; dogrulandi: number | null; sonGiris: number | null
   onay: { surum: string; t: number } | null; ticari: number | null
+  hosgeldin?: number // hoş geldiniz e-postasının kutuya konduğu an
   belirtec?: Partial<Record<BelirtecTuru, { ozet: string; bitis: number }>>
 }
 export interface Calisan { ad: string; rol: Rol; eklendi: number } // İhracat Ofisim ekibi
 export interface Fatura { unvan: string; vergiDairesi: string; vergiNo: string; adres: string }
 export const ASAMALAR = ['Aranmadı', 'Ulaşılamadı', 'Görüşüldü', 'Teklif verildi', 'Kazanıldı', 'Vazgeçti'] as const
 export type OlayTuru = 'kayit' | 'dogrulandi' | 'giris' | 'katalog' | 'katalog-bitti' | 'katalog-hata' | 'urun' | 'arastirma' | 'arastirma-bitti' | 'arastirma-hata' | 'karne' | 'takip'
-  | 'paket-inceledi' | 'talep' | 'deneme' | 'odeme-basladi' | 'odeme-tamam' | 'odeme-hata' | 'paket-acildi' | 'sinir' | 'davet' | 'katildi' | 'hatirlatma'
+  | 'paket-inceledi' | 'talep' | 'deneme' | 'odeme-basladi' | 'odeme-tamam' | 'odeme-hata' | 'paket-acildi' | 'sinir' | 'davet' | 'katildi' | 'hatirlatma' | 'eposta'
 export interface Olay { t: number; tur: OlayTuru; detay: string; kim: string }
 export interface Hesap {
   id: string; firma: string; kayit: number; ilgi: PaketId | null

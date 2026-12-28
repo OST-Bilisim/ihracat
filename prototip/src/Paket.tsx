@@ -6,7 +6,7 @@ type PaketId = 'basic' | 'plus' | 'premium'
 type Donem = 'ay' | 'yil'
 interface Tutar { net: number; kdv: number; toplam: number }
 interface Hesap {
-  uye: { id: string; ad: string; eposta: string; telefon: string } | null; firma: string; bekleyen: PaketId | null; yetki: 'sahip' | 'duzenler' | 'gorur'
+  uye: { id: string; ad: string; eposta: string; telefon: string; dogrulandi: boolean } | null; firma: string; bekleyen: PaketId | null; yetki: 'sahip' | 'duzenler' | 'gorur'
   hak: { paket: PaketId | 'deneme'; ad: string; sinirsiz: boolean; bitis: number | null; suresiDoldu: boolean; sinir: { katalog: number; arastirma: number; kisi: number }; kullanilan: { katalog: number; arastirma: number }; yenilenme: number | null }
   paketler: { id: PaketId; ad: string; soz: string; ay: number; maddeler: string[]; sinir: { katalog: number; arastirma: number; kisi: number }; alinabilir: boolean; tutar: { ay: Tutar; yil: Tutar | null } }[]
   indirim: { yuzde: number; bitis: number } | null; odemeAcik: boolean; fatura: { unvan: string; vergiDairesi: string; vergiNo: string; adres: string } | null
@@ -98,6 +98,7 @@ function SatinAl({ h, p, donem }: { h: Hesap; p: Hesap['paketler'][number]; done
       <label className="onay satir-onay" htmlFor="f-satis"><input id="f-satis" type="checkbox" required checked={f.satis} onChange={(e) => setF({ ...f, satis: e.target.checked })} /><span><a href="/sozlesme/satis" target="_blank" rel="noreferrer">Satış sözleşmesini</a> okudum, iade olmadığını biliyorum.</span></label>
       {hata && <p className="uyari" role="alert">{hata}</p>}
       <button disabled={bekliyor}>{bekliyor ? 'Açılıyor…' : `${tl(t.toplam)} öde`}</button>
+      <p className="kucuk">Ödeme onayı ve fatura <b>{h.uye!.eposta}</b> adresine gider.{!h.uye!.dogrulandi && ' Bu adresi henüz doğrulamadınız, yanlışsa ödemeden önce info@ostbilisim.com adresine yazın.'}</p>
       <p className="kucuk">Kart bilgilerinizi bir sonraki adımda PayTR’nin güvenli formuna yazarsınız.</p>
     </form>
   )
