@@ -13,6 +13,7 @@ import type { Firma } from './dogrula.ts'
 import { alanAdi, elendi, ucretsizAra } from './firma.ts'
 import { Ayarlar } from './ayarlar.ts'
 import { postaci, type Postaci } from './eposta.ts'
+import { Giden } from './giden.ts'
 import type { Getir } from './getir.ts'
 import { Bildirim } from './hata.ts'
 import { hesapYollari } from './hesap.ts'
@@ -60,12 +61,13 @@ const ES_ZAMANLI = 4 // sunucunun belleği dar; araştırma ve okuma sayısı ay
 
 export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, getir, posta: ilkPosta, paytr, site, ekipEposta, pazar = null, plusVar: denetim }: Ayar) {
   const depo = new Depo(veri), oturum = new Oturum(depo), butce = new Butce(depo, sinir)
-  const ayarlar = new Ayarlar(depo, paytr, ilkPosta), { posta } = ayarlar
-  const uyelik = new Uyelik(depo, oturum), odemeler = new Odemeler(depo, uyelik, () => ayarlar.paytr, site)
-  uyelik.yaridaKalanlar()
+  const ayarlar = new Ayarlar(depo, paytr, ilkPosta)
+  const uyelik = new Uyelik(depo, oturum), odemeler = new Odemeler(depo, uyelik, () => ayarlar.paytr, site), posta = new Giden(depo, uyelik, ayarlar.posta, site)
+  uyelik.yaridaKalanlar(); posta.eksikler(); void posta.calis()
+  setInterval(() => void posta.calis(), 60_000).unref()
   const plusVar = denetim ?? ((hesap: string) => uyelik.plusVar(hesap))
   setInterval(() => { try { uyelik.eskileriSil(); hatirlat(uyelik, posta, site) } catch (e) { console.error(e) } }, 3600_000).unref()
-  const ekibe = (konu: string, metin: string) => { for (const kime of ekipEposta) void posta.gonder({ kime, konu, metin }) }
+  const ekibe = (konu: string, metin: string, hesap: string) => { for (const kime of ekipEposta) void posta.gonder({ kime, konu, metin, hesap, gun: 7 }) }
   const uygulamaSayfasi = readFileSync(join(statik, 'index.html'), 'utf8')
   const girisSayfasi = readFileSync(join(statik, 'giris.html'), 'utf8')
   const yonetimSayfasi = readFileSync(join(statik, 'yonetim.html'))
@@ -91,7 +93,7 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
       .end(e.sayfa)
   }
   const hesapYolu = hesapYollari({ uyelik, oturum, odemeler, posta, site, olcum: () => ayarlar.olcum, ekibe, goster })
-  const musteriYolu = musteriYollari({ uyelik, odemeler, posta, site }), yonetimYolu = yonetimYollari({ uyelik, odemeler, ayarlar, site, ekipEposta })
+  const musteriYolu = musteriYollari({ uyelik, odemeler, posta, site }), yonetimYolu = yonetimYollari({ uyelik, odemeler, ayarlar, posta, site, ekipEposta })
 
   function yerVar(kim: string, suren: number) {
     if (suren >= ES_ZAMANLI) throw new Red(503, 'Şu an çok sayıda işlem sürüyor. Birkaç dakika sonra yeniden deneyin.')
@@ -258,7 +260,7 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
       if (yol !== '/') return yonlendir(y, '/')
       const k = uyelik.kimlik(kim)
       y.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "frame-ancestors 'none'; base-uri 'none'; form-action 'self'" })
-        .end(uygulamaSayfasi.replace('<html lang="tr"', `<html lang="tr" data-kullanici="${kim}" data-arama="${claude ? 'ucretli' : 'var'}" data-plus="${plusVar(k.hesap) ? 'var' : 'yok'}" data-uye="${k.uye ? 'var' : 'yok'}"${uyelik.bekleyen(k.hesap) ? ' data-odeme="bekliyor"' : ''} data-yetki="${k.yetki}"${k.rol ? ' data-ekip="var"' : ''}`))
+        .end(uygulamaSayfasi.replace('<html lang="tr"', `<html lang="tr" data-kullanici="${kim}" data-arama="${claude ? 'ucretli' : 'var'}" data-plus="${plusVar(k.hesap) ? 'var' : 'yok'}" data-uye="${k.uye ? 'var' : 'yok'}"${uyelik.bekleyen(k.hesap) ? ' data-odeme="bekliyor"' : ''}${k.uye && !k.uye.dogrulandi && posta.acik ? ` data-dogrula="${k.uye.eposta}"` : ''} data-yetki="${k.yetki}"${k.rol ? ' data-ekip="var"' : ''}`))
     } catch (e) {
       const [durum, hata] = e instanceof SyntaxError ? [400, 'Geçersiz istek.'] as const : hataMetni(e)
       if (!y.headersSent) json(y, durum, { hata, ...(e instanceof Red && e.kod && { kod: e.kod }) }); else y.end()

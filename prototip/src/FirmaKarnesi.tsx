@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Baslik, Bilgi, Bilinmiyor, Bos, Rozet } from './ortak'
 import { firmaUyumu } from './Kesif'
+import { EKSENLER, puanAdi } from './puan'
 import { firmaBul, git, guncelle, tarihYaz, urunBul, useDurum } from './durum'
 import { olayBildir } from './sunucu'
-import { RET_NEDENLERI, ULKELER } from './veri'
+import { RET_NEDENLERI, turYaz, ULKELER } from './veri'
 
 export function FirmaKarnesi({ id }: { id: string }) {
   const { urunler, secili, takip } = useDurum()
@@ -37,14 +38,17 @@ export function FirmaKarnesi({ id }: { id: string }) {
   return (
     <>
       <a className="geri" href="#kesif">Firma listesine dön</a>
-      <Baslik alt={`${f.tur}, ${f.sehir}, ${ULKELER.find((u) => u.kod === f.ulke)!.ad}`} yan={<Rozet bant={bant} />}>{f.ad}{!f.site && ' (kurgusal örnek)'}</Baslik>
+      <Baslik alt={`${turYaz(f)}, ${f.sehir}, ${ULKELER.find((u) => u.kod === f.ulke)!.ad}`} yan={<Rozet bant={bant} />}>{f.ad}{!f.site && ' (kurgusal örnek)'}</Baslik>
       <div className="iki karne">
         <div>
           <section className="neden"><h2>Neden önerildi?</h2><p>{uu.neden}</p><p>{f.ozet}</p></section>
-          {uu.olcutler && <section>
-            <h2>Uygunluk değerlendirmesi</h2>
-            <table className="olcutler"><thead><tr><th>Ölçüt</th><th>Durum</th><th>Sitesinde görülen</th></tr></thead>
-              <tbody>{uu.olcutler.map((o) => <tr key={o.ad}><th scope="row">{o.ad}</th><td><span className={`eslesme ${o.durum === 'var' ? 'uyar' : o.durum === 'kismen' ? 'kismen' : 'bilinmiyor'}`}>{o.durum === 'var' ? 'Uygun' : o.durum === 'kismen' ? 'Kısmen' : 'Kanıt yok'}</span></td><td>{o.aciklama}</td></tr>)}</tbody></table>
+          {uu.eksenler && <section>
+            <h2>Uygunluk puanları</h2>
+            <ul className="eksenler">{EKSENLER.map(([k, ad]) => {
+              const { puan, aciklama } = uu.eksenler![k]
+              return <li key={k}><h3>{ad} <span>{puan === null ? 'Bilinmiyor' : `${puanAdi(puan)}, ${puan}/100`}</span></h3><div className="olcek" aria-hidden="true"><i style={{ width: `${puan ?? 0}%` }} /></div>{aciklama.map((x) => <p key={x}>{x}</p>)}</li>
+            })}</ul>
+            <p className="kucuk">Genel uyumu en zayıf puan belirler. Üçü de en az 75 ise yüksek, en az 50 ise orta uyum yazar.</p>
           </section>}
           <section>
             <h2>Teknik karşılaştırma</h2>

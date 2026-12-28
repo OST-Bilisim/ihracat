@@ -1,17 +1,17 @@
 // Ücretsiz firma araştırması. Adaylar açık firma rehberinden (Overture Maps) seçilir, her birinin kendi sitesi o anda
-// açılır ve ürünün o dildeki karşılığı aranır. Uygunluk sözcüğün kaç kez geçtiğine değil beş ölçüte bakar: ürün kategorisi,
-// teknik özellik, kullanım alanı, firmanın ticari rolü ve ana işinin alıcı profiline uyması. Sitesi açılmayan firma yazılmaz; metinler siteden alınır, tahmin edilmez.
+// açılır ve ürünün o dildeki karşılığı aranır. Uygunluk üç ayrı puandır: sektörel uyum (firmanın ana işi), teknik ürün uyumu
+// (ürün kategorisi, teknik değerler, kullanım alanı) ve satın alma rolü. Zayıf olanı diğerleri örtmez. Sitesi açılmayan firma yazılmaz; metinler siteden alınır, tahmin edilmez.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setImmediate as soluk } from 'node:timers/promises'
 import { gunzipSync } from 'node:zlib'
-import { aramaTuru, tipikSektor, type Grup } from './bilgi.ts'
+import { aramaTuru, terimGrubu, tipikSektor, type Grup } from './bilgi.ts'
 import type { AramaIstegi, Ilerleme } from './claude.ts'
 import { alanAdiTr, anaIs, cevre, kullanimEsle } from './faaliyet.ts'
-import { genelKutu, kisisel, type Firma, type Olcut } from './dogrula.ts'
+import { genelKutu, kisisel, type Eksenler, type Firma } from './dogrula.ts'
 import { getir as webGetir, yasaklar, type Getir } from './getir.ts'
 import { Bildirim } from './hata.ts'
-import { duz, terimler, type Terimler } from './terim.ts'
+import { duz, TERIM_ANAHTARLARI, terimler, type Terimler } from './terim.ts'
 
 const HEDEF = 12, EN_COK_SITE = 90, SURE = 150_000, ESZAMANLI = 8
 
@@ -52,6 +52,12 @@ const TICARET = /distrib|handel|commerc|trad(e|ing)|import|export|hurt|ingrosso|
 type Cevre = ReturnType<typeof cevre>
 /** Bulunan sözcük başka bir işin de adıysa doğru; "шаровый кран" gibi açık adlar değildir. */
 const ciftMi = (t: Terimler, m: string) => { if (!t.cift) return false; t.cift.lastIndex = 0; return t.cift.exec(m)?.[0].length === m.length }
+/** Sözcük başka bir ürünün adının parçası mı: "istilik nasosu" ısı pompasıdır, santrifüj pompa değil. */
+function baskaMi(t: Terimler, metin: string, i: number, boy: number) {
+  if (!t.baska) return false
+  const bas = Math.max(0, i - 40), parca = metin.slice(bas, i + boy + 40)
+  return [...parca.matchAll(t.baska)].some((b) => b.index <= i - bas && b.index + b[0].length >= i - bas + Math.min(boy, 4))
+}
 interface Aday { ad: string; sehir: string; site: string; grup: string; puan: number; adinda: boolean }
 export const alanAdi = (u: string) => new URL(u).hostname.replace(/^www\./, '')
 /** Aynı puandakiler arasında sıra sabit ama rastgele görünümlüdür; hep aynı harfle başlayan firmalar gelmez. */
@@ -69,7 +75,7 @@ async function adaylar(klasor: string, ulke: string, grup: Grup, t: Terimler, c:
     t.asil.lastIndex = 0
     if (eski) { liste.push({ ad, sehir, site, grup: g, puan: 100, adinda: false }); continue }
     let puan = agirlik[g] ?? 0
-    const gecen = t.asil.exec(m)?.[0], adinda = Boolean(gecen && !ciftMi(t, gecen))
+    const ilk = t.asil.exec(m), gecen = ilk && !baskaMi(t, m, ilk.index, ilk[0].length) ? ilk[0] : undefined, adinda = Boolean(gecen && !ciftMi(t, gecen))
     if (adinda) puan += 6
     else if (gecen) puan += 2 // "Kran servis" vana da satabilir, vinç de kiralayabilir
     else if (t.yakin && ((t.yakin.lastIndex = 0), t.yakin.test(m))) puan += 5
@@ -159,38 +165,58 @@ const ILETISIM = /contatt|kontakt|contact|impressum|контакт|elaqe|aloqa|b
 const ROL = {
   dagitici: /distribut|distribuz|distribui|dystrybu|rivendit|concessionari|handler|fachhandel|vertriebspartner|vertretung|przedstawiciel|reprezentant|rappresentan|дистриб|дилер|официальн\p{L}* представ|resmi temsilci|numayende|distribyut|rasmiy vakil|dealer|importator|importer|импорт[её]р|stockist/gu,
   toptan: /ingrosso|grosshandel|wholesal|hurtown|sprzedaz hurtow|angro|оптов|topdan|ulgurji/gu,
+  satici: /vendita|rivendita|negozio|verkauf|onlineshop|online shop|sprzedaz|sklep|vanzare|vanzari|magazin|продаж|магазин|satis|satil|onlayn magaza|sotuv|sotil|do'kon|for sale|supplier|we supply|trading|fornitur|lieferant|dostawca|furnizor|поставщик|поставк|techizatci/gu,
   proje: /impiantist|installazion|installatore|installation|montage|anlagenbau|instalacj|montaz|instalati|instalare|монтаж|qurasdir|o'rnatish|contracting|realizzazione impianti|proiectare|projektowani|проектирован/gu,
   uretici: /produttor|produciamo|produzione propria|fabbrica|costruttor|hersteller|manufacturer|produzent|producent|producator|производител|завод|istehsalci|ishlab chiqaruvchi|fabrica|fabryk/gu,
 }
 const say = (m: string, r: RegExp) => { r.lastIndex = 0; let n = 0; while (n < 50 && r.exec(m)) n++; return n }
 
 const MAKINE = /machin|macchin|maschin|maszyn|masini|utilaje|equipment|apparat|impianti|anlagen|urzadzen|echipament|оборудован|машин|станк|установк|avadanliq|dezgah|qurgu|uskuna|stanok/
-function rolBul(metin: string, vitrin: string, terim: RegExp, c: Cevre, varsayilan: Firma['tur']): Firma['tur'] {
+type Rol = Firma['tur']
+const ALICI_PUANI: Partial<Record<Rol, Firma['rolPuani']>> = { Distribütör: 100, Toptancı: 75, 'Proje firması': 75, 'Makine üreticisi (OEM)': 75, Satıcı: 50, Perakendeci: 25 }
+/** Sitesinde izi görülen bütün roller; bir firma hem distribütör hem tesisat yüklenicisi olabilir. Rehberdeki grup yalnızca iz yoksa, düşük puanla kullanılır. */
+function rolBul(metin: string, vitrin: string, terim: RegExp, c: Cevre, rehber: Rol): { turler: Rol[]; puan: Firma['rolPuani']; aciklama: string[] } {
   const yaninda = (r: RegExp, k: RegExp, once: number, sonra: number) => { r.lastIndex = 0; let n = 0; for (let m; n < 20 && (m = r.exec(metin));) { k.lastIndex = 0; if (k.test(metin.slice(Math.max(0, m.index - once), m.index + m[0].length + sonra))) n++ } return n }
   // Satıcılık sözü ürünün alanıyla yan yana ya da tanıtımda geçmelidir; başka bir işin "dealer" sözü sayılmaz.
   const satar = (r: RegExp) => say(vitrin, r) + yaninda(r, c.kendi, 100, 120)
-  const dagitici = satar(ROL.dagitici), toptan = satar(ROL.toptan), proje = say(metin, ROL.proje), uretici = say(metin, ROL.uretici)
+  const dagitici = satar(ROL.dagitici), toptan = satar(ROL.toptan)
+  const turler: Rol[] = [
+    ...(dagitici ? ['Distribütör' as const] : []), ...(toptan ? ['Toptancı' as const] : []),
+    ...(say(vitrin, ROL.proje) || say(metin, ROL.proje) > 1 ? ['Proje firması' as const] : []),
+  ]
   // "Produttore di valvole": üretici sözü ürünle yan yana geçiyorsa firma rakip olabilir.
-  const yanyana = yaninda(ROL.uretici, terim, 30, 40)
-  if (yanyana && yanyana >= dagitici + toptan) return 'Rakip üretici'
-  if (dagitici) return 'Distribütör'
-  if (toptan) return 'Toptancı'
-  if (proje > 1) return 'Proje firması'
-  if (uretici > 1 && yaninda(ROL.uretici, MAKINE, 60, 80)) return 'Makine üreticisi (OEM)'
-  return varsayilan
+  const rakip = yaninda(ROL.uretici, terim, 30, 40)
+  if (rakip && rakip >= dagitici + toptan) return { turler: ['Rakip üretici', ...turler], puan: turler.length ? 25 : 0, aciklama: [turler.length ? `Aynı ürünü kendisi üretiyor görünüyor; ayrıca ${turler.join(' ve ').toLocaleLowerCase('tr')} izi var.` : 'Aynı ürünü kendisi üretiyor görünüyor.'] }
+  if (!rakip && say(metin, ROL.uretici) > 1 && yaninda(ROL.uretici, MAKINE, 60, 80)) turler.push('Makine üreticisi (OEM)')
+  if (!turler.length && satar(ROL.satici)) return { turler: ['Satıcı'], puan: 50, aciklama: ['Bu alanda satış yapıyor; distribütör ya da toptancı olduğu sitesinde yazmıyor.'] }
+  if (turler.length) return { turler, puan: ALICI_PUANI[turler[0]]!, aciklama: [`Sitesinde görülen rol: ${turler.join(', ').toLocaleLowerCase('tr').replace('(oem)', '(OEM)')}.`, ...(rakip ? ['Benzer ürünleri üretiyor da olabilir.'] : [])] }
+  if (rehber === 'Türü belirsiz') return { turler: [rehber], puan: null, aciklama: ['Satıcı mı, uygulayıcı mı olduğu sitesinden anlaşılmadı.'] }
+  return { turler: [rehber], puan: rehber === 'Perakendeci' ? 25 : 50, aciklama: [`Sitesinde rolünü gösteren bir söz görülmedi; açık firma rehberindeki grubuna göre ${rehber.toLocaleLowerCase('tr')} olabilir.`] }
 }
-const ROL_PUANI: Record<Firma['tur'], Firma['rolPuani']> = { Distribütör: 100, 'Proje firması': 75, 'Makine üreticisi (OEM)': 75, Toptancı: 50, 'Türü belirsiz': 50, Perakendeci: 25, 'Rakip üretici': 0 }
 
 const OLCU = /\b(?:iso ?\d{4,5}|din ?\d{3,5}|en ?\d{3,5}|aisi ?\d{3}l?|pn ?\d{1,3}|dn ?\d{1,4}|ip ?\d{2}|atex|ped|ce|iaf|r ?290|r ?32|r ?410a)\b/g
 const sade = (m: string) => m.replace(/\s+/g, '')
-/** Yalnızca birebir karşılaştırılabilen işaretler (PN 16, AISI 316, ATEX) eşlenir; yorum katılmaz. */
+// Güç, debi ve basınç: sitede en az iki farklı değer varsa ürünün değeri bu aralığın içinde mi diye bakılır.
+const BIRIM: [string, RegExp][] = [
+  ['kW', /(\d{1,4}(?:[.,]\d{1,2})?) ?(?:kw|квт)(?![\p{L}\d])/gu], ['m³/sa', /(\d{1,5}(?:[.,]\d{1,2})?) ?(?:m|м)[³3] ?\/ ?(?:h|sa|saat|ч|час|ora|std|godz|soat)(?!\p{L})/gu], ['bar', /(\d{1,4}(?:[.,]\d{1,2})?) ?(?:bar|бар)(?!\p{L})/gu],
+]
+const sayi = (m: string) => Number(m.replace(',', '.'))
+/** Yalnızca karşılaştırılabilen değerler eşlenir: birebir işaretler (PN 16, AISI 316) ve aynı birimdeki aralıklar. Yorum katılmaz. */
 function teknikEsle(ozellikler: AramaIstegi['urun']['ozellikler'], sayfalar: Okunan[]) {
-  const sitede = new Map<string, string>()
-  for (const s of sayfalar) for (const m of s.duz.matchAll(OLCU)) if (!/^(ce|ped)$/.test(m[0])) sitede.set(sade(m[0]), s.metin.slice(m.index, m.index + m[0].length))
+  const sitede = new Map<string, string>(), degerler = new Map<string, Set<number>>(BIRIM.map(([b]) => [b, new Set()]))
+  for (const s of sayfalar) {
+    for (const m of s.duz.matchAll(OLCU)) if (!/^(ce|ped)$/.test(m[0])) sitede.set(sade(m[0]), s.metin.slice(m.index, m.index + m[0].length))
+    for (const [b, k] of BIRIM) for (const m of s.duz.matchAll(k)) degerler.get(b)!.add(sayi(m[1]))
+  }
   return ozellikler.flatMap((o) => {
-    const aranan = [...new Set((duz(o.deger).match(OLCU) ?? []).map(sade))]
+    const d = duz(o.deger), aranan = [...new Set((d.match(OLCU) ?? []).map(sade))]
     const gorulen = aranan.filter((a) => sitede.has(a)).slice(0, 4)
-    return gorulen.length ? [{ ozellik: o.ad, deger: `Sitesinde ${gorulen.map((a) => sitede.get(a)).join(', ')} geçiyor`, uyum: gorulen.length === aranan.length ? 'uyar' as const : 'kismen' as const }] : []
+    if (gorulen.length) return [{ ozellik: o.ad, deger: `Sitesinde ${gorulen.map((a) => sitede.get(a)).join(', ')} geçiyor`, uyum: gorulen.length === aranan.length ? 'uyar' as const : 'kismen' as const }]
+    for (const [b, k] of BIRIM) {
+      const bizim = [...d.matchAll(k)].map((m) => sayi(m[1])), l = [...degerler.get(b)!], az = Math.min(...l), cok = Math.max(...l)
+      if (bizim.length && l.length > 1 && bizim.every((x) => x >= az && x <= cok)) return [{ ozellik: o.ad, deger: `Sitesindeki değerler ${az.toLocaleString('tr')} ile ${cok.toLocaleString('tr')} ${b} arasında`, uyum: 'kismen' as const }]
+    }
+    return []
   })
 }
 const alinti = (s: Okunan, i: number, boy: number) => {
@@ -210,7 +236,8 @@ async function siteyeBak(a: Aday, ulke: string, t: Terimler, c: Cevre, tur_: { g
   if (yasak(new URL(ev.url).pathname)) return null
   const var_ = (m: string, r: RegExp | null) => { if (!r) return false; r.lastIndex = 0; return r.test(m) }
   const bag = ev.baglar.filter((b) => !yasak(new URL(b.url).pathname)).map((b) => ({ ...b, k: duz(`${b.ad} ${decode(b.url).replace(/[-_/]/g, ' ')}`) }))
-  const urunBagi = bag.find((b) => var_(b.k, t.asil)) ?? (var_(ev.duz, t.asil) ? undefined : bag.find((b) => var_(b.k, t.yakin)) ?? bag.find((b) => URUNLER.test(b.k)))
+  const urunMu = (k: string) => { t.asil.lastIndex = 0; const m = t.asil.exec(k); return Boolean(m && !baskaMi(t, k, m.index, m[0].length)) }
+  const urunBagi = bag.find((b) => urunMu(b.k)) ?? (urunMu(ev.duz) ? undefined : bag.find((b) => var_(b.k, t.yakin)) ?? bag.find((b) => URUNLER.test(b.k)))
   const iletisimBagi = bag.find((b) => ILETISIM.test(b.k))
   const sayfalar = [ev]
   for (const u of new Set([urunBagi?.url, iletisimBagi?.url])) if (u && u !== ev.url) { const s = await ac(u); if (s && alanAdi(s.url) === alanAdi(ev.url)) sayfalar.push(s) }
@@ -219,6 +246,7 @@ async function siteyeBak(a: Aday, ulke: string, t: Terimler, c: Cevre, tur_: { g
   const is = anaIs(tumu, vitrin, tur_.grup, tur_.terim)
   /** İki anlamlı ad, yanında ürünün kendi alanından başka bir söz varsa ve yabancı bir işin sözü yoksa ürün adıdır. */
   const gercek = (metin: string, i: number, m: string) => {
+    if (baskaMi(t, metin, i, m.length)) return false
     if (!ciftMi(t, m)) return true
     const cevresi = (n: number) => (metin.slice(Math.max(0, i - n), i) + ' ' + metin.slice(i + m.length, i + m.length + n)).replaceAll(m, ' ')
     return c.kendi.test(cevresi(120)) && !c.yabanci.test(cevresi(40)) && !c.yabanci.test(metin.slice(Math.max(0, i - 25), i + m.length + 25))
@@ -235,24 +263,33 @@ async function siteyeBak(a: Aday, ulke: string, t: Terimler, c: Cevre, tur_: { g
   const asilIz = bul(t.asil), asil = asilIz?.m ? asilIz : null, yakinIz = asil ? null : bul(t.yakin), yakin = yakinIz?.m ? yakinIz : null, iz = asil ?? yakin
   // Öne çıkıyor: ürün başlıkta, tanıtımda ya da menüde; yazının içinde bir kez anılmak yetmez.
   t.asil.lastIndex = 0 // matchAll kalıbın kaldığı yerden başlar
-  const one = Boolean(asil && [...vitrin.matchAll(t.asil)].some((m) => !ciftMi(t, m[0]) || is.tur === 'kendi' || is.tur === 'komsu'))
+  const one = Boolean(asil && [...vitrin.matchAll(t.asil)].some((m) => !baskaMi(t, vitrin, m.index, m[0].length) && (!ciftMi(t, m[0]) || is.tur === 'kendi' || is.tur === 'komsu')))
   const eposta = genelEposta(sayfalar.flatMap((s) => s.eposta), ev.url), telefon = sabitHat(sayfalar.flatMap((s) => s.tel), ulke)
   const iletisim = iletisimBagi && sayfalar.some((s) => s.url === iletisimBagi.url) ? iletisimBagi.url : null
-  const tur = rolBul(tumu, vitrin, asil ? t.asil : t.yakin ?? t.asil, c, is.tur === 'yabanci' ? 'Türü belirsiz' : GRUPLAR[a.grup][1])
+  const rol = rolBul(tumu, vitrin, asil ? t.asil : t.yakin ?? t.asil, c, is.tur === 'yabanci' ? 'Türü belirsiz' : GRUPLAR[a.grup][1])
   const teknik = iz && is.tur !== 'yabanci' ? teknikEsle(istek.urun.ozellikler, sayfalar) : []
   const kullanim = kullanimEsle(istek.urun.kullanim, tipikSektor(tur_.grup), tumu)
   const faaliyet = a.grup === 'z' ? null : `Açık firma rehberindeki faaliyet grubu: ${GRUPLAR[a.grup][0]}.`
   const tanitim = ev.tanitim.length > 30 ? ev.tanitim : ev.baslik
-  const isAdi = is.alan && alanAdiTr(is.alan), destek = teknik.length > 0 || kullanim.gorulen.length > 0, baska = asilIz?.anlamsiz || yakinIz?.anlamsiz
-  const urunPuani: Firma['urunPuani'] = is.tur === 'yabanci' ? 25 : !one || is.tur === 'belirsiz' || !destek ? 50 : is.tur === 'kendi' && tur !== 'Türü belirsiz' ? 100 : 75
-  if (!iz && is.tur !== 'yabanci' && is.tur !== 'kendi') return null // ne ürün ne de ilgili bir iş görüldü
-  const olcutler: Olcut[] = [
-    { ad: 'Ürün kategorisi', durum: is.tur === 'yabanci' ? 'yok' : one ? 'var' : iz ? 'kismen' : 'yok', aciklama: is.tur === 'yabanci' ? 'Ürününüzün kategorisi bu firmanın işi değil.' : one ? `“${asil!.m}” başlık, tanıtım veya menüde yer alıyor.` : asil ? `“${asil.m}” yalnızca yazının içinde geçiyor.` : yakin ? `Yakın bir ürün grubu var: “${yakin.m}”.` : 'Açılan sayfalarda ürününüz görülmedi.' },
-    { ad: 'Teknik özellikler', durum: teknik.some((x) => x.uyum === 'uyar') ? 'var' : teknik.length ? 'kismen' : 'yok', aciklama: teknik.length ? teknik.map((x) => `${x.ozellik}: ${x.deger}`).join('. ') + '.' : 'Sitesinde ürününüzle karşılaştırılabilen bir değer görülmedi.' },
-    { ad: 'Kullanım alanı', durum: kullanim.gorulen.length > 1 || (kullanim.gorulen.length && kullanim.aranan.length === 1) ? 'var' : kullanim.gorulen.length ? 'kismen' : 'yok', aciklama: kullanim.gorulen.length ? `Ortak alan: ${kullanim.gorulen.join(', ')}.` : 'Ürününüzün kullanıldığı sektörlerden biri sitesinde görülmedi.' },
-    { ad: 'Ticari rol', durum: tur === 'Türü belirsiz' ? 'yok' : ROL_PUANI[tur]! >= 50 ? 'var' : 'kismen', aciklama: tur === 'Türü belirsiz' ? 'Satıcı mı, uygulayıcı mı olduğu sitesinden anlaşılmadı.' : `${tur} olarak görünüyor.` },
-    { ad: 'Satın alma profili', durum: is.tur === 'kendi' ? 'var' : is.tur === 'komsu' ? 'kismen' : 'yok', aciklama: is.tur === 'belirsiz' ? 'Firmanın ana işi sitesinden anlaşılmadı.' : `Ana işi: ${isAdi}. ${is.tur === 'kendi' ? 'Bu alandaki firmalar ürününüzü alır ya da satar.' : is.tur === 'komsu' ? 'Bu alandaki firmalar ürününüze ihtiyaç duyabilir.' : 'Bu alandaki firmalar ürününüzün alıcısı değildir.'}` },
-  ]
+  const isAdi = is.alan && alanAdiTr(is.alan), baska = asilIz?.anlamsiz || yakinIz?.anlamsiz, yabanci = is.tur === 'yabanci'
+  if (!iz && !yabanci && is.tur !== 'kendi') return null // ne ürün ne de ilgili bir iş görüldü
+  const alanlar = is.alanlar.map(alanAdiTr), diger = alanlar.filter((x) => x !== isAdi)
+  const birebir = teknik.some((x) => x.uyum === 'uyar'), ortak = kullanim.gorulen.length > 0
+  const eksenler: Eksenler = {
+    sektor: {
+      puan: yabanci ? 0 : is.tur === 'kendi' ? (is.kendi >= 5 ? 100 : 75) : is.tur === 'komsu' ? (is.kendi >= 3 ? 75 : 50) : null,
+      aciklama: is.tur === 'belirsiz' ? ['Firmanın ana işi sitesinden anlaşılmadı.'] : [`Ana işi: ${isAdi}.${diger.length ? ` Diğer işleri: ${diger.join(', ')}.` : ''}`, yabanci ? 'Bu alandaki firmalar ürününüzün alıcısı değildir.' : is.tur === 'kendi' ? 'Ürününüz bu alanda satılır ve kullanılır.' : is.kendi >= 3 ? 'Ürününüzün alanında da çalışıyor.' : 'Ürününüz bu alanın ana ürünü değil, ama ihtiyaç duyulabilir.'],
+    },
+    teknik: {
+      puan: yabanci ? 0 : one ? (birebir ? 100 : teknik.length || ortak ? 75 : 50) : asil ? (birebir ? 75 : 50) : yakin ? 25 : null,
+      aciklama: yabanci ? [baska ? `“${baska}” sözü ürününüz anlamında kullanılmıyor.` : 'Ürününüz bu firmanın işiyle ilgili değil.'] : [
+        one ? `“${asil!.m}” başlık, tanıtım veya menüde yer alıyor.` : asil ? `“${asil.m}” yalnızca yazının içinde geçiyor.` : yakin ? `Ürününüz görülmedi, yakın bir ürün grubu var: “${yakin.m}”.` : 'Açılan sayfalarda ürününüz görülmedi.',
+        teknik.length ? teknik.map((x) => `${x.ozellik}: ${x.deger}`).join('. ') + '.' : 'Karşılaştırılabilen bir teknik değer görülmedi.',
+        ortak ? `Ortak kullanım alanı: ${kullanim.gorulen.join(', ')}.` : 'Ortak bir kullanım alanı görülmedi.',
+      ],
+    },
+    rol: { puan: rol.puan, aciklama: rol.aciklama },
+  }
   const neden = is.tur === 'yabanci' ? `Ana işi ürününüzle ilgili değil: ${isAdi}.${baska ? ` Sitesindeki “${baska}” sözü ürününüz anlamında kullanılmıyor.` : ''}`
     : one ? `Ürününüzün karşılığı öne çıkan ürünleri arasında: “${alinti(asil!.s, asil!.i, asil!.m.length)}”${isAdi ? ` Ana işi: ${isAdi}.` : ''}`
     : asil ? `Ürününüzün adı sitesinde geçiyor ama öne çıkan ürünü olduğu görülmedi: “${alinti(asil.s, asil.i, asil.m.length)}”`
@@ -261,9 +298,11 @@ async function siteyeBak(a: Aday, ulke: string, t: Terimler, c: Cevre, tur_: { g
   return {
     durum: is.tur === 'yabanci' ? 'uymaz' : iz ? 'uygun' : 'yedek',
     firma: {
-      ad: a.ad, sehir: a.sehir || null, tur, site: new URL(ev.url).origin, rolPuani: ROL_PUANI[tur], urunPuani, urunNedeni: neden, olcutler,
+      ad: a.ad, sehir: a.sehir || null, tur: rol.turler[0], turler: rol.turler, alanlar, site: new URL(ev.url).origin, eksenler, urunNedeni: neden,
+      // Eski iki puan, üç puanı bilmeyen yerler içindir.
+      urunPuani: yabanci ? 25 : Math.max(50, eksenler.teknik.puan ?? 0) as Firma['urunPuani'], rolPuani: rol.puan ?? 50,
       ozet: tanitim ? `Kendi sitesindeki tanıtımı: “${tanitim.length > 220 ? tanitim.slice(0, 220).replace(/\s\S*$/, '') + '…' : tanitim}”` : faaliyet ?? '',
-      guven: urunPuani === 100 && (eposta || telefon) ? 'Yüksek' : iz && urunPuani! >= 50 && is.tur !== 'belirsiz' ? 'Orta' : 'Düşük', teknik, sinyal: null, olcek: null,
+      guven: one && is.tur !== 'belirsiz' && rol.puan !== null && (eposta || telefon) ? 'Yüksek' : iz && is.tur !== 'belirsiz' ? 'Orta' : 'Düşük', teknik, sinyal: null, olcek: null,
       eposta, telefon, iletisimSayfasi: iletisim,
       kanit: [
         { iddia: iz && is.tur !== 'yabanci' ? `“${iz.m}” bu sayfada yer alıyor` : 'Firmanın sitesi açıldı, faal görünüyor', url: iz && is.tur !== 'yabanci' ? iz.s.url : ev.url, tur: 'Firma sitesi', tarih },
@@ -278,15 +317,18 @@ const decode = (u: string) => { try { return decodeURIComponent(new URL(u).pathn
 export interface AramaKimligi { ulkeKodu: string; atla: Set<string> }
 /** Ana işi ürüne yabancı olduğu için elenen firma; listede nedeniyle durur, aday sayılmaz. */
 export const elendi = (f: Firma) => f.urunPuani !== null && f.urunPuani < 50
+const EKSENLER = ['sektor', 'teknik', 'rol'] as const, EN_COK_ZAYIF = 10
+const saglam = (f: Firma) => EKSENLER.every((e) => (f.eksenler![e].puan ?? 0) >= 50)
 /** `atla` bakılan alan adlarını tutar ve büyür; "daha fazla firma ara" aynı siteleri yeniden açmaz. */
 export async function ucretsizAra(klasor: string, istek: AramaIstegi, { ulkeKodu, atla }: AramaKimligi, tarih: string, ilerle: (i: Ilerleme) => void, getir: Getir = webGetir): Promise<Firma[]> {
   const tur = aramaTuru(istek.urun.ad, istek.urun.hs, istek.urun.kullanim)
   if (!tur) throw new Bildirim('Ürünün türü tanınmadı. Ürün adını daha açık yazın (örneğin “küresel vana”) ya da HS kodunu girin, sonra yeniden deneyin.')
   const yeniden = new Set((istek.yeniden ?? []).filter((u) => URL.canParse(u)).map(alanAdi)), hedef = HEDEF + Math.min(yeniden.size, HEDEF)
-  const t = terimler(tur.terim, ulkeKodu), c = cevre(tur.grup, tur.terim), rehber: string = JSON.parse(readFileSync(join(klasor, 'surum.json'), 'utf8')).tarih
+  const t = terimler(tur.terim, ulkeKodu, TERIM_ANAHTARLARI.filter((a) => terimGrubu[a] !== tur.grup)), c = cevre(tur.grup, tur.terim), rehber: string = JSON.parse(readFileSync(join(klasor, 'surum.json'), 'utf8')).tarih
   const sira = (await adaylar(klasor, ulkeKodu, tur.grup, t, c, atla, yeniden)).slice(0, EN_COK_SITE)
   const ilerleme: Ilerleme = { arama: 0, sayfa: 0, son: '' }, bulunan: Firma[] = [], yedek: Firma[] = [], uymayan: Firma[] = [], son = Date.now() + SURE
-  const uygun = () => bulunan.filter((f) => f.rolPuani! >= 50).length
+  // Hedef, üç puanı da en az orta olan firma sayısıdır; zayıf adaylar aramayı erken bitirmez.
+  const uygun = () => bulunan.filter(saglam).length
   let i = 0
   await Promise.all(Array.from({ length: ESZAMANLI }, async () => {
     while (i < sira.length && uygun() < hedef && Date.now() < son) {
@@ -299,8 +341,9 @@ export async function ucretsizAra(klasor: string, istek: AramaIstegi, { ulkeKodu
   }))
   ilerle({ ...ilerleme })
   if (sira.length && !ilerleme.sayfa) throw new Bildirim('Firma sitelerine ulaşılamadı. Sunucunun internet erişimini kontrol edip yeniden deneyin.')
-  // Ana işi uygun ama ürünü sitesinde görülmeyenler yalnızca liste kısaysa, düşük güvenle eklenir.
-  const liste = [...bulunan, ...yedek.filter((f) => f.rolPuani! >= 50).slice(0, Math.max(0, 6 - uygun()))]
+  // Bir puanı zayıf ya da bilinmeyen firmalar sınırlı sayıda, güçlüden zayıfa eklenir; ürünü sitesinde görülmeyenler yalnızca liste kısaysa.
+  const toplam = (f: Firma) => EKSENLER.reduce((n, e) => n + (f.eksenler![e].puan ?? 0), 0), zayif = bulunan.filter((f) => !saglam(f)).sort((x, y) => toplam(y) - toplam(x)).slice(0, EN_COK_ZAYIF)
+  const liste = [...bulunan.filter(saglam), ...zayif, ...yedek.filter((f) => f.rolPuani! >= 50).slice(0, Math.max(0, 6 - uygun() - zayif.length))]
   // Elenenlerin birkaçı nedeniyle birlikte gönderilir; arayüz bunları aday saymaz, ayrı gösterir.
   return [...liste, ...uymayan.slice(0, 10)]
 }

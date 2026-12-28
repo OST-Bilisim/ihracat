@@ -80,25 +80,27 @@ export function cevre(grup: Grup, terim: string) {
   return { kendi: birlesik(kendi), yabanci: birlesik(ALANLAR.filter((a) => !kendi.includes(a) && !komsu.includes(a))) }
 }
 
-export interface AnaIs { alan: Alan | null; tur: 'kendi' | 'komsu' | 'yabanci' | 'belirsiz'; kendi: number; izler: string[] }
+export interface AnaIs { alan: Alan | null; tur: 'kendi' | 'komsu' | 'yabanci' | 'belirsiz'; kendi: number; alanlar: Alan[] }
 /**
  * Her alan için sitede görülen FARKLI sözcükler sayılır; başlık, tanıtım ve menüde geçen üç kat değerlidir.
  */
 export function anaIs(govde: string, vitrin: string, grup: Grup, terim: string): AnaIs {
   const [kendi, komsu] = uygunAlanlar(grup, terim)
-  const puan = {} as Record<Alan, number>, cesit = {} as Record<Alan, number>, izler = {} as Record<Alan, Set<string>>
+  const puan = {} as Record<Alan, number>, cesit = {} as Record<Alan, number>
   for (const a of ALANLAR) {
     const kok = (m: string) => m.trim().slice(0, 6), hepsi = new Set<string>(), on = new Set<string>()
     for (const m of govde.matchAll(KOKLER[a])) { hepsi.add(kok(m[0])); if (hepsi.size > 30) break }
     for (const m of vitrin.matchAll(KOKLER[a])) { on.add(kok(m[0])); hepsi.add(kok(m[0])) }
-    puan[a] = hepsi.size + 2 * on.size; cesit[a] = hepsi.size; izler[a] = on.size ? on : hepsi
+    puan[a] = hepsi.size + 2 * on.size; cesit[a] = hepsi.size;
   }
   const enIyi = (l: Alan[]) => l.reduce<Alan>((x, a) => (puan[a] > puan[x] ? a : x), l[0])
+  // Firma birkaç işi birlikte yapabilir: ana işinin en az yarısı kadar güçlü görülen alanlar da yazılır.
+  const sirali = ALANLAR.filter((a) => cesit[a] >= 2).sort((a, b) => puan[b] - puan[a]), alanlar = sirali.filter((a) => puan[a] >= 3 && puan[a] * 2 >= puan[sirali[0]]).slice(0, 3)
   const k = enIyi(kendi), n = enIyi(komsu), y = enIyi(ALANLAR.filter((a) => !kendi.includes(a) && !komsu.includes(a)))
   const uygun = puan[k] >= puan[n] ? k : n
-  if (cesit[y] >= 2 && puan[y] >= 3 && puan[y] > puan[uygun]) return { alan: y, tur: 'yabanci', kendi: puan[k], izler: [...izler[y]] }
-  if (cesit[uygun] < 2) return { alan: null, tur: 'belirsiz', kendi: puan[k], izler: [] }
-  return { alan: uygun, tur: uygun === k ? 'kendi' : 'komsu', kendi: puan[k], izler: [...izler[uygun]] }
+  if (cesit[y] >= 2 && puan[y] >= 3 && puan[y] > puan[uygun]) return { alan: y, tur: 'yabanci', kendi: cesit[k] >= 2 ? puan[k] : 0, alanlar }
+  if (cesit[uygun] < 2) return { alan: null, tur: 'belirsiz', kendi: 0, alanlar: [] }
+  return { alan: uygun, tur: uygun === k ? 'kendi' : 'komsu', kendi: cesit[k] >= 2 ? puan[k] : 0, alanlar }
 }
 /** Ürünün kullanım alanı: kataloğun kullanım ve alıcı yazısında adı geçen sektörlerin firma sitesindeki karşılığı */
 const KULLANIM: [RegExp, string, string][] = [

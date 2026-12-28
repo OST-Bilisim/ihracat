@@ -15,13 +15,13 @@ import { Baslik } from './ortak'
 interface Musteri { id: string; firma: string; ad: string; eposta: string; telefon: string; kayit: number; ilgi: string | null; adim: number; sonHareket: number; dogrulandi: boolean; ticari: boolean; test: boolean; paket: string; suresiDoldu: boolean; bitis: number | null; takip: { asama: string; sorumlu: string; hatirlat: string }; neden: string; acil: boolean; secim: string | null }
 interface Odeme { no: string; hesap: string; firma: string; eposta: string; t: number; paket: string; donem: 'ay' | 'yil'; net: number; kdv: number; toplam: number; indirim: number; fatura: { unvan: string; vergiDairesi: string; vergiNo: string; adres: string }; test: boolean; durum: 'bekliyor' | 'odendi' | 'basarisiz' | 'incele' | 'iade'; sonuc?: string; faturaNo?: string }
 interface Sinir { katalog: number; arastirma: number; kisi: number }
-interface Veri { ben: string; rol: 'yonetici' | 'ekip'; adimlar: string[]; asamalar: string[]; bugun: string; paketler: Record<string, string>; sinirlar: Record<string, Sinir>; musteriler: Musteri[]; odemeler: Odeme[]; ekip: { id: string; ad: string; rol: string }[]; kurulum: { eposta: boolean; odeme: 'yok' | 'deneme' | 'canli'; eksik: string[] }; ayar?: Ayar }
+interface Veri { ben: string; rol: 'yonetici' | 'ekip'; adimlar: string[]; asamalar: string[]; bugun: string; paketler: Record<string, string>; sinirlar: Record<string, Sinir>; musteriler: Musteri[]; odemeler: Odeme[]; ekip: { id: string; ad: string; rol: string }[]; kurulum: { eposta: boolean; odeme: 'yok' | 'deneme' | 'canli'; eksik: string[]; posta: { bekleyen: number; hata: { t: number; neden: string } | null; giden: number | null; gitmeyen: { kime: string; neden: string }[] } }; ayar?: Ayar }
 interface Ayar { bildirim: string; olcum: { etiket: string; kayit: string; satis: string; acik: boolean } | null; olcumMetni: boolean; tesekkur: { kayit: string; satis: string }; denendi: boolean; paytr: { kayitli: boolean; sunucudan: boolean; canli: boolean }; posta: { sunucu: string; port: number; kullanici: string; gonderen: string; yerel: boolean } | null }
 interface Detay extends Musteri { hak: { ad: string; sinir: Sinir; kullanilan: { katalog: number; arastirma: number } }; fatura: Odeme['fatura'] | null; indirim: { yuzde: number; bitis: number } | null; adlar: Record<string, string>; notlar: { t: number; kim: string; metin: string }[]; olaylar: { t: number; tur: string; detay: string; kim: string }[]; uyeler: { id: string; ad: string; eposta: string; yetki: string; sonGiris: number | null }[]; odemeler: Odeme[] }
 
 const OLAY: Record<string, string> = {
   kayit: 'Kayıt oldu', dogrulandi: 'E-postası doğrulandı', giris: 'Giriş yaptı', katalog: 'Katalog yükledi', 'katalog-bitti': 'Katalog okundu', 'katalog-hata': 'Katalog okunamadı', urun: 'Ürün onayladı', arastirma: 'Araştırma başlattı', 'arastirma-bitti': 'Araştırma bitti', 'arastirma-hata': 'Araştırma hata verdi',
-  karne: 'Firma karnesi inceledi', takip: 'Firmaları takibe aldı', 'paket-inceledi': 'Paketleri inceledi', talep: 'Dönüş istedi', deneme: 'Ücretsiz denemeyi başlattı', 'odeme-basladi': 'Ödeme sayfasını açtı', 'odeme-tamam': 'Ödeme yaptı', 'odeme-hata': 'Ödeme tamamlanmadı', 'paket-acildi': 'Paketi açıldı', sinir: 'Sınıra takıldı', davet: 'Ekip arkadaşını davet etti', katildi: 'Ekibe yeni kişi katıldı', hatirlatma: 'Hatırlatma gönderildi',
+  karne: 'Firma karnesi inceledi', takip: 'Firmaları takibe aldı', 'paket-inceledi': 'Paketleri inceledi', talep: 'Dönüş istedi', deneme: 'Ücretsiz denemeyi başlattı', 'odeme-basladi': 'Ödeme sayfasını açtı', 'odeme-tamam': 'Ödeme yaptı', 'odeme-hata': 'Ödeme tamamlanmadı', 'paket-acildi': 'Paketi açıldı', sinir: 'Sınıra takıldı', davet: 'Ekip arkadaşını davet etti', katildi: 'Ekibe yeni kişi katıldı', hatirlatma: 'Hatırlatma gönderildi', eposta: 'E-posta gönderildi',
 }
 const DURUM = { bekliyor: 'Sonuç bekleniyor', odendi: 'Ödendi', basarisiz: 'Tamamlanmadı', incele: 'İncelenmeli', iade: 'Geri verildi' }
 const tl = (k: number) => `${(k / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL`
@@ -71,6 +71,7 @@ function Panel() {
         <div className="ornek"><span>Yönetim paneli</span><div><a className="metin dugme" href="/">Portala geç</a><form method="post" action="/cikis"><button className="metin">Çıkış yap</button></form></div></div>
         {hata && <p className="uyari kayit" role="alert">{hata}</p>}
         {v && v.kurulum.odeme !== 'canli' && <p className="uyari kayit">Satış kapalı: müşteriler şu an paket alamıyor. {v.rol === 'yonetici' ? <a href="#ayarlar">{v.kurulum.odeme === 'yok' ? 'PayTR bilgilerini girin' : 'Ayarlar’dan canlı satışı açın'}</a> : 'Yöneticiye haber verin.'}</p>}
+        {v && (!v.kurulum.eposta || v.kurulum.posta.hata) && <p className="uyari kayit" role="alert">E-postalar gitmiyor{v.kurulum.posta.bekleyen > 0 && `, ${v.kurulum.posta.bekleyen} e-posta bekliyor`}. {!v.kurulum.eposta ? 'Üyeler hoş geldiniz ve şifre yenileme e-postalarını alamıyor.' : v.kurulum.posta.hata!.neden} {v.rol === 'yonetici' ? <a href="#ayarlar">{v.kurulum.eposta ? 'E-posta ayarını kontrol edin' : 'E-posta bilgilerini girin'}</a> : 'Yöneticiye haber verin.'}</p>}
         <main key={sayfa}>{!v ? <p>Yükleniyor…</p> : sayfa.startsWith('musteri-') ? <MusteriSayfasi id={sayfa.slice(8)} v={v} yenile={yenile} /> : sayfa === 'musteriler' ? <Musteriler v={v} /> : sayfa === 'odemeler' ? <Odemeler v={v} yenile={yenile} /> : sayfa === 'ayarlar' ? <Ayarlar v={v} yenile={yenile} /> : <Bugun v={v} />}</main>
       </div>
     </div>
@@ -205,10 +206,10 @@ function Ayarlar({ v, yenile }: { v: Veri; yenile: () => void }) {
     <>
       <Baslik>Ayarlar</Baslik>{Hata}
       <section><h2>Kurulum</h2><ul>
-        <li className={k.eposta ? 'durum-iyi' : 'durum-kotu'}>{k.eposta ? 'E-posta gönderimi açık.' : 'E-posta sunucusu tanımlı değil. Üyeler portala girebilir, ama şifre yenileme ve hatırlatma e-postaları gitmez.'}</li>
+        <li className={k.eposta && !k.posta.hata ? 'durum-iyi' : 'durum-kotu'}>{!k.eposta ? 'E-posta sunucusu tanımlı değil. Üyeler portala girebilir, ama hoş geldiniz, şifre yenileme ve ödeme e-postaları gitmez.' : k.posta.hata ? 'E-posta gönderilemiyor.' : k.posta.giden ? `E-posta gönderimi çalışıyor. Son e-posta ${once(k.posta.giden)} gitti.` : 'E-posta bilgileri girildi, henüz e-posta gönderilmedi.'}</li>
         <li className={k.odeme === 'canli' && !k.eksik.length ? 'durum-iyi' : 'durum-kotu'}>{k.odeme === 'yok' ? 'PayTR bilgileri girilmedi. Müşteriler paket alamaz, yalnızca ücretsiz deneme açık.' : k.odeme === 'deneme' ? 'PayTR deneme kipinde. Yalnızca deneme hesabı diye işaretlediğiniz müşteriler ödeme sayfasını görür.' : k.eksik.length ? 'PayTR hazır, ama sözleşme bilgileri eksik olduğu için satış kapalı.' : 'PayTR ile canlı satış açık.'}</li>
         {k.eksik.length > 0 && <li className="durum-kotu">Satış sözleşmesinde eksik: {k.eksik.join(', ')}.</li>}</ul></section>
-      {v.ayar && <><PaytrAyari a={v.ayar} yenile={yenile} /><PostaAyari a={v.ayar} acik={k.eposta} yenile={yenile} /><OlcumAyari a={v.ayar} yenile={yenile} /></>}
+      {v.ayar && <><PaytrAyari a={v.ayar} yenile={yenile} /><PostaAyari a={v.ayar} acik={k.eposta} durum={k.posta} yenile={yenile} /><OlcumAyari a={v.ayar} yenile={yenile} /></>}
       <section><h2>Paket sınırları</h2><p>Denemede toplam, diğer paketlerde aylık sayıdır. Değişiklik hemen geçerli olur. Ön sitedeki paket yazısı ayrıdır, onu da güncelletin.</p>
         <div className="tablo"><table><thead><tr><th>Paket</th><th>Katalog</th><th>Araştırma</th><th>Kullanıcı</th><th /></tr></thead><tbody>{Object.entries(v.sinirlar).map(([p, s]) => <SinirSatiri key={p} p={p} ad={v.paketler[p]} s={s} acik={yonetici} yap={yap} />)}</tbody></table></div></section>
       <section><h2>Panele girenler</h2>
@@ -245,7 +246,7 @@ function PaytrAyari({ a, yenile }: { a: Ayar; yenile: () => void }) {
     </section>
   )
 }
-function PostaAyari({ a, acik, yenile }: { a: Ayar; acik: boolean; yenile: () => void }) {
+function PostaAyari({ a, acik, durum, yenile }: { a: Ayar; acik: boolean; durum: Veri['kurulum']['posta']; yenile: () => void }) {
   const { yap, suruyor, Hata } = useIslem(yenile), [f, setF] = useState({ sunucu: '', port: 587, kullanici: 'info@ostbilisim.com', gonderen: 'info@ostbilisim.com', yerel: false, ...a.posta, sifre: '' }), [ac, setAc] = useState(!acik), [sonuc, setSonuc] = useState('')
   async function kaydet(e: FormEvent) {
     e.preventDefault(); setSonuc(''); const c = await yap<{ kime: string; sorun: string }>('/ayar', { islem: 'posta', ...f }); if (!c) return
@@ -253,7 +254,10 @@ function PostaAyari({ a, acik, yenile }: { a: Ayar; acik: boolean; yenile: () =>
   }
   return (
     <section><h2>E-posta gönderimi</h2>{Hata}{sonuc && <p className="uyari" role="status">{sonuc}</p>}
-      <p>E-posta doğrulama, şifre yenileme ve süre hatırlatma e-postaları bu hesaptan gider.</p>
+      <p>Hoş geldiniz, doğrulama, şifre yenileme, ödeme onayı ve süre hatırlatma e-postaları bu hesaptan gider.</p>
+      {durum.hata && <p className="uyari">Son hata, {once(durum.hata.t)}: {durum.hata.neden}</p>}
+      {durum.bekleyen > 0 && <div className="dugmeler"><span>{durum.bekleyen} e-posta gönderilmeyi bekliyor. {acik ? 'Kendiliğinden yeniden denenir.' : 'Bilgileri girince kendiliğinden gider.'}</span>{acik && <button className="ikincil" disabled={suruyor} onClick={() => yap('/ayar', { islem: 'posta-gonder' })}>Şimdi dene</button>}</div>}
+      {durum.gitmeyen.length > 0 && <ul>{durum.gitmeyen.map((g) => <li key={g.kime + g.neden}><b>{g.kime}</b>: {g.neden}</li>)}</ul>}
       {!ac ? <button className="metin" onClick={() => setAc(true)}>Bilgileri değiştir</button> : <form className="form kutu" autoComplete="off" onSubmit={kaydet}>
         <div className="yanyana"><label htmlFor="e-sunucu">Giden posta sunucusu (SMTP)<input id="e-sunucu" required maxLength={200} placeholder="mail.firma.com" value={f.sunucu} onChange={(e) => setF({ ...f, sunucu: e.target.value })} /></label>
           <label htmlFor="e-port">Port<input id="e-port" type="number" required min={1} max={65535} value={Number.isNaN(f.port) ? '' : f.port} onChange={(e) => setF({ ...f, port: e.target.valueAsNumber })} /></label></div>

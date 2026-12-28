@@ -3,15 +3,18 @@ import { Baslik, Bos, Rozet } from './ortak'
 import { UrunSecici } from './Pazar'
 import type { KayitliUrun } from './durum'
 import { ARAMA_UCRETLI, ARAMA_VAR, aramaAnahtari, firmalar, gecerliUlkeler, guncelle, tarihYaz, useDurum, UYE } from './durum'
-import { uyum, type Bant } from './puan'
+import { EKSENLER, puanAdi, ucluUyum, uyum, type Bant } from './puan'
 import { arastir, hakGetir, useSunucu } from './sunucu'
-import { ULKELER, type Firma, type Tur, type UrunId } from './veri'
+import { turleri, turYaz, ULKELER, type Eksenler, type Firma, type Tur, type UrunId } from './veri'
 
 const ADIMLAR = ['Kaynaklarda aranıyor', 'Aynı firmalar birleştiriliyor', 'Kanıtlar kontrol ediliyor']
 const GUVEN = { Yüksek: 3, Orta: 2, Düşük: 1 }
 const SIRA: Record<Bant, number> = { yuksek: 4, orta: 3, incelenmeli: 2, yetersiz: 1, 'liste-disi': 0 }
 const sonKanit = (f: Firma) => f.kanit.map((k) => k.tarih).sort().at(-1)!
-export const firmaUyumu = (f: Firma, urun: UrunId) => uyum(f.urun[urun].puan, f.rolPuan)
+export const firmaUyumu = (f: Firma, urun: UrunId) => {
+  const e = f.urun[urun].eksenler
+  return e ? ucluUyum({ sektor: e.sektor.puan, teknik: e.teknik.puan, rol: e.rol.puan }) : uyum(f.urun[urun].puan, f.rolPuan)
+}
 
 export function Kesif() {
   const { urunler, secili, ulkeler: tumUlkeler, aranan, takip, elenen } = useDurum()
@@ -42,12 +45,12 @@ export function Kesif() {
   const elenenler = tumu.filter((x) => x.bant !== 'liste-disi' && elendi(x.f))
   const ulkeSecenekleri = ulkeler.filter((k) => adaylar.some((x) => x.f.ulke === k)), ulkeSuz = suzulen.filter((k) => ulkeSecenekleri.length > 1 && ulkeSecenekleri.includes(k))
   const gorunen = adaylar
-    .filter((x) => (!turler.length || turler.includes(x.f.tur)) && (!ulkeSuz.length || ulkeSuz.includes(x.f.ulke)))
+    .filter((x) => (!turler.length || turleri(x.f).some((t) => turler.includes(t))) && (!ulkeSuz.length || ulkeSuz.includes(x.f.ulke)))
     .sort((a, b) =>
       sira === 'guven' ? GUVEN[b.f.guven] - GUVEN[a.f.guven]
       : sira === 'tarih' ? sonKanit(b.f).localeCompare(sonKanit(a.f))
       : SIRA[b.bant] - SIRA[a.bant] || (b.puan ?? 0) - (a.puan ?? 0))
-  const turSecenekleri = [...new Set(adaylar.map((x) => x.f.tur))]
+  const turSecenekleri = [...new Set(adaylar.flatMap((x) => turleri(x.f)))]
   const ulkeAdi = (k: string) => ULKELER.find((u) => u.kod === k)!.ad
 
   return (
@@ -93,7 +96,7 @@ export function Kesif() {
             {gorunen.map(({ f, bant }) => (
               <li key={f.id}>
                 <a href={`#firma-${f.id}`}>
-                  <div className="esnek"><h3>{f.ad}</h3><p className="yer">{f.tur}, {f.sehir}, {ulkeAdi(f.ulke)}</p><p>{f.urun[urun.id].neden}</p></div>
+                  <div className="esnek"><h3>{f.ad}</h3><p className="yer">{turYaz(f)}, {f.sehir}, {ulkeAdi(f.ulke)}</p>{f.urun[urun.id].eksenler && <Puanlar e={f.urun[urun.id].eksenler!} />}<p>{f.urun[urun.id].neden}</p></div>
                   <div className="durum"><Rozet bant={bant} /><span>Veri güveni: {f.guven.toLocaleLowerCase('tr')}</span><span>Son kontrol: {tarihYaz(sonKanit(f))}</span>
                     {takip.some((t) => t.firma === f.id && t.urun === urun.id) && <span className="takipte">Takipte</span>}</div>
                 </a>
@@ -105,13 +108,15 @@ export function Kesif() {
             {elenenler.map(({ f }) => <li key={f.id}><span><b>{f.ad}</b> {elendi(f)!.neden}</span><button className="metin" onClick={() => guncelle((d) => ({ elenen: d.elenen.filter((e) => !(e.firma === f.id && e.urun === urun.id)) }))}>Geri al</button></li>)}
           </Elenen>}
           {listedisi.length > 0 && <Elenen baslik={`Uygun olmadığı için listelenmeyen ${listedisi.length} firma`}>
-            {listedisi.map(({ f }) => <li key={f.id}><span><b>{f.ad}</b> {f.rolPuan !== null && f.rolPuan < 50 ? `${f.tur}. ` : ''}{f.urun[urun.id].neden}</span></li>)}
+            {listedisi.map(({ f }) => <li key={f.id}><span><b>{f.ad}</b> {f.rolPuan !== null && f.rolPuan < 50 ? `${turYaz(f)}. ` : ''}{f.urun[urun.id].neden}</span></li>)}
           </Elenen>}
         </>
       )}
     </>
   )
 }
+
+export const Puanlar = ({ e }: { e: Eksenler }) => <ul className="puanlar">{EKSENLER.map(([k, ad]) => <li key={k} className={(e[k].puan ?? 0) >= 75 ? 'iyi' : ''}>{ad}: <b>{puanAdi(e[k].puan)}</b></li>)}</ul>
 
 const AramaKapali = () => (
   <section className="bos">
@@ -130,7 +135,7 @@ function GercekArama({ urun }: { urun: KayitliUrun }) {
   const ad = (k: string) => ULKELER.find((u) => u.kod === k)!.ad
   const varOlan = (k: string) => bulunan.some((f) => f.ulke === k && f.urun[urun.id] && firmaUyumu(f, urun.id).bant !== 'liste-disi')
   const bosDonen = suruyor ? [] : ulkeler.filter((k) => !varOlan(k) && arananlar.includes(aramaAnahtari(urun.id, [k])))
-  const eskiVar = !ARAMA_UCRETLI && n > 0 && ulkeler.every(varOlan) && bulunan.some((f) => ulkeler.includes(f.ulke) && f.urun[urun.id] && !f.urun[urun.id].olcutler)
+  const eskiVar = !ARAMA_UCRETLI && n > 0 && ulkeler.every(varOlan) && bulunan.some((f) => ulkeler.includes(f.ulke) && f.urun[urun.id] && !f.urun[urun.id].eksenler)
   const asiyor = kalan !== null && kalan > 0 && n > kalan
   return (
     <>
@@ -158,7 +163,7 @@ function GercekArama({ urun }: { urun: KayitliUrun }) {
       )}
       {!suruyor && eskiVar && <p className="ipucu">Bu listedeki bazı firmalar eski yöntemle bulundu. “Daha fazla firma ara” düğmesi önce onları yeniden değerlendirir, uygun olmayanları listeden çıkarır.</p>}
       {bosDonen.length > 0 && <p className="ipucu">{bosDonen.map(ad).join(', ')} için uygun firma bulunamadı. Ürün adını daha genel yazıp (örneğin “küresel vana”) ya da başka bir ülke seçip yeniden deneyebilirsiniz.</p>}
-      {!suruyor && !ARAMA_UCRETLI && <p className="ipucu">Aday firmalar <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer">Overture Maps</a> açık firma rehberinden seçilir, her firmanın kendi sitesi düğmeye bastığınız anda açılır. Uygunluk; ürün kategorisi, teknik özellikler, kullanım alanı, ticari rol ve firmanın ana işine göre değerlendirilir. Her ülkede 90’a kadar siteye bakılır.</p>}
+      {!suruyor && !ARAMA_UCRETLI && <p className="ipucu">Aday firmalar <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer">Overture Maps</a> açık firma rehberinden seçilir, her firmanın kendi sitesi düğmeye bastığınız anda açılır. Sektörel uyum, teknik ürün uyumu ve satın alma rolü ayrı ayrı puanlanır; genel uyumu en zayıf olan belirler. Her ülkede 90’a kadar siteye bakılır.</p>}
       {!suruyor && ARAMA_UCRETLI && !UYE && <p className="ipucu">Her araştırma Claude API hesabınızdan ücret düşer. Bu ay {kullanim.harcanan.toLocaleString('tr', { maximumFractionDigits: 2 })} $ kullanıldı, sınır {kullanim.sinir.toLocaleString('tr')} $.</p>}
     </>
   )

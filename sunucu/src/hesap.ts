@@ -1,6 +1,6 @@
 // Kayıt, giriş, şifre, davet, ödeme ve sözleşme yolları.
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { Postaci } from './eposta.ts'
+import type { Giden } from './giden.ts'
 import { form, Hiz, ip, Red, yonlendir } from './http.ts'
 import { METINLER } from './metinler.ts'
 import { tl, urunAdi, type Odeme, type Odemeler } from './odeme.ts'
@@ -8,23 +8,15 @@ import { donusYolu, izin, kayitNo, tercihCerezleri, type Olcum } from './olcum.t
 import type { Oturum } from './oturum.ts'
 import { paketMi } from './paketler.ts'
 import * as s from './sayfalar.ts'
-import { epostaDuzelt, epostaMi, type Uye, type Uyelik } from './uyelik.ts'
+import { epostaDuzelt, epostaMi, type Uyelik } from './uyelik.ts'
 
-export interface HesapBagi { uyelik: Uyelik; oturum: Oturum; odemeler: Odemeler; posta: Postaci; site: string; olcum(): Olcum | null; ekibe(konu: string, metin: string): void; goster(y: ServerResponse, sayfa: s.Sayfa, durum?: number): void }
+export interface HesapBagi { uyelik: Uyelik; oturum: Oturum; odemeler: Odemeler; posta: Giden; site: string; olcum(): Olcum | null; ekibe(konu: string, metin: string, hesap: string): void; goster(y: ServerResponse, sayfa: s.Sayfa, durum?: number): void }
 const DESTEK = 'info@ostbilisim.com'
 
 export function hesapYollari({ uyelik, oturum, odemeler, posta, site, olcum, ekibe, goster }: HesapBagi) {
   // Var olan hesaplarda giriş kilidi yoktur (kullanıcı kararı). Kendi şifresini seçen üyelerde ağ adresi başına yanlış deneme sınırı vardır; hesabı kilitlemez.
-  const yanlis = new Hiz(30, 15), kayitHizi = new Hiz(10, 60), gunlukKayit = new Hiz(20, 1440), postaHizi = new Hiz(4, 60)
+  const yanlis = new Hiz(30, 15), kayitHizi = new Hiz(10, 60), gunlukKayit = new Hiz(20, 1440)
 
-  function postala(u: Uye, tur: 'dogrula' | 'sifre') {
-    if (!posta.acik || postaHizi.dolu(u.eposta)) return
-    postaHizi.say(u.eposta)
-    const k = uyelik.belirtecVer(u.id, tur, tur === 'dogrula' ? 72 : 2)
-    void posta.gonder(tur === 'dogrula'
-      ? { kime: u.eposta, konu: 'E-postanızı doğrulayın', metin: `Merhaba ${u.ad},\n\nİhracat Ofisim hesabınız açıldı. E-posta adresinizi doğrulamak için bağlantıya basın:\n${site}/dogrula?k=${k}\n\nBağlantı 3 gün geçerlidir. Kaydı siz yapmadıysanız bu e-postayı silebilirsiniz.` }
-      : { kime: u.eposta, konu: 'Şifrenizi yenileyin', metin: `Merhaba ${u.ad},\n\nYeni şifre belirlemek için bağlantıya basın:\n${site}/sifre-yenile?k=${k}\n\nBağlantı 2 saat geçerlidir. İsteği siz yapmadıysanız bu e-postayı silebilirsiniz, şifreniz değişmez.` })
-  }
   /** PayTR'nin onayladığı, para çekilen satış. Deneme ödemesi teşekkür sayfasına gitmez. */
   const gercekSatis = (o: Odeme) => o.durum === 'odendi' && !o.test && !uyelik.hesap(o.hesap)?.test
   const degerler = (f: URLSearchParams) => Object.fromEntries([...f].filter(([k]) => k !== 'sifre').map(([k, v]) => [k, v.trim().slice(0, 200)]))
@@ -56,8 +48,8 @@ export function hesapYollari({ uyelik, oturum, odemeler, posta, site, olcum, eki
     const ilgi = paketMi(d.paket) && d.paket !== 'deneme' ? d.paket : null
     const u = await uyelik.kaydet({ ad: d.ad, firma: d.firma, eposta: e, telefon: d.telefon, sifre, surum: METINLER.kullanim.surum, ticari: Boolean(d.ticari), ilgi })
     if (u) {
-      postala(u, 'dogrula')
-      ekibe(`Yeni kayıt: ${u.ad}`, `${d.firma}\n${u.ad}, ${u.telefon}, ${u.eposta}\n\n${site}/yonetim#musteri-${u.hesap}`)
+      posta.uyeye(u, 'hosgeldin')
+      ekibe(`Yeni kayıt: ${u.ad}`, `${d.firma}\n${u.ad}, ${u.telefon}, ${u.eposta}\n\n${site}/yonetim#musteri-${u.hesap}`, u.hesap)
       uyelik.girisYapti(u.id)
       return yonlendir(y, ilgi ? '/#paket' : '/hosgeldiniz', oturum.cerez(u.id))
     }
@@ -95,7 +87,7 @@ export function hesapYollari({ uyelik, oturum, odemeler, posta, site, olcum, eki
         const e = epostaDuzelt((await form(istek)).get('eposta') ?? '')
         if (!epostaMi(e)) goster(y, s.unuttum('E-posta adresini kontrol edin.', { eposta: e }), 400)
         else {
-          const u = uyelik.epostadan(e); if (u) postala(u, 'sifre')
+          const u = uyelik.epostadan(e); if (u) posta.uyeye(u, 'sifre')
           goster(y, s.bilgi('E-postanıza bakın', `${e} adresiyle açılmış bir hesap varsa bağlantı gönderdik.`, ['Girişe dön', '/giris']))
         }
       }
@@ -122,8 +114,8 @@ export function hesapYollari({ uyelik, oturum, odemeler, posta, site, olcum, eki
       const o = odemeler.bildirim(await form(istek, 20_000))
       y.writeHead(200, { 'content-type': 'text/plain' }).end('OK') // PayTR yalnızca bu yanıtı kabul eder
       if (o) {
-        ekibe(o.durum === 'odendi' ? `${o.paket === 'premium' ? 'PREMIUM SATILDI, müşteriyi arayın' : 'Ödeme alındı'}: ${o.firma}` : `Ödeme incelenmeli: ${o.firma}`, `${urunAdi(o)}, KDV dahil ${tl(o.toplam)}${o.test ? ' (deneme ödemesi)' : ''}\n${o.telefon}, ${o.eposta}\n${o.durum === 'odendi' ? 'Fatura kesilecek.' : o.sonuc}\n\n${site}/yonetim#odemeler`)
-        if (o.durum === 'odendi') void posta.gonder({ kime: o.eposta, konu: 'Ödemeniz alındı', metin: `Merhaba,\n\n${urunAdi(o)} paketiniz açıldı. Ödenen tutar KDV dahil ${tl(o.toplam)}.\nFaturanız ayrıca gönderilecek. Paket kendiliğinden yenilenmez; süre bitmeden size haber veririz.\n\nSatış sözleşmesi: ${site}/sozlesme/satis\nPortal: ${site}` })
+        ekibe(o.durum === 'odendi' ? `${o.paket === 'premium' ? 'PREMIUM SATILDI, müşteriyi arayın' : 'Ödeme alındı'}: ${o.firma}` : `Ödeme incelenmeli: ${o.firma}`, `${urunAdi(o)}, KDV dahil ${tl(o.toplam)}${o.test ? ' (deneme ödemesi)' : ''}\n${o.telefon}, ${o.eposta}\n${o.durum === 'odendi' ? 'Fatura kesilecek.' : o.sonuc}\n\n${site}/yonetim#odemeler`, o.hesap)
+        if (o.durum === 'odendi') void posta.gonder({ hesap: o.hesap, kime: o.eposta, konu: 'Ödemeniz alındı', metin: `Merhaba,\n\n${o.test ? 'Bu bir deneme ödemesidir, karttan para çekilmedi.\n\n' : ''}${urunAdi(o)} paketiniz açıldı. Ödenen tutar KDV dahil ${tl(o.toplam)}.\nSipariş numarası: ${o.no}\nFaturanız ayrıca gönderilecek. Paket kendiliğinden yenilenmez; süre bitmeden size haber veririz.\n\nSatış sözleşmesi: ${site}/sozlesme/satis\nPortal: ${site}` })
       }
     } else if (yol === '/cerez') {
       if (!post) { goster(y, s.cerez(izin(istek.headers.cookie))); return true }
@@ -134,7 +126,7 @@ export function hesapYollari({ uyelik, oturum, odemeler, posta, site, olcum, eki
       // Yalnızca deneme yeni başladıysa; sonradan açılan adres dönüşüm sayılmaz.
       if (!uye || !h || uye.yetki !== 'sahip' || uyelik.bekleyen(hesap) || Date.now() - Math.max(h.kayit, h.son.deneme ?? 0) > 3600_000) { yonlendir(y, '/'); return true }
       const o = olculur(istek, hesap)
-      goster(y, s.hosgeldiniz(o ? { hedef: o.kayit, no: kayitNo(hesap) } : undefined))
+      goster(y, s.hosgeldiniz(o ? { hedef: o.kayit, no: kayitNo(hesap) } : undefined, posta.acik && !uye.dogrulandi))
     } else if (yol === '/tesekkurler' && !post) {
       const o = kim ? odemeler.oku(sorgu.get('no') ?? '') : null
       if (!o || o.hesap !== uyelik.kimlik(kim!).hesap || !gercekSatis(o)) { yonlendir(y, '/'); return true }

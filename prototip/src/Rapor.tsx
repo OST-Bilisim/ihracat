@@ -4,6 +4,8 @@ import { KAYNAK, satirlar, tedarikciler, ulkeAdi, type PazarKaydi, type Satir } 
 import { csv, indir, xlsx, type Hucre, type Sayfa } from './disaAktar'
 import { bugun, guncelle, tarihYaz, useDurum, type KayitliUrun } from './durum'
 import { BANT, Rozet } from './ortak'
+import { EKSENLER } from './puan'
+import { turYaz } from './veri'
 import type { RehberYaniti } from './sunucu'
 
 const BOLUMLER = [['ulkeler', 'Ülke karşılaştırması'], ['detay', 'Ülke ayrıntısı'], ['rakip', 'Rakip ülkeler'], ['alici', 'Alıcı segmentleri ve firmalar']] as const
@@ -50,7 +52,7 @@ function Icerik({ urun, r }: { urun: KayitliUrun; r: PazarKaydi }) {
           <Alicilar urun={urun} ulke={s.kod} rapor />
           {firmalar.length > 0 && <section className="genis"><h2>Firma listesi</h2><div className="kaydir"><table>
             <thead><tr><th>Firma</th><th>Tür ve şehir</th><th>Uyum</th><th>Takip</th></tr></thead>
-            <tbody>{firmalar.map(({ f, bant, takip }) => <tr key={f.id}><th scope="row">{f.ad}{f.site ? <small>{new URL(f.site).hostname}</small> : <small>Kurgusal örnek</small>}</th><td>{f.tur}, {f.sehir}</td><td><Rozet bant={bant} /></td><td>{takip?.asama ?? 'Takipte değil'}</td></tr>)}</tbody>
+            <tbody>{firmalar.map(({ f, bant, takip }) => <tr key={f.id}><th scope="row">{f.ad}{f.site ? <small>{new URL(f.site).hostname}</small> : <small>Kurgusal örnek</small>}</th><td>{turYaz(f)}, {f.sehir}</td><td><Rozet bant={bant} /></td><td>{takip?.asama ?? 'Takipte değil'}</td></tr>)}</tbody>
           </table></div></section>}
         </>}
       </article>
@@ -68,8 +70,8 @@ export function raporSayfalari({ urun, r, tum, s, firmalar, acik, rehber }: Gird
   if (acik.includes('rakip')) c.push({ ad: `${ad} tedarikçiler`, satirlar: [['Tedarikçi', `Satış ${son} (bin $)`, 'Pay (%)', `${r.yillar[0]} yılına göre pay değişimi (puan)`, 'Birim fiyat ($/kg)'],
     ...tedarikciler(r, s.kod).map((t): Hucre[] => [ulkeAdi(t.kod), t.tutar, yuvarla(t.pay), yuvarla(t.payDegisimi), yuvarla(t.fiyat)])] })
   if (acik.includes('alici') && rehber?.segmentler.length) c.push({ ad: `${ad} sektörler`, satirlar: [['Faaliyet alanı', 'Ürünle ilgisi', 'Açık firma rehberindeki kayıt', 'En çok kayıt olan şehirler'], ...rehber.segmentler.map((x): Hucre[] => [x.ad, x.ilgi, x.kayit, x.sehirler.map(([y, n]) => `${y} (${n})`).join(', ') || null])] })
-  if (acik.includes('alici')) c.push({ ad: `${ad} firmalar`, satirlar: [['Firma', 'Tür', 'Şehir', 'Uyum', 'Neden', 'Web sitesi', 'Genel e-posta', 'Telefon', 'Takip aşaması', 'Hatırlatma', 'Son not', 'Kaynaklar'],
-    ...firmalar.map(({ f, bant, takip }): Hucre[] => [f.site ? f.ad : `${f.ad} (kurgusal örnek)`, f.tur, f.sehir, BANT[bant], f.urun[urun.id].neden, f.site ?? null, f.eposta ?? null, f.telefon ?? null, takip?.asama ?? null, takip?.hatirlat || null, takip?.notlar[0]?.metin ?? null, f.kanit.map((k) => k.url).filter(Boolean).join(' ') || null])] })
+  if (acik.includes('alici')) c.push({ ad: `${ad} firmalar`, satirlar: [['Firma', 'Tür', 'Şehir', 'Uyum', ...EKSENLER.map(([, x]) => `${x} (100 üzerinden)`), 'Neden', 'Web sitesi', 'Genel e-posta', 'Telefon', 'Takip aşaması', 'Hatırlatma', 'Son not', 'Kaynaklar'],
+    ...firmalar.map(({ f, bant, takip }): Hucre[] => [f.site ? f.ad : `${f.ad} (kurgusal örnek)`, turYaz(f), f.sehir, BANT[bant], ...EKSENLER.map(([k]) => f.urun[urun.id].eksenler?.[k].puan ?? null), f.urun[urun.id].neden, f.site ?? null, f.eposta ?? null, f.telefon ?? null, takip?.asama ?? null, takip?.hatirlat || null, takip?.notlar[0]?.metin ?? null, f.kanit.map((k) => k.url).filter(Boolean).join(' ') || null])] })
   c.push({ ad: 'Kaynak', satirlar: [['Bilgi', 'Değer'], ['Ürün', urun.ad], ['HS kodu', r.hs], ['Kod sınıflaması', `HS ${r.revizyon}`], ['Ülke', ad], ['Hazırlanma tarihi', bugun()], ['Ticaret verisi', `${KAYNAK.ad}, sürüm ${r.surum}`], ['Adres', KAYNAK.url], ['Lisans', KAYNAK.lisans],
     ...(rehber ? [['Firma rehberi', `Overture Maps, ${rehber.tarih}. Yalnızca web sitesi olan sanayi kayıtları; pazarın tamamı değildir.`]] : []),
     ['Not', 'Boş hücre, kaynakta bilgi bulunmadığını gösterir. Son yılın sayıları sonradan değişebilir.']] })

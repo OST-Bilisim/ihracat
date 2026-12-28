@@ -1,13 +1,13 @@
 // Portaldaki "Paketim" sayfasının yolları: kullanım, satın alma ve müşterinin ekip üyeleri.
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { Postaci } from './eposta.ts'
+import type { Giden } from './giden.ts'
 import { Hiz, ip, json, jsonGovde, Red } from './http.ts'
 import { METINLER } from './metinler.ts'
 import type { Odemeler } from './odeme.ts'
 import { PAKETLER, paketMi, tutar, type Donem, type PaketId } from './paketler.ts'
 import { epostaDuzelt, epostaMi, type Uyelik } from './uyelik.ts'
 
-export function musteriYollari({ uyelik, odemeler, posta, site }: { uyelik: Uyelik; odemeler: Odemeler; posta: Postaci; site: string }) {
+export function musteriYollari({ uyelik, odemeler, posta, site }: { uyelik: Uyelik; odemeler: Odemeler; posta: Giden; site: string }) {
   const hiz = new Hiz(15, 60)
   const yazi = (v: unknown, enCok: number, ad: string, sart = true) => { const m = typeof v === 'string' ? v.trim() : ''; if ((sart && !m) || m.length > enCok) throw new Red(400, `${ad} alanını kontrol edin.`); return m }
 
@@ -17,7 +17,7 @@ export function musteriYollari({ uyelik, odemeler, posta, site }: { uyelik: Uyel
     if (is === 'GET /api/hesap') {
       const h = uyelik.hesap(hesap), yuzde = uyelik.fiyatIndirimi(hesap), sinirlar = uyelik.sinirlar(), sahip = yetki === 'sahip'
       json(y, 200, {
-        uye: uye && { id: uye.id, ad: uye.ad, eposta: uye.eposta, telefon: uye.telefon }, firma: h?.firma ?? '', yetki, bekleyen: uyelik.bekleyen(hesap), hak: uyelik.haklar(hesap),
+        uye: uye && { id: uye.id, ad: uye.ad, eposta: uye.eposta, telefon: uye.telefon, dogrulandi: Boolean(uye.dogrulandi) }, firma: h?.firma ?? '', yetki, bekleyen: uyelik.bekleyen(hesap), hak: uyelik.haklar(hesap),
         paketler: (Object.keys(PAKETLER) as PaketId[]).filter((p) => p !== 'deneme').map((p) => ({ id: p, ...PAKETLER[p], sinir: sinirlar[p], alinabilir: uyelik.alinabilir(hesap, p), tutar: { ay: tutar(p, 'ay', yuzde), yil: PAKETLER[p].yil ? tutar(p, 'yil') : null } })),
         indirim: h?.indirim && yuzde ? h.indirim : null, odemeAcik: Boolean(h) && odemeler.acik(hesap), fatura: sahip ? h?.fatura ?? null : null,
         ekip: uyelik.hesapUyeleri(hesap).map((u) => ({ id: u.id, ad: u.ad, eposta: u.eposta, yetki: u.yetki })),
@@ -30,6 +30,11 @@ export function musteriYollari({ uyelik, odemeler, posta, site }: { uyelik: Uyel
       const { tur } = await jsonGovde(istek, 500)
       if (tur !== 'karne' && tur !== 'paket-inceledi') throw new Red(400, 'Geçersiz veri.')
       uyelik.olay(hesap, kim, tur, ''); json(y, 200, {}); return true
+    }
+    if (is === 'POST /api/dogrulama') {
+      if (!uye) throw new Red(403, 'Bu hesabın e-posta adresi yok.')
+      if (!uye.dogrulandi && !posta.uyeye(uye, 'dogrula')) throw new Red(429, 'Az önce gönderdik. Gelen kutunuza ve istenmeyen klasörüne bakın, gelmezse bir saat sonra yeniden isteyin.')
+      json(y, 200, { dogrulandi: Boolean(uye.dogrulandi) }); return true
     }
     if (!['/api/satin-al', '/api/deneme', '/api/ekip'].includes(yol) || istek.method !== 'POST') return false
     if (!uye) throw new Red(403, 'Bu hesap satın alma için açılmamış. Kendi e-postanızla kayıt olun.')
@@ -54,7 +59,7 @@ export function musteriYollari({ uyelik, odemeler, posta, site }: { uyelik: Uyel
     if (g.islem === 'davet') {
       const e = epostaDuzelt(yazi(g.eposta, 100, 'E-posta')); if (!epostaMi(e)) throw new Red(400, 'E-posta adresini kontrol edin.')
       const baglanti = `${site}/davet?k=${uyelik.davetEt(hesap, kim, e, g.yetki === 'gorur' ? 'gorur' : 'duzenler')}`
-      const gitti = await posta.gonder({ kime: e, konu: `${h.firma} sizi İhracat Ofisim’e davet ediyor`, metin: `Merhaba,\n\n${uye.ad}, ${h.firma} hesabını birlikte kullanmak için sizi davet etti. Hesabınızı açmak için:\n${baglanti}\n\nBağlantı 7 gün geçerlidir.` })
+      const gitti = await posta.hemen({ kime: e, konu: `${h.firma} sizi İhracat Ofisim’e davet ediyor`, metin: `Merhaba,\n\n${uye.ad}, ${h.firma} hesabını birlikte kullanmak için sizi davet etti. Hesabınızı açmak için:\n${baglanti}\n\nBağlantı 7 gün geçerlidir.` })
       json(y, 200, { baglanti, gitti }); return true
     }
     const id = yazi(g.id, 60, 'Üye')

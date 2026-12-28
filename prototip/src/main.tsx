@@ -21,7 +21,7 @@ import { Rapor } from './Rapor'
 import { Takip } from './Takip'
 import { UrunDuzenle, UrunEkle, Urunler } from './Urunler'
 import { ARAMA_VAR, aramaAnahtari, EKIP, firmaBul, firmalar, gecerliUlkeler, git, KULLANICI, ODEME_BEKLIYOR, sifirla, tarihYaz, useDurum, UYE, YALNIZ_GORUR } from './durum'
-import { baglan, useSunucu } from './sunucu'
+import { baglan, cagir, useSunucu } from './sunucu'
 import { REHBER } from './veri'
 
 const MENU = [['panel', 'Ana panel'], ['urunler', 'Ürünlerim'], ['pazar', 'Pazar keşfi'], ['kesif', 'Firma keşfi'], ['takip', 'Satış takibi'], ['analiz', 'Pazar analizi'], ['rakip', 'Rakip ve alıcı'], ['rapor', 'Raporlar'], ['rehber', 'Rehber'], ...(UYE ? [['paket', 'Paketim'] as const] : [])] as const
@@ -58,6 +58,7 @@ function Uygulama() {
         </div>
         {YALNIZ_GORUR && <p className="uyari kayit">Bu hesapta yalnızca görüntüleme yetkiniz var. Yaptığınız değişiklikler kaydedilmez.</p>}
         {kayitHatasi && <p className="uyari kayit" role="alert">Son değişiklikler kaydedilemedi. İnternet bağlantınızı kontrol edin; sayfayı kapatmayın.</p>}
+        {DOGRULA && <EpostaHatirlatma eposta={DOGRULA} />}
         <main key={sayfa}>
           {sayfa === 'urunler' ? <Urunler /> : sayfa === 'urun-ekle' ? <UrunEkle />
             : sayfa === 'urun-duzenle' && d.secili ? <UrunDuzenle id={d.secili} />
@@ -69,6 +70,17 @@ function Uygulama() {
       </div>
     </div>
   )
+}
+
+/** Doğrulanmamış e-posta adresi; portalı kullanmaya engel değildir. */
+const DOGRULA = document.documentElement.dataset.dogrula
+function EpostaHatirlatma({ eposta }: { eposta: string }) {
+  const [sonuc, setSonuc] = useState(''), [suruyor, setSuruyor] = useState(false)
+  async function gonder() {
+    setSuruyor(true)
+    try { const { dogrulandi } = await cagir<{ dogrulandi: boolean }>('/api/dogrulama', { method: 'POST' }); setSonuc(dogrulandi ? 'Adresiniz doğrulandı, teşekkürler.' : 'Yeni bağlantı gönderildi. Birkaç dakikada gelmezse istenmeyen klasörüne bakın.') } catch (e) { setSonuc((e as Error).message) } finally { setSuruyor(false) }
+  }
+  return <div className="uyari kayit" role="status">{sonuc || <><b>{eposta}</b> adresini doğrulayın: size gönderdiğimiz e-postadaki bağlantıya basın. <button className="metin" disabled={suruyor} onClick={gonder}>Yeniden gönder</button></>}</div>
 }
 
 function Panel() {

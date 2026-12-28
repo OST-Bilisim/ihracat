@@ -5,7 +5,7 @@ import { birim, KAYNAK, para, PUAN_ALTSINIR, satirlar, segmentler, tedarikciler,
 import { firmalar, guncelle, KULLANICI, PLUS_VAR, tarihYaz, urunBul, useDurum, type KayitliUrun } from './durum'
 import { firmaUyumu } from './Kesif'
 import { pazarGetir, segmentGetir, type PazarYaniti, type RehberYaniti } from './sunucu'
-import { ULKELER, type Firma } from './veri'
+import { turleri, ULKELER, type Firma } from './veri'
 
 const onbellek = new Map<string, PazarYaniti>()
 const KODSUZ: PazarYaniti = { veri: null, yakin: [] }
@@ -205,7 +205,7 @@ export function useFirmalar(urun: string, ulke: string) {
     .map((f) => ({ f, bant: firmaUyumu(f, urun).bant, takip: takip.find((t) => t.firma === f.id && t.urun === urun) }))
 }
 export const firmaOzeti = ({ f, bant, takip }: ReturnType<typeof useFirmalar>[number]) => ({
-  tur: f.tur, sehir: f.sehir, uygun: bant === 'yuksek' || bant === 'orta', takipte: Boolean(takip),
+  turler: turleri(f).filter((t) => t !== 'Rakip üretici'), sehir: f.sehir, uygun: bant === 'yuksek' || bant === 'orta', takipte: Boolean(takip),
   iletisim: Boolean(f.eposta || f.telefon || f.iletisimSayfasi) || (!f.site && f.iletisim === 'Doğrulanmış kurumsal kanal'),
 })
 
@@ -260,7 +260,7 @@ export function Alicilar({ urun, ulke, rapor }: { urun: KayitliUrun; ulke: strin
             <thead><tr><th>Alıcı türü</th><th>Firma</th><th>Uygun aday</th><th>İletişimi bulunan</th><th>Takipte</th><th>Yoğun şehirler</th></tr></thead>
             <tbody>{seg.map((s) => <tr key={s.tur}><th scope="row">{s.tur}</th><td>{s.firma}</td><td>{s.uygun}</td><td>{s.iletisim}</td><td>{s.takipte}</td><td>{s.sehirler.length ? s.sehirler.map(([x, n]) => `${x} (${n})`).join(', ') : <Bilinmiyor />}</td></tr>)}</tbody>
           </table></div>
-          <p className="kucuk">Tablo yalnızca araştırmada bulunan firmaları sayar, pazarın tamamını göstermez.</p>
+          <p className="kucuk">Tablo yalnızca araştırmada bulunan firmaları sayar; birkaç kategorisi olan firma her satırında yer alır. Pazarın tamamını göstermez.</p>
         </> : <p>{ulkeAdi(ulke)} için bulunmuş alıcı yok.{!rapor && arastirilir && <> <a href="#kesif" onClick={() => guncelle({ ulkeler: [ulke], secili: urun.id })}>Bu ülkede firma araştırın</a></>}{!arastirilir && ' Firma araştırması bu ülkede henüz açık değil.'}</p>}
       </section>
       <section className="genis">

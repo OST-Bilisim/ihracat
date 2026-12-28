@@ -12,6 +12,18 @@ export function uyum(urun: Rubrik, rol: Rubrik): { puan: number | null; bant: Ba
   return { puan, bant: puan >= 80 ? 'yuksek' : puan >= 60 ? 'orta' : 'incelenmeli' }
 }
 
+export const EKSENLER = [['sektor', 'Sektörel uyum'], ['teknik', 'Teknik ürün uyumu'], ['rol', 'Satın alma rolü']] as const
+export type EksenAdi = (typeof EKSENLER)[number][0]
+/** Üç ayrı puanda genel uyumu en zayıf olan belirler; güçlü bir puan zayıf olanı örtmez. */
+export function ucluUyum(p: Record<EksenAdi, Rubrik>): { puan: number | null; bant: Bant } {
+  const bilinen: number[] = EKSENLER.map(([e]) => p[e]).filter((x) => x !== null), puan = bilinen.length === 3 ? Math.round(bilinen.reduce((a, b) => a + b, 0) / 3) : null
+  if (bilinen.some((x) => x === 0)) return { puan: null, bant: 'liste-disi' }
+  if (bilinen.length < 2) return { puan, bant: 'yetersiz' }
+  const enAz = Math.min(...bilinen)
+  return { puan, bant: bilinen.length < 3 || enAz < 50 ? 'incelenmeli' : enAz < 75 ? 'orta' : 'yuksek' }
+}
+export const puanAdi = (p: Rubrik) => (p === null ? 'Bilinmiyor' : p === 100 ? 'Güçlü' : p === 75 ? 'İyi' : p === 50 ? 'Orta' : p === 25 ? 'Zayıf' : 'Uygun değil')
+
 export interface PazarVerisi {
   ithalat: number | null // milyon USD
   buyume: number | null // yıllık %
