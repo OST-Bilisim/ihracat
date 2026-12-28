@@ -43,7 +43,7 @@ export const yeniSifre = (k: string, hata = ''): Sayfa => ({ baslik: 'Yeni şifr
 export const davet = (k: string, firma: string, e: string, hata = '', d: Degerler = {}): Sayfa => ({ baslik: 'Davet', icerik: `<form method="post" action="/davet"><h1>${kacis(firma)} ekibine katılın</h1><p>Hesabınız ${kacis(e)} adresiyle açılacak.</p>${uyari(hata)}${gizli('k', k)}
 ${alan('ad', 'Adınız soyadınız', d, 'required maxlength="60" autocomplete="name"')}${sifre('Şifre belirleyin', true, YENI_SIFRE)}
 <label class="secim"><input type="checkbox" name="kosul" value="1" required><span>${KOSUL} okudum, kabul ediyorum.</span></label><button type="submit">Hesap aç</button>${KVKK}</form>` })
-export const sozlesme = (ad: keyof typeof METINLER): Sayfa => ({ baslik: METINLER[ad].baslik, genis: true, icerik: `<h1>${kacis(METINLER[ad].baslik)}</h1>${METINLER[ad].html}<p class="not">Yürürlük tarihi: ${kacis(METINLER[ad].surum)}</p>` })
+export const sozlesme = (ad: keyof typeof METINLER): Sayfa => ({ baslik: METINLER[ad].baslik, genis: true, icerik: `<h1>${kacis(METINLER[ad].baslik)}</h1>${METINLER[ad].html}<p class="not">Yürürlük tarihi: ${kacis(METINLER[ad].surum.slice(0, 10))}</p>` })
 
 export const odemeFormu = (o: Odeme): Sayfa => ({ baslik: 'Ödeme', genis: true, icerik: `<h1>${kacis(urunAdi(o))}</h1><p>KDV dahil ${tl(o.toplam)}. Kart bilgilerinizi PayTR’nin güvenli formuna yazarsınız, bize ulaşmaz.</p>${o.test ? '<p class="tamam">Deneme ödemesi: karttan para çekilmez.</p>' : ''}
 <iframe class="odeme" title="PayTR ödeme formu" src="https://www.paytr.com/odeme/guvenli/${kacis(o.form!)}"></iframe><p class="not"><a href="/#paket">Vazgeç, paketlere dön</a></p>` })
