@@ -12,7 +12,7 @@ import './yonetim.css'
 import { Baslik } from './ortak'
 
 // İhracat Ofisim ekibinin müşterileri izlediği panel. Portaldan ayrı bir sayfadır.
-interface Musteri { id: string; firma: string; ad: string; eposta: string; telefon: string; kayit: number; ilgi: string | null; adim: number; sonHareket: number; dogrulandi: boolean; ticari: boolean; test: boolean; paket: string; suresiDoldu: boolean; bitis: number | null; takip: { asama: string; sorumlu: string; hatirlat: string }; neden: string }
+interface Musteri { id: string; firma: string; ad: string; eposta: string; telefon: string; kayit: number; ilgi: string | null; adim: number; sonHareket: number; dogrulandi: boolean; ticari: boolean; test: boolean; paket: string; suresiDoldu: boolean; bitis: number | null; takip: { asama: string; sorumlu: string; hatirlat: string }; neden: string; acil: boolean; secim: string | null }
 interface Odeme { no: string; hesap: string; firma: string; eposta: string; t: number; paket: string; donem: 'ay' | 'yil'; net: number; kdv: number; toplam: number; indirim: number; fatura: { unvan: string; vergiDairesi: string; vergiNo: string; adres: string }; test: boolean; durum: 'bekliyor' | 'odendi' | 'basarisiz' | 'incele' | 'iade'; sonuc?: string; faturaNo?: string }
 interface Sinir { katalog: number; arastirma: number; kisi: number }
 interface Veri { ben: string; rol: 'yonetici' | 'ekip'; adimlar: string[]; asamalar: string[]; bugun: string; paketler: Record<string, string>; sinirlar: Record<string, Sinir>; musteriler: Musteri[]; odemeler: Odeme[]; ekip: { id: string; ad: string; rol: string }[]; kurulum: { eposta: boolean; odeme: 'yok' | 'deneme' | 'canli'; eksik: string[] }; ayar?: Ayar }
@@ -21,7 +21,7 @@ interface Detay extends Musteri { hak: { ad: string; sinir: Sinir; kullanilan: {
 
 const OLAY: Record<string, string> = {
   kayit: 'Kayıt oldu', dogrulandi: 'E-postası doğrulandı', giris: 'Giriş yaptı', katalog: 'Katalog yükledi', 'katalog-bitti': 'Katalog okundu', 'katalog-hata': 'Katalog okunamadı', urun: 'Ürün onayladı', arastirma: 'Araştırma başlattı', 'arastirma-bitti': 'Araştırma bitti', 'arastirma-hata': 'Araştırma hata verdi',
-  karne: 'Firma karnesi inceledi', takip: 'Firmaları takibe aldı', 'paket-inceledi': 'Paketleri inceledi', talep: 'Dönüş istedi', 'odeme-basladi': 'Ödeme sayfasını açtı', 'odeme-tamam': 'Ödeme yaptı', 'odeme-hata': 'Ödeme tamamlanmadı', 'paket-acildi': 'Paketi açıldı', sinir: 'Sınıra takıldı', davet: 'Ekip arkadaşını davet etti', katildi: 'Ekibe yeni kişi katıldı', hatirlatma: 'Hatırlatma gönderildi',
+  karne: 'Firma karnesi inceledi', takip: 'Firmaları takibe aldı', 'paket-inceledi': 'Paketleri inceledi', talep: 'Dönüş istedi', deneme: 'Ücretsiz denemeyi başlattı', 'odeme-basladi': 'Ödeme sayfasını açtı', 'odeme-tamam': 'Ödeme yaptı', 'odeme-hata': 'Ödeme tamamlanmadı', 'paket-acildi': 'Paketi açıldı', sinir: 'Sınıra takıldı', davet: 'Ekip arkadaşını davet etti', katildi: 'Ekibe yeni kişi katıldı', hatirlatma: 'Hatırlatma gönderildi',
 }
 const DURUM = { bekliyor: 'Sonuç bekleniyor', odendi: 'Ödendi', basarisiz: 'Tamamlanmadı', incele: 'İncelenmeli', iade: 'Geri verildi' }
 const tl = (k: number) => `${(k / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL`
@@ -70,6 +70,7 @@ function Panel() {
       <div className="govde-alan">
         <div className="ornek"><span>Yönetim paneli</span><div><a className="metin dugme" href="/">Portala geç</a><form method="post" action="/cikis"><button className="metin">Çıkış yap</button></form></div></div>
         {hata && <p className="uyari kayit" role="alert">{hata}</p>}
+        {v && v.kurulum.odeme !== 'canli' && <p className="uyari kayit">Satış kapalı: müşteriler şu an paket alamıyor. {v.rol === 'yonetici' ? <a href="#ayarlar">{v.kurulum.odeme === 'yok' ? 'PayTR bilgilerini girin' : 'Ayarlar’dan canlı satışı açın'}</a> : 'Yöneticiye haber verin.'}</p>}
         <main key={sayfa}>{!v ? <p>Yükleniyor…</p> : sayfa.startsWith('musteri-') ? <MusteriSayfasi id={sayfa.slice(8)} v={v} yenile={yenile} /> : sayfa === 'musteriler' ? <Musteriler v={v} /> : sayfa === 'odemeler' ? <Odemeler v={v} yenile={yenile} /> : sayfa === 'ayarlar' ? <Ayarlar v={v} yenile={yenile} /> : <Bugun v={v} />}</main>
       </div>
     </div>
@@ -77,14 +78,14 @@ function Panel() {
 }
 
 function Bugun({ v }: { v: Veri }) {
-  const liste = v.musteriler.filter((m) => m.neden && !m.test), gercek = v.musteriler.filter((m) => !m.test), hafta = Date.now() - 7 * 864e5
+  const liste = v.musteriler.filter((m) => m.neden && !m.test).sort((a, b) => Number(b.acil) - Number(a.acil)), gercek = v.musteriler.filter((m) => !m.test), hafta = Date.now() - 7 * 864e5
   const ciro = v.odemeler.filter((o) => o.durum === 'odendi' && !o.test && new Date(o.t).toLocaleDateString('sv-SE').slice(0, 7) === v.bugun.slice(0, 7)).reduce((t, o) => t + o.net, 0)
   return (
     <>
       <Baslik alt="Müşteriyle görüşüp not ya da aşama girince buradan düşer, yeni bir gelişme olunca geri gelir.">Bugün ilgilenilecekler</Baslik>
       <dl className="sayilar"><div><dt>Son 7 günde kayıt</dt><dd>{gercek.filter((m) => m.kayit > hafta).length}</dd></div><div><dt>Paketi süren müşteri</dt><dd>{gercek.filter((m) => m.paket !== 'deneme').length}</dd></div><div><dt>Bu ay online satış, KDV hariç</dt><dd>{(ciro / 100).toLocaleString('tr-TR', { maximumFractionDigits: 0 })} TL</dd></div></dl>
-      {liste.length === 0 ? <section className="bos"><h2>Bekleyen iş yok</h2><p>{gercek.length ? 'Yeni kayıt, talep ya da takılan müşteri olunca burada görünür.' : 'Henüz kayıt olan müşteri yok.'}</p></section>
-        : <ul className="is">{liste.map((m) => <li key={m.id}><div><h2><a href={`#musteri-${m.id}`}>{m.firma}</a></h2><p>{m.ad}, {v.adimlar[m.adim]?.toLocaleLowerCase('tr')}, {once(m.sonHareket)}</p></div><p className="neden-yazi">{m.neden}</p><a className="dugme ikincil" href={`tel:${m.telefon.replace(/[^\d+]/g, '')}`}>{m.telefon}</a></li>)}</ul>}
+      {liste.length === 0 ? <section className="bos"><h2>Bekleyen iş yok</h2><p>{gercek.length ? 'Yeni satış ya da takılan müşteri olunca burada görünür.' : 'Henüz kayıt olan müşteri yok.'}</p></section>
+        : <ul className="is">{liste.map((m) => <li key={m.id} className={m.acil ? 'acil' : ''}><div><h2><a href={`#musteri-${m.id}`}>{m.firma}</a></h2><p>{m.ad}, {v.adimlar[m.adim]?.toLocaleLowerCase('tr')}, {once(m.sonHareket)}</p></div><p className="neden-yazi">{m.neden}</p><a className="dugme ikincil" href={`tel:${m.telefon.replace(/[^\d+]/g, '')}`}>{m.telefon}</a></li>)}</ul>}
     </>
   )
 }
@@ -108,7 +109,7 @@ function Musteriler({ v }: { v: Veri }) {
           <td><a href={`#musteri-${m.id}`}>{m.firma}</a><small>{m.ad}, {m.telefon}{m.test && ', deneme hesabı'}{!m.dogrulandi && ', e-posta doğrulanmadı'}</small></td>
           <td><span className="yol" aria-hidden="true">{v.adimlar.map((a, i) => <i key={a} className={i <= m.adim ? 'dolu' : ''} />)}</span>{v.adimlar[m.adim]}</td>
           <td>{once(m.sonHareket)}<small>Kayıt: {gun(m.kayit)}</small></td>
-          <td>{v.paketler[m.paket]}{m.suresiDoldu ? <small>Süresi doldu</small> : m.bitis && m.paket !== 'deneme' ? <small>{gun(m.bitis)} bitiyor</small> : m.ilgi && <small>{v.paketler[m.ilgi]} ile ilgileniyor</small>}</td>
+          <td>{m.secim ? 'Paketi yok' : v.paketler[m.paket]}{m.suresiDoldu ? <small>Süresi doldu</small> : m.bitis && m.paket !== 'deneme' ? <small>{gun(m.bitis)} bitiyor</small> : m.secim ? <small>{v.paketler[m.secim]} seçti, ödemedi</small> : m.ilgi && <small>{v.paketler[m.ilgi]} ile ilgileniyor</small>}</td>
           <td>{m.takip.asama}<small>{v.ekip.find((k) => k.id === m.takip.sorumlu)?.ad ?? 'Sorumlu yok'}</small></td></tr>)}</tbody></table></div>}
     </>
   )
@@ -150,7 +151,7 @@ function MusteriSayfasi({ id, v, yenile }: { id: string; v: Veri; yenile: () => 
           </form>
           <form onSubmit={birak(() => yap(yol, { islem: 'paket', ...paket }))}>
             <h2>Paket</h2>
-            <dl><div><dt>Şu an</dt><dd>{d.hak.ad}{d.suresiDoldu ? `, ${v.paketler[d.paket]} süresi doldu` : d.bitis && d.paket !== 'deneme' ? `, ${gun(d.bitis)} tarihine kadar` : ''}</dd></div><div><dt>Kullanım</dt><dd>{d.hak.kullanilan.katalog} / {d.hak.sinir.katalog} katalog, {d.hak.kullanilan.arastirma} / {d.hak.sinir.arastirma} araştırma</dd></div></dl>
+            <dl><div><dt>Şu an</dt><dd>{d.secim ? `${v.paketler[d.secim]} seçti, ödeme bekleniyor` : d.hak.ad}{d.suresiDoldu ? `, ${v.paketler[d.paket]} süresi doldu` : d.bitis && d.paket !== 'deneme' ? `, ${gun(d.bitis)} tarihine kadar` : ''}</dd></div><div><dt>Kullanım</dt><dd>{d.hak.kullanilan.katalog} / {d.hak.sinir.katalog} katalog, {d.hak.kullanilan.arastirma} / {d.hak.sinir.arastirma} araştırma</dd></div></dl>
             <p className="kucuk">Faturayla satışta paketi buradan açın. Aynı paket süreye eklenir.</p>
             <div className="uclu"><label htmlFor="p-paket">Paket<select id="p-paket" value={paket.paket} onChange={(e) => setPaket({ ...paket, paket: e.target.value })}>{Object.entries(v.paketler).filter(([k]) => k !== 'deneme').map(([k, a]) => <option key={k} value={k}>{a}</option>)}</select></label><label htmlFor="p-ay">Ay<input id="p-ay" type="number" min={1} max={36} value={paket.ay} onChange={(e) => setPaket({ ...paket, ay: e.target.valueAsNumber })} /></label><button disabled={suruyor}>Aç</button></div>
             {d.paket !== 'deneme' && <div className="uclu"><label htmlFor="p-uzat">Süreyi uzat (gün)<input id="p-uzat" type="number" min={1} max={90} value={uzat} onChange={(e) => setUzat(e.target.valueAsNumber)} /></label><span /><button type="button" className="ikincil" disabled={suruyor} onClick={() => yap(yol, { islem: 'uzat', gun: uzat })}>Uzat</button></div>}
@@ -205,7 +206,7 @@ function Ayarlar({ v, yenile }: { v: Veri; yenile: () => void }) {
       <Baslik>Ayarlar</Baslik>{Hata}
       <section><h2>Kurulum</h2><ul>
         <li className={k.eposta ? 'durum-iyi' : 'durum-kotu'}>{k.eposta ? 'E-posta gönderimi açık.' : 'E-posta sunucusu tanımlı değil. Üyeler portala girebilir, ama şifre yenileme ve hatırlatma e-postaları gitmez.'}</li>
-        <li className={k.odeme === 'canli' && !k.eksik.length ? 'durum-iyi' : 'durum-kotu'}>{k.odeme === 'yok' ? 'PayTR bilgileri girilmedi. Satın almak isteyenler size talep olarak düşer.' : k.odeme === 'deneme' ? 'PayTR deneme kipinde. Yalnızca deneme hesabı diye işaretlediğiniz müşteriler ödeme sayfasını görür.' : k.eksik.length ? 'PayTR hazır, ama sözleşme bilgileri eksik olduğu için satış kapalı.' : 'PayTR ile canlı satış açık.'}</li>
+        <li className={k.odeme === 'canli' && !k.eksik.length ? 'durum-iyi' : 'durum-kotu'}>{k.odeme === 'yok' ? 'PayTR bilgileri girilmedi. Müşteriler paket alamaz, yalnızca ücretsiz deneme açık.' : k.odeme === 'deneme' ? 'PayTR deneme kipinde. Yalnızca deneme hesabı diye işaretlediğiniz müşteriler ödeme sayfasını görür.' : k.eksik.length ? 'PayTR hazır, ama sözleşme bilgileri eksik olduğu için satış kapalı.' : 'PayTR ile canlı satış açık.'}</li>
         {k.eksik.length > 0 && <li className="durum-kotu">Satış sözleşmesinde eksik: {k.eksik.join(', ')}.</li>}</ul></section>
       {v.ayar && <><PaytrAyari a={v.ayar} yenile={yenile} /><PostaAyari a={v.ayar} acik={k.eposta} yenile={yenile} /></>}
       <section><h2>Paket sınırları</h2><p>Denemede toplam, diğer paketlerde aylık sayıdır. Değişiklik hemen geçerli olur. Ön sitedeki paket yazısı ayrıdır, onu da güncelletin.</p>
@@ -240,7 +241,7 @@ function PaytrAyari({ a, yenile }: { a: Ayar; yenile: () => void }) {
         <div className="dugmeler"><button disabled={suruyor}>{suruyor ? 'Deneniyor…' : 'Kaydet ve dene'}</button>{ac && <button type="button" className="metin" onClick={() => setAc(false)}>Vazgeç</button>}</div></form>}
       <label className="bildirim" htmlFor="p-bildirim">PayTR panelinde Ayarlar altındaki Bildirim URL alanına yazılacak adres<input id="p-bildirim" readOnly value={a.bildirim} onFocus={(e) => e.target.select()} /></label>
       <p className="kucuk">Bu mağaza başka bir sitede de kullanılıyorsa bildirim adresini değiştirmeyin, o sitenin ödemeleri bozulur. PayTR’den ikinci mağaza isteyin.</p>
-      {!canli && <p className="kucuk">Deneme ödemesi: portalda bir üyelik açın, Müşteriler sayfasında onu “Bizim deneme hesabımız” diye işaretleyin, sonra o üyelikle bir paket satın alın. Ödemeler sayfasında “Ödendi (deneme)” görünce canlı satışı açın.</p>}
+      {!canli && <p className="kucuk">Deneme ödemesi: portalda bir üyelik açın, Müşteriler sayfasında onu “Bizim deneme hesabımız” diye işaretleyin, sonra o üyelikle Paketim sayfasından bir paket satın alın. Ödemeler sayfasında “Ödendi (deneme)” görünce canlı satışı açın.</p>}
     </section>
   )
 }

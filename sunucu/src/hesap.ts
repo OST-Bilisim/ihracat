@@ -115,7 +115,7 @@ export function hesapYollari({ uyelik, oturum, odemeler, posta, site, ekibe, gos
       const o = odemeler.bildirim(await form(istek, 20_000))
       y.writeHead(200, { 'content-type': 'text/plain' }).end('OK') // PayTR yalnızca bu yanıtı kabul eder
       if (o) {
-        ekibe(o.durum === 'odendi' ? `Ödeme alındı: ${o.firma}` : `Ödeme incelenmeli: ${o.firma}`, `${urunAdi(o)}, KDV dahil ${tl(o.toplam)}${o.test ? ' (deneme ödemesi)' : ''}\n${o.durum === 'odendi' ? 'Fatura kesilecek.' : o.sonuc}\n\n${site}/yonetim#odemeler`)
+        ekibe(o.durum === 'odendi' ? `${o.paket === 'premium' ? 'PREMIUM SATILDI, müşteriyi arayın' : 'Ödeme alındı'}: ${o.firma}` : `Ödeme incelenmeli: ${o.firma}`, `${urunAdi(o)}, KDV dahil ${tl(o.toplam)}${o.test ? ' (deneme ödemesi)' : ''}\n${o.telefon}, ${o.eposta}\n${o.durum === 'odendi' ? 'Fatura kesilecek.' : o.sonuc}\n\n${site}/yonetim#odemeler`)
         if (o.durum === 'odendi') void posta.gonder({ kime: o.eposta, konu: 'Ödemeniz alındı', metin: `Merhaba,\n\n${urunAdi(o)} paketiniz açıldı. Ödenen tutar KDV dahil ${tl(o.toplam)}.\nFaturanız ayrıca gönderilecek. Paket kendiliğinden yenilenmez; süre bitmeden size haber veririz.\n\nSatış sözleşmesi: ${site}/sozlesme/satis\nPortal: ${site}` })
       }
     } else if (yol.startsWith('/odeme/') && !post) {

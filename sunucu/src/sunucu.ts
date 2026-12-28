@@ -87,7 +87,7 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
       .end(girisSayfasi.replace(/\{\{(baslik|sinif|icerik)\}\}/g, (_, k: string) => yer[k]))
   }
   const hesapYolu = hesapYollari({ uyelik, oturum, odemeler, posta, site, ekibe, goster })
-  const musteriYolu = musteriYollari({ uyelik, odemeler, posta, site, ekibe }), yonetimYolu = yonetimYollari({ uyelik, odemeler, ayarlar, site, ekipEposta })
+  const musteriYolu = musteriYollari({ uyelik, odemeler, posta, site }), yonetimYolu = yonetimYollari({ uyelik, odemeler, ayarlar, site, ekipEposta })
 
   function yerVar(kim: string, suren: number) {
     if (suren >= ES_ZAMANLI) throw new Red(503, 'Şu an çok sayıda işlem sürüyor. Birkaç dakika sonra yeniden deneyin.')
@@ -246,7 +246,7 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
       if (yol !== '/') return yonlendir(y, '/')
       const k = uyelik.kimlik(kim)
       y.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "frame-ancestors 'none'; base-uri 'none'; form-action 'self'" })
-        .end(uygulamaSayfasi.replace('<html lang="tr"', `<html lang="tr" data-kullanici="${kim}" data-arama="${claude ? 'ucretli' : 'var'}" data-plus="${plusVar(k.hesap) ? 'var' : 'yok'}" data-uye="${k.uye ? 'var' : 'yok'}" data-yetki="${k.yetki}"${k.rol ? ' data-ekip="var"' : ''}`))
+        .end(uygulamaSayfasi.replace('<html lang="tr"', `<html lang="tr" data-kullanici="${kim}" data-arama="${claude ? 'ucretli' : 'var'}" data-plus="${plusVar(k.hesap) ? 'var' : 'yok'}" data-uye="${k.uye ? 'var' : 'yok'}"${uyelik.bekleyen(k.hesap) ? ' data-odeme="bekliyor"' : ''} data-yetki="${k.yetki}"${k.rol ? ' data-ekip="var"' : ''}`))
     } catch (e) {
       const [durum, hata] = e instanceof SyntaxError ? [400, 'Geçersiz istek.'] as const : hataMetni(e)
       if (!y.headersSent) json(y, durum, { hata, ...(e instanceof Red && e.kod && { kod: e.kod }) }); else y.end()

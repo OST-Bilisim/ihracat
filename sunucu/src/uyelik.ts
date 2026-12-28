@@ -17,7 +17,7 @@ export interface Calisan { ad: string; rol: Rol; eklendi: number } // İhracat O
 export interface Fatura { unvan: string; vergiDairesi: string; vergiNo: string; adres: string }
 export const ASAMALAR = ['Aranmadı', 'Ulaşılamadı', 'Görüşüldü', 'Teklif verildi', 'Kazanıldı', 'Vazgeçti'] as const
 export type OlayTuru = 'kayit' | 'dogrulandi' | 'giris' | 'katalog' | 'katalog-bitti' | 'katalog-hata' | 'urun' | 'arastirma' | 'arastirma-bitti' | 'arastirma-hata' | 'karne' | 'takip'
-  | 'paket-inceledi' | 'talep' | 'odeme-basladi' | 'odeme-tamam' | 'odeme-hata' | 'paket-acildi' | 'sinir' | 'davet' | 'katildi' | 'hatirlatma'
+  | 'paket-inceledi' | 'talep' | 'deneme' | 'odeme-basladi' | 'odeme-tamam' | 'odeme-hata' | 'paket-acildi' | 'sinir' | 'davet' | 'katildi' | 'hatirlatma'
 export interface Olay { t: number; tur: OlayTuru; detay: string; kim: string }
 export interface Hesap {
   id: string; firma: string; kayit: number; ilgi: PaketId | null
@@ -28,6 +28,7 @@ export interface Hesap {
   notlar: { t: number; kim: string; metin: string }[]
   davetler: { id: string; eposta: string; yetki: 'duzenler' | 'gorur'; ozet: string; bitis: number }[]
   hatirlatilan?: string
+  secim?: PaketId | null // kayıtta seçilen, henüz ödenmemiş paket; doluyken portal kapalıdır (kullanıcı kararı)
   test?: boolean // ekibin denemeleri; sayılara katılmaz, deneme kipinde ödeme yapabilir
 }
 interface Hak { id: string; tur: 'katalog' | 'arastirma'; t: number; bitti: boolean }
@@ -84,7 +85,7 @@ export class Uyelik {
     const uye: Uye = { id, eposta: g.eposta, ad: g.ad, telefon: g.telefon, hesap: id, yetki: 'sahip', kayit: simdi, dogrulandi: null, sonGiris: null, onay: { surum: g.surum, t: simdi }, ticari: g.ticari ? simdi : null }
     this.depo.yaz('uyeler.json', { ...uyeler, [id]: uye })
     const h: Hesap = {
-      id, firma: g.firma, kayit: simdi, ilgi: g.ilgi, paket: 'deneme', baslangic: simdi, bitis: null, indirim: null, fatura: null, ilk: {}, son: {}, sonHareket: simdi,
+      id, firma: g.firma, kayit: simdi, ilgi: g.ilgi, paket: 'deneme', baslangic: simdi, bitis: null, secim: g.ilgi, indirim: null, fatura: null, ilk: {}, son: {}, sonHareket: simdi,
       takip: { asama: 'Aranmadı', sorumlu: '', hatirlat: '', sonIslem: 0 }, notlar: [], davetler: [],
     }
     this.depo.yaz('hesaplar.json', { ...hesaplar, [id]: h })
@@ -135,8 +136,14 @@ export class Uyelik {
   /** Plus özellikleri açık mı? `hesap`, api() yollarına gelen `kim` değeridir. */
   plusVar(hesap: string) { const h = this.haklar(hesap); return h.sinirsiz || h.paket === 'plus' || h.paket === 'premium' }
 
+  /** Kayıtta paket seçen, paketi ödeyene ya da kendisi ücretsiz denemeyi başlatana kadar iş başlatamaz. */
+  bekleyen(hesap: string) { const h = this.hesap(hesap); return h?.paket === 'deneme' ? h.secim ?? null : null }
+  denemeBaslat(hesap: string, kim: string) { if (!this.bekleyen(hesap)) return; this.hesapYaz(hesap, () => ({ secim: null })); this.olay(hesap, kim, 'deneme', '') }
+  private basladiMi(hesap: string) { const p = this.bekleyen(hesap); if (p) throw new Red(402, `${PAKETLER[p].ad} paketinizin ödemesi tamamlanmadı. Ödemeyi yapın ya da ücretsiz denemeyi başlatın.`, 'paket') }
+
   /** İş başlarken bir hak ayırır. Teknik hatada ya da sonuç çıkmazsa `birak` ile geri verilir. */
   ayir(hesap: string, kim: string, tur: Hak['tur']): { tamam(): void; birak(): void } {
+    this.basladiMi(hesap)
     const h = this.haklar(hesap)
     if (h.sinirsiz) return { tamam() {}, birak() {} }
     if (h.kullanilan[tur] >= h.sinir[tur]) {
@@ -155,6 +162,7 @@ export class Uyelik {
   }
   /** Birden çok hakkı birlikte ayırır; hepsine yetmiyorsa hiçbirini ayırmaz. */
   ayirCok(hesap: string, kim: string, tur: Hak['tur'], adet: number) {
+    this.basladiMi(hesap)
     const h = this.haklar(hesap), kalan = h.sinir[tur] - h.kullanilan[tur]
     if (kalan > 0 && kalan < adet) {
       this.olay(hesap, kim, 'sinir', `${adet} hak istedi, ${kalan} hakkı var`)
@@ -176,9 +184,9 @@ export class Uyelik {
     const simdi = Date.now()
     const h = this.hesapYaz(hesap, (e) => {
       const suren = e.paket !== 'deneme' && (e.bitis ?? 0) > simdi
-      if (suren && e.paket === paket) return { bitis: ayEkle(e.bitis!, ay), hatirlatilan: undefined }
+      if (suren && e.paket === paket) return { bitis: ayEkle(e.bitis!, ay), secim: null, hatirlatilan: undefined }
       const oran = suren ? Math.min(1, PAKETLER[e.paket].ay! / PAKETLER[paket].ay!) : 0
-      return { paket, baslangic: simdi, bitis: ayEkle(simdi, ay) + (oran ? Math.ceil((e.bitis! - simdi) * oran / GUN) * GUN : 0), hatirlatilan: undefined }
+      return { paket, secim: null, baslangic: simdi, bitis: ayEkle(simdi, ay) + (oran ? Math.ceil((e.bitis! - simdi) * oran / GUN) * GUN : 0), hatirlatilan: undefined }
     })
     this.olay(hesap, kim, 'paket-acildi', `${PAKETLER[paket].ad}, ${ay} ay`)
     return h

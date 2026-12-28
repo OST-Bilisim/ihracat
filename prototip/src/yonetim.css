@@ -12,3 +12,4 @@ main { max-width: 1320px } .ornek a { font-size: 14px }
 @media (max-width: 960px) { .iki.genis-yan { grid-template-columns: minmax(0, 1fr) } }
 @media (max-width: 600px) { .gecmis li { grid-template-columns: minmax(0, 1fr); gap: 0 } }
 .bildirim { display: grid; gap: 6px; max-width: 720px; margin-top: 16px }
+.is li.acil { background: var(--ink); color: var(--bg); padding-inline: 14px } .is li.acil :is(p, .neden-yazi, h2 a) { color: inherit } .is li.acil .dugme { background: var(--bg); color: var(--ink) }

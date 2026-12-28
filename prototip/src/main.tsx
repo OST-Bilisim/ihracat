@@ -20,14 +20,14 @@ import { Pazar } from './Pazar'
 import { Rapor } from './Rapor'
 import { Takip } from './Takip'
 import { UrunDuzenle, UrunEkle, Urunler } from './Urunler'
-import { ARAMA_VAR, aramaAnahtari, EKIP, firmaBul, firmalar, gecerliUlkeler, git, KULLANICI, sifirla, tarihYaz, useDurum, UYE, YALNIZ_GORUR } from './durum'
+import { ARAMA_VAR, aramaAnahtari, EKIP, firmaBul, firmalar, gecerliUlkeler, git, KULLANICI, ODEME_BEKLIYOR, sifirla, tarihYaz, useDurum, UYE, YALNIZ_GORUR } from './durum'
 import { baglan, useSunucu } from './sunucu'
 import { REHBER } from './veri'
 
 const MENU = [['panel', 'Ana panel'], ['urunler', 'Ürünlerim'], ['pazar', 'Pazar keşfi'], ['kesif', 'Firma keşfi'], ['takip', 'Satış takibi'], ['analiz', 'Pazar analizi'], ['rakip', 'Rakip ve alıcı'], ['rapor', 'Raporlar'], ['rehber', 'Rehber'], ...(UYE ? [['paket', 'Paketim'] as const] : [])] as const
 
 function Uygulama() {
-  const [sayfa, setSayfa] = useState(() => location.hash.slice(1) || 'panel')
+  const [adres, setSayfa] = useState(() => location.hash.slice(1) || 'panel'), sayfa = ODEME_BEKLIYOR ? 'paket' : adres
   const d = useDurum()
   const { kayitHatasi } = useSunucu()
   useEffect(() => {
@@ -47,12 +47,12 @@ function Uygulama() {
     <div className="kabuk">
       <div className="yan">
         <a className="marka" href="#panel" aria-label="İhracat Ofisim, ana panel" dangerouslySetInnerHTML={{ __html: logo }} />
-        <nav aria-label="Ana menü">{MENU.map(([id, ad]) => <a key={id} href={`#${id}`} aria-current={etkin === id ? 'page' : undefined}>{ad}{sayi[id] ? <b>{sayi[id]}</b> : null}</a>)}</nav>
+        <nav aria-label="Ana menü">{MENU.filter(([id]) => !ODEME_BEKLIYOR || id === 'paket').map(([id, ad]) => <a key={id} href={`#${id}`} aria-current={etkin === id ? 'page' : undefined}>{ad}{sayi[id] ? <b>{sayi[id]}</b> : null}</a>)}</nav>
       </div>
       <div className="govde-alan">
         <div className="ornek">
-          <span>Örnek ürünlerin firmaları, sayıları ve kaynakları kurgudur.{KULLANICI && ' Kendi kataloğunuzu yapay zekâ okur, hata yapabilir; PDF ile karşılaştırın.'}{ARAMA_VAR && ' İletişime geçmeden önce firmanın kaynağını kontrol edin.'}</span>
-          <div>{!d.okunan.length && !d.urunler.some((u) => u.tanim) && <button className="metin" onClick={() => { sifirla(); git('panel') }}>Baştan başla</button>}
+          <span>{!ODEME_BEKLIYOR && <>Örnek ürünlerin firmaları, sayıları ve kaynakları kurgudur.{KULLANICI && ' Kendi kataloğunuzu yapay zekâ okur, hata yapabilir; PDF ile karşılaştırın.'}{ARAMA_VAR && ' İletişime geçmeden önce firmanın kaynağını kontrol edin.'}</>}</span>
+          <div>{!ODEME_BEKLIYOR && !d.okunan.length && !d.urunler.some((u) => u.tanim) && <button className="metin" onClick={() => { sifirla(); git('panel') }}>Baştan başla</button>}
             {EKIP && <a className="metin dugme" href="/yonetim">Yönetim paneli</a>}
             {KULLANICI && <form method="post" action="/cikis"><button className="metin">Çıkış yap</button></form>}</div>
         </div>

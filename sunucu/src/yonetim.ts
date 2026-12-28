@@ -15,10 +15,12 @@ export const bugunTr = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE
 /** Müşterinin geldiği son adım; panelde bu sırayla görünür. Paket sayfası, denemeyi bitirmeden açıldıysa adım sayılmaz. */
 export const ADIMLAR = [['kayit', 'Kayıt oldu'], ['katalog-bitti', 'Katalog okuttu'], ['urun', 'Ürün onayladı'], ['arastirma-bitti', 'Araştırma yaptı'], ['karne', 'Firma karnesi inceledi'], ['paket-inceledi', 'Paketleri inceledi'], ['odeme-tamam', 'Satın aldı']] as const
 
+const PREMIUM_ALDI = 'Premium satın aldı, uzmanımız karşılayacak'
 /** Ekibin şimdi ilgilenmesi gereken neden; yoksa boş. Ekip işlem yapınca, yeni bir gelişme olana kadar listeden düşer. */
 export function neden(h: Hesap, hak: { paket: PaketId; suresiDoldu: boolean }, simdi = Date.now()): string {
   const { asama, hatirlat, sonIslem } = h.takip, yeni = (t: number | undefined) => t !== undefined && t > sonIslem
   if (h.son.talep !== undefined && yeni(h.son.talep)) return 'Sizden dönüş bekliyor'
+  if (h.paket === 'premium' && !hak.suresiDoldu && yeni(h.son['odeme-tamam'])) return PREMIUM_ALDI
   if (hatirlat && hatirlat <= bugunTr(simdi)) return 'Bugün aranacak'
   if (asama === 'Vazgeçti') return ''
   if (yeni(h.son['odeme-hata']) && (h.son['odeme-tamam'] ?? 0) < h.son['odeme-hata']!) return 'Ödemesi tamamlanmadı'
@@ -26,6 +28,7 @@ export function neden(h: Hesap, hak: { paket: PaketId; suresiDoldu: boolean }, s
   if (hak.suresiDoldu && yeni(h.bitis!)) return 'Paketinin süresi doldu'
   if (hak.paket !== 'deneme') return h.bitis! - simdi < 7 * GUN && sonIslem < h.bitis! - 7 * GUN ? 'Paketi bir hafta içinde bitiyor' : ''
   if (yeni(h.son['odeme-basladi']) && simdi - h.son['odeme-basladi']! > 3600_000) return 'Ödeme sayfasından döndü'
+  if (h.secim) return !sonIslem && simdi - h.kayit > 3600_000 ? `${PAKETLER[h.secim].ad} seçti, ödeme yapmadı` : ''
   if (yeni(h.son.sinir)) return 'Deneme hakkı bitti, devam etmek istedi'
   if (yeni(h.ilk['arastirma-bitti'])) return 'Denemeyi tamamladı, paket almadı'
   if (yeni(h.son['katalog-hata']) || yeni(h.son['arastirma-hata'])) return 'Hata aldı'
@@ -41,7 +44,7 @@ export function yonetimYollari({ uyelik, odemeler, ayarlar, site, ekipEposta }: 
   function ozet(h: Hesap) {
     const s = uyelik.sahip(h.id), hak = uyelik.haklar(h.id)
     const adim = ADIMLAR.findLastIndex(([t]) => (h.ilk[t] !== undefined && (t !== 'paket-inceledi' || h.ilk['arastirma-bitti'] !== undefined)) || (t === 'odeme-tamam' && h.paket !== 'deneme'))
-    return { id: h.id, firma: h.firma, ad: s?.ad ?? '', eposta: s?.eposta ?? '', telefon: s?.telefon ?? '', kayit: h.kayit, ilgi: h.ilgi, adim, ilk: h.ilk, sonHareket: h.sonHareket, dogrulandi: Boolean(s?.dogrulandi), ticari: Boolean(s?.ticari), test: Boolean(h.test), paket: hak.paket, suresiDoldu: hak.suresiDoldu, bitis: h.bitis, takip: h.takip, neden: neden(h, hak) }
+    return { id: h.id, firma: h.firma, ad: s?.ad ?? '', eposta: s?.eposta ?? '', telefon: s?.telefon ?? '', kayit: h.kayit, ilgi: h.ilgi, adim, ilk: h.ilk, sonHareket: h.sonHareket, dogrulandi: Boolean(s?.dogrulandi), ticari: Boolean(s?.ticari), test: Boolean(h.test), paket: hak.paket, secim: uyelik.bekleyen(h.id), suresiDoldu: hak.suresiDoldu, bitis: h.bitis, takip: h.takip, neden: neden(h, hak), acil: neden(h, hak) === PREMIUM_ALDI }
   }
   const metin = (v: unknown, enCok: number) => { if (typeof v !== 'string' || v.length > enCok) throw new Red(400, 'Geçersiz veri.'); return v.trim() }
   const sayi = (v: unknown, enAz: number, enCok: number) => { if (!Number.isInteger(v) || (v as number) < enAz || (v as number) > enCok) throw new Red(400, `${enAz} ile ${enCok} arasında bir sayı yazın.`); return v as number }

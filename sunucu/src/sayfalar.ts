@@ -25,7 +25,7 @@ ${sifre('Şifre', false)}${gizli('sonra', d.sonra ?? '')}
 
 export const kayit = (hata = '', d: Degerler = {}): Sayfa => ({ baslik: 'Kayıt', icerik: `<form method="post" action="/kayit">
 <h1>${d.paket && d.paket !== 'deneme' ? `${PAKETLER[d.paket as PaketId].ad} için hesap açın` : 'Ücretsiz deneyin'}</h1>
-<p>1 katalog okutun, 1 ürününüz için 1 ülkede alıcı araştırın. Kart istemiyoruz; deneme bitince üyelik kendiliğinden başlamaz.</p>${uyari(hata)}
+<p>${d.paket && d.paket !== 'deneme' ? 'Hesabınız hemen açılır, sonraki adımda kartla ödersiniz. Paketiniz ödeme onaylanınca başlar.' : '1 katalog okutun, 1 ürününüz için 1 ülkede alıcı araştırın. Kart istemiyoruz; deneme bitince üyelik kendiliğinden başlamaz.'}</p>${uyari(hata)}
 ${alan('ad', 'Adınız soyadınız', d, 'required maxlength="60" autocomplete="name"')}
 ${alan('firma', 'Firmanız', d, 'required maxlength="120" autocomplete="organization"')}
 ${eposta(d)}
@@ -33,7 +33,7 @@ ${alan('telefon', 'Telefon', d, 'type="tel" required maxlength="20" autocomplete
 ${sifre('Şifre belirleyin', true, YENI_SIFRE)}${gizli('paket', d.paket ?? '')}
 <label class="secim"><input type="checkbox" name="kosul" value="1" required${d.kosul ? ' checked' : ''}><span>${KOSUL} okudum, kabul ediyorum.</span></label>
 <label class="secim"><input type="checkbox" name="ticari" value="1"${d.ticari ? ' checked' : ''}><span>Yenilik ve kampanyaların e-posta ve telefonla bildirilmesine izin veriyorum. <small>İsteğe bağlı</small></span></label>
-<button type="submit">Hesap aç</button>
+<button type="submit">${d.paket && d.paket !== 'deneme' ? 'Devam et, ödemeye geç' : 'Hesap aç ve başla'}</button>
 ${KVKK}<p class="not">Hesabınız var mı? <a href="/giris">Giriş yapın</a></p></form>` })
 
 export const bilgi = (baslik: string, metin: string, dugme?: [string, string]): Sayfa => ({ baslik, icerik: `<h1>${kacis(baslik)}</h1><p>${kacis(metin)}</p>${dugme ? `<a class="dugme" href="${kacis(dugme[1])}">${kacis(dugme[0])}</a>` : ''}` })
