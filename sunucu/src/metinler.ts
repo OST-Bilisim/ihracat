@@ -8,17 +8,17 @@ export type Metin = { baslik: string; surum: string; html: string }
 const SURUM = '2026-12-28'
 
 const UNVAN = 'OST Bilişim Danışmanlık Sanayi ve Ticaret Ltd. Şti.'
-const ADRES = 'Ostim OSB Mah. 100. Yıl Bulvarı No:20, Ankara'
+const ADRES = 'Ostim OSB Mah. 100. Yıl Bulvarı No:55 A, Daire No:20, Yenimahalle, Ankara'
 const EPOSTA = '<a href="mailto:info@ostbilisim.com">info@ostbilisim.com</a>'
 
-// Ön bilgilendirmede bulunması gereken iki bilgi. Kullanıcıdan gelince doldurulacak.
-const TELEFON = ''
-const VERGI_NO = '' // Vergi kimlik numarası ya da MERSİS numarası
+// Ön bilgilendirmede bulunması gereken iki bilgi.
+const TELEFON = '0505 603 28 31'
+const VERGI_NO = '6481771667'
 
 /** Satış açılmadan önce doldurulması gereken bilgiler. Boş liste, eksik yok demektir. */
 export const EKSIK_BILGILER: string[] = [
   ...(TELEFON ? [] : ['Şirket telefonu']),
-  ...(VERGI_NO ? [] : ['Vergi kimlik numarası veya MERSİS numarası'])
+  ...(VERGI_NO ? [] : ['Vergi kimlik numarası'])
 ]
 
 const liste = (...maddeler: string[]) => `<ul>${maddeler.map((m) => `<li>${m}</li>`).join('')}</ul>`
@@ -28,7 +28,7 @@ const SIRKET = liste(
   `Adres: ${ADRES}`,
   `E-posta: ${EPOSTA}`,
   ...(TELEFON ? [`Telefon: ${TELEFON}`] : []),
-  ...(VERGI_NO ? [`Vergi kimlik / MERSİS numarası: ${VERGI_NO}`] : [])
+  ...(VERGI_NO ? [`Vergi kimlik numarası: ${VERGI_NO}`] : [])
 )
 
 const kvkk = `
