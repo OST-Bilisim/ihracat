@@ -3,106 +3,123 @@
 <head>
 <meta charset="utf-8">
 <title>İhracat Ofisim tanıtım sayfası</title>
-<meta name="claude:search" content="İhracat Ofisim ürününün Türkçe tanıtım sayfası. Üretici firmalar için yurt dışı alıcı araştırma aracını, örnek firma karnesini, pilot koşullarını ve sık sorulan soruları anlatır. Turuncu zemin üzerinde fan çizimi ve örnek karne vardır. Landing page, açılış sayfası.">
-<meta name="description" content="İhracat Ofisim, üretici firmaların ürününe uygun yurt dışı alıcı adaylarını nedeni ve kaynağıyla gösterir. İlk pilot havalandırma ve iklimlendirme üreticileriyle yapılacak.">
+<meta name="claude:search" content="İhracat Ofisim portalının Türkçe ön tanıtım ve satış sayfası. Turuncu gökyüzü altında yük gemisi çizimiyle açılır; portalın nasıl çalıştığını gerçek ekran görüntüleriyle, abonelik paketlerini, sık soruları ve ön kaydı anlatır. Landing page, açılış sayfası.">
+<meta name="description" content="Kataloğunuzu yükleyin, ülkeyi seçin. İhracat Ofisim ürününüze uygun yurt dışı alıcı adaylarını nedeniyle birlikte gösterir.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta property="og:title" content="Yurt dışı alıcı adaylarını nedeniyle birlikte görün">
-<meta property="og:description" content="Kataloğunuzu yükleyin, ülkeyi seçin, her adayın neden önerildiğini okuyun.">
+<meta property="og:title" content="İhracat Ofisim: Dijital dış ticaret ofisiniz.">
+<meta property="og:description" content="Kataloğunuzu yükleyin, ülkeyi seçin, uygun yurt dışı alıcı adaylarını nedeniyle birlikte görün.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="tr_TR">
 <meta property="og:image" content="https://ihracatofisim.com/onizleme.png">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fontlar.css">
 <style>
-:root { color-scheme: light dark; --bg: light-dark(#fff, #171816); --ink: light-dark(#191a18, #f1f1ed); --soluk: light-dark(#575a54, #b3b5ae); --beton: light-dark(#e3e4df, #262824); --cizgi: light-dark(#c6c8c1, #41443d); --turuncu: #e45b1c }
+:root { color-scheme: light dark; --bg: light-dark(#fff, #171816); --ink: light-dark(#191a18, #f1f1ed); --soluk: light-dark(#575a54, #b3b5ae); --beton: light-dark(#e3e4df, #262824); --cizgi: light-dark(#c6c8c1, #41443d); --turuncu: #e65f20 }
 :root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
 * { box-sizing: border-box; min-width: 0 }
-html { scroll-behavior: smooth }
+html { scroll-behavior: smooth; scroll-padding-top: 76px }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 Barlow, 'Segoe UI', system-ui, sans-serif; overflow-x: clip }
-h1, h2, h3 { font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-weight: 700; line-height: 1.08; margin: 0; text-wrap: balance }
-h1 { font-size: clamp(36px, 5vw, 56px) } h2 { font-size: clamp(29px, 3.6vw, 42px) } h3 { font-size: 23px }
-p, ul, ol, dl, dd { margin: 0 } ul, ol, dl { padding: 0; list-style: none } p { max-width: 62ch } a { color: inherit; text-underline-offset: 4px }
+h1, h2, h3 { font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-weight: 700; line-height: 1.06; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(38px, 5.6vw, 57px) } h2 { font-size: clamp(31px, 4vw, 48px) } h3 { font-size: 26px }
+p, ul, ol { margin: 0 } ul, ol { padding: 0; list-style: none } p { max-width: 60ch } a { color: inherit; text-underline-offset: 4px }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 3px }
-.bant { padding: clamp(44px, 6vw, 88px) max(5vw, 16px) } .ic { max-width: 1200px; margin: auto; display: grid; gap: clamp(24px, 3.4vw, 44px) }
-.dugme { display: inline-flex; align-items: center; min-height: 50px; padding: 10px 22px; background: #191a18; color: #fff; font-weight: 600; text-decoration: none; border-radius: 3px } .dugme:hover { background: #3a3c37 }
+.bant { padding: clamp(52px, 7vw, 104px) max(5vw, 16px) } .ic { max-width: 1200px; margin: auto; display: grid; gap: clamp(28px, 4vw, 52px) }
+.giris-metni { font-size: 20px; line-height: 1.45 }
+.dugme { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 10px 26px; background: #191a18; color: #fff; border: 2px solid #191a18; font-weight: 600; font-size: 18px; text-decoration: none; border-radius: 3px } .dugme:hover { background: #3a3c37 }
+.cizgili { background: transparent; color: inherit; border-color: currentColor } .cizgili:hover { background: #191a18; color: #fff }
+.dugmeler { display: flex; flex-wrap: wrap; gap: 12px }
 
-.ust { background: var(--turuncu); color: #191a18 }
-header nav { background: #fff; color: #191a18; padding: 10px max(5vw, 16px); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 26px } header nav a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none } header nav a:hover { text-decoration: underline }
-.logo { margin-right: auto } .logo img { display: block; width: 219px; height: auto }
-.acilis { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: clamp(24px, 4vw, 60px); align-items: center }
-.soz { display: grid; gap: 20px; justify-items: start } .soz p { font-size: 20px; line-height: 1.42 } .soz small { font-size: 15px }
-.sahne { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)) } .sahne > svg { grid-area: 1 / 1 / 2 / 11; width: 100%; background: #fff; align-self: start }
-.karne { grid-area: 1 / 5 / 2 / 13; align-self: end; margin-top: 62%; background: #191a18; color: #fff; padding: 20px 22px; display: grid; gap: 12px }
-.karne header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; align-items: center } .karne header span { background: var(--turuncu); color: #191a18; font-weight: 600; padding: 3px 10px; font-size: 15px }
-.karne p, .karne dd { font-size: 16px; line-height: 1.4 } .karne dl { display: grid; gap: 8px } .karne dl div { border-top: 1px solid #575a54; padding-top: 8px } .karne dt { color: #c6c8c1; font-size: 14px }
-.kurgu { grid-column: 1 / -1; font-size: 14px; padding-top: 10px; justify-self: end }
+nav { position: sticky; top: 0; z-index: 2; background: #fff; color: #191a18; padding: 8px max(5vw, 16px); display: flex; align-items: center; gap: 4px 26px; border-bottom: 1px solid #c6c8c1 }
+nav a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none; white-space: nowrap } nav a:hover { text-decoration: underline }
+nav .logo { margin-right: auto } .logo img { display: block; width: 210px; height: auto }
+nav .dugme { padding: 6px 18px; font-size: 17px } nav .dugme:hover { text-decoration: none }
 
-.adimlar { counter-reset: a; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3vw, 44px) } .adimlar li { counter-increment: a; border-top: 3px solid var(--ink); padding-top: 14px; display: grid; gap: 10px; align-content: start } .adimlar h3::before { content: counter(a) '. ' }
-.ele { background: var(--beton) } .iki { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(24px, 5vw, 72px); align-items: start } .iki > div { display: grid; gap: 16px }
-.liste li { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 4px 20px; padding: 16px 0; border-top: 1px solid var(--soluk) } .liste p { color: var(--soluk) } .liste b { justify-self: end; align-self: start; font-weight: 600; font-size: 15px; padding: 4px 10px; border: 2px solid var(--ink); white-space: nowrap } .liste .al b { background: var(--turuncu); border-color: var(--turuncu); color: #191a18 } .liste .yok b { border-style: dashed } .liste .yok h3 { text-decoration: line-through; text-decoration-thickness: 2px }
-.sinir { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px clamp(24px, 5vw, 72px) } .sinir li { display: grid; gap: 6px; align-content: start } .sinir p { color: var(--soluk) }
-.pilot { background: #191a18; color: #fff } .pilot li { padding: 12px 0; border-top: 1px solid #575a54 }
-details { border-top: 1px solid var(--cizgi) } summary { cursor: pointer; min-height: 56px; padding: 15px 0; font-weight: 600; font-size: 19px } details p { padding-bottom: 20px; color: var(--soluk) }
-.son { background: var(--turuncu); color: #191a18 } .son .ic { justify-items: start } footer { background: #191a18; color: #fff; font-size: 15px; padding: 26px max(5vw, 16px) } footer .ic { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 30px }
-#iletisim p { font-size: 20px }
-@media (max-width: 860px) { .acilis, .iki, .adimlar { grid-template-columns: minmax(0, 1fr) } }
-@media (max-width: 820px) { header nav a:not(.logo):not(.kal) { display: none } }
-@media (max-width: 560px) { .sinir { grid-template-columns: minmax(0, 1fr) } .sahne > svg { grid-area: 1 / 1 / 2 / 13 } .karne { grid-area: 1 / 2 / 2 / 13; margin-top: 58%; padding: 16px } .liste li { grid-template-columns: minmax(0, 1fr) } .liste b { justify-self: start; order: -1 } }
+.ust { position: relative; background: var(--turuncu); color: #191a18; overflow: hidden } .sahne { position: absolute; inset: 0; width: 100%; height: 100% }
+.soz { position: relative; max-width: 1200px; margin: auto; min-height: min(660px, 86vh); display: grid; align-content: start; gap: 22px; justify-items: start; padding: clamp(40px, 6vw, 84px) 0 170px } .ust > .soz { width: min(90vw, 1200px) } .soz p, .soz small { max-width: 495px } .soz p { font-size: 21px; line-height: 1.42 } .soz small { font-size: 16px; font-weight: 600 }
+
+.fark { display: grid } .fark li { display: grid; grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1.15fr); border-top: 1px solid var(--cizgi) } .fark li > * { padding: 18px 22px 18px 0 } .fark li > :last-child { background: var(--turuncu); color: #191a18; padding: 18px 22px; font-weight: 600 } .fark .bas { border: 0; font-weight: 600 } .fark h3 { font-size: 22px } .fark li > :nth-child(2) { color: var(--soluk) }
+
+.nasil { background: var(--beton) } .adimlar { display: grid; gap: clamp(40px, 6vw, 84px); counter-reset: a }
+.adimlar li { counter-increment: a; display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); gap: clamp(20px, 4vw, 60px); align-items: center } .adimlar li:nth-child(even) > div { order: 2 } .adimlar li:nth-child(even) { grid-template-columns: minmax(0, 1.28fr) minmax(0, .72fr) }
+.adimlar li > div { display: grid; gap: 12px } .adimlar h3 { font-size: clamp(27px, 3vw, 36px) } .adimlar h3::before { content: counter(a) '. ' } .adimlar img { display: block; width: 100%; height: auto; border: 2px solid #191a18; background: #fff }
+.not { font-size: 15px; color: var(--soluk) }
+
+.iki { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(24px, 5vw, 72px); align-items: start } .iki > div { display: grid; gap: 16px }
+.liste li { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 4px 20px; padding: 18px 0; border-top: 1px solid var(--cizgi) } .liste p { color: var(--soluk) } .liste b { justify-self: end; align-self: start; font-weight: 600; font-size: 15px; padding: 4px 10px; border: 2px solid var(--ink); white-space: nowrap } .liste .al b { background: var(--turuncu); border-color: var(--turuncu); color: #191a18 } .liste .yok b { border-style: dashed } .liste .yok h3 { text-decoration: line-through; text-decoration-thickness: 2px }
+
+.paketler { background: var(--turuncu); color: #191a18 } .taslak { justify-self: start; background: #fff; padding: 10px 16px; font-weight: 600; max-width: none }
+#paketler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px }
+.paket { background: #fff; color: #191a18; padding: clamp(24px, 3vw, 40px); display: flex; flex-direction: column; gap: 18px } .paket.koyu { background: #191a18; color: #fff } .paket h3 { font-size: 36px } .fiyat { font: 700 26px/1.1 'Barlow Semi Condensed', sans-serif; padding-block: 14px; border-block: 1px solid currentColor } .paket li { padding: 7px 0 7px 26px; position: relative } .paket li::before { content: ''; position: absolute; left: 0; top: 13px; width: 12px; height: 12px; background: var(--turuncu) } .paket .dugme { margin-top: auto } .paket.koyu .dugme { background: var(--turuncu); border-color: var(--turuncu); color: #191a18 }
+
+details { border-top: 1px solid var(--cizgi) } summary { cursor: pointer; min-height: 56px; padding: 15px 0; font-weight: 600; font-size: 19px } details p { padding-bottom: 20px; color: var(--soluk) } .iki > .sorular { gap: 0 }
+.kayit { background: #191a18; color: #fff } .kayit .ic { justify-items: start; gap: 22px } .kayit h2 { font-size: clamp(36px, 5.4vw, 64px); max-width: 16ch } .kayit .dugme { background: var(--turuncu); border-color: var(--turuncu); color: #191a18 }
+footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer .ic { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px } footer img { display: block; width: 230px; height: auto } footer p { font-size: 15px }
+@media (max-width: 1199px) { .soz { min-height: 0; padding: clamp(36px, 5vw, 60px) 0 24px } .soz p, .soz small { max-width: 60ch } .sahne { position: relative; display: block; height: clamp(300px, 38vw, 440px) } .ust { display: flex; flex-direction: column } .ust > .soz { order: -1 } }
+@media (max-width: 920px) { nav .bolum { display: none } }
+@media (max-width: 760px) {
+  .iki, .adimlar li, .adimlar li:nth-child(even) { grid-template-columns: minmax(0, 1fr) } .adimlar li:nth-child(even) > div { order: 0 }
+  .fark .bas { display: none } .fark li { grid-template-columns: minmax(0, 1fr); padding-top: 16px } .fark li > * { padding: 0 0 10px } .fark li > :last-child { padding: 14px 16px; margin-bottom: 18px }
+}
+@media (max-width: 480px) { nav { gap: 4px 14px } nav .logo img { width: 142px } nav a { font-size: 15px } nav .dugme { padding: 6px 12px; font-size: 15px } .liste li { grid-template-columns: minmax(0, 1fr) } .liste b { justify-self: start; order: -1 } .dugmeler, .dugmeler .dugme { width: 100% } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
 </style>
 </head>
 <body>
-<header>
-  <nav aria-label="Sayfa bölümleri">
-    <a class="logo" href="#ust"><img src="logo-yalin.svg" alt="İhracat Ofisim" width="219" height="44"></a>
-    <a href="#nasil">Nasıl çalışır</a><a href="#eleme">Kimler listede</a><a href="#sorular">Sorular</a><a class="kal" href="#iletisim">Pilota katılın</a>
-  </nav>
-  <div class="bant ust"><div class="ic acilis" id="ust">
-    <div class="soz">
-      <h1>Ürününüze uygun yurt dışı alıcı adaylarını nedeniyle birlikte görün</h1>
-      <p>Kataloğunuzu yükleyin, ülkeyi seçin. İhracat Ofisim internette alıcı olabilecek firmaları araştırır, her birinin neden önerildiğini kaynağıyla yazar.</p>
-      <a class="dugme" href="#iletisim">Pilota katılın</a>
-      <small>İlk sürüm hazırlanıyor. Pilot, havalandırma ve iklimlendirme üreticileriyle başlayacak.</small>
-    </div>
-    <div class="sahne">
-      <svg viewBox="0 0 440 320" role="img" aria-label="Ölçüleri yazılı santrifüj fan çizimi" font-family="Barlow, sans-serif" font-size="14">
-        <g transform="translate(-30 -2) scale(1.32)" stroke="#191a18" stroke-width="1.7" stroke-linejoin="round" fill="none">
-          <path fill="#e45b1c" d="M148 28H262V84H232C240 98 240 112 236 126C226 164 192 186 152 184C106 182 74 148 76 106C78 62 108 32 148 28Z"/>
-          <path fill="#b8420c" stroke="none" d="M236 126C226 164 192 186 152 184C128 183 108 174 95 159C120 172 190 172 218 118L232 84C240 98 240 112 236 126Z"/>
-          <path fill="#191a18" d="M262 22h9v68h-9z"/><circle fill="#fff" cx="152" cy="108" r="52"/>
-          <g id="kanat" stroke-width="4" stroke-linecap="round"></g>
-          <circle fill="#c6c8c1" cx="152" cy="108" r="22"/><circle fill="#191a18" cx="152" cy="108" r="5"/>
-          <path fill="#8d9088" d="M104 176L92 200H212L200 174"/>
-          <path stroke-width=".8" stroke-dasharray="14 4 3 4" d="M56 108H252M152 12V208"/>
-        </g>
-        <g fill="#191a18"><text x="342" y="62">Hava debisi</text><text x="342" y="80" font-weight="600">45.000</text><text x="342" y="97" font-weight="600">m³/sa</text><text x="14" y="28">Belge</text><text x="14" y="46" font-weight="600">CE</text></g>
-      </svg>
-      <article class="karne">
-        <header><h3>Esempio Ventilazione</h3><span>Yüksek uyum</span></header>
-        <p>Bologna, İtalya. Havalandırma distribütörü.</p>
-        <dl>
-          <div><dt>Neden önerildi?</dt><dd>Ürün listesinde endüstriyel fan var ve başka üreticilerin ürünlerini satıyor.</dd></div>
-          <div><dt>Kaynak</dt><dd>Firmanın kendi web sitesi, ürünler sayfası</dd></div>
-          <div><dt>Şu anda alım yapıyor mu?</dt><dd>Bilinmiyor</dd></div>
-        </dl>
-      </article>
-      <p class="kurgu">Örnek ekrandır, firma kurgusaldır.</p>
-    </div>
+<nav aria-label="Ana menü">
+  <a class="logo" href="#ust"><img src="logo-yalin.svg" alt="İhracat Ofisim" width="210" height="42"></a>
+  <a class="bolum" href="#nasil">Nasıl çalışır</a><a class="bolum" href="#paket">Paketler</a><a class="bolum" href="#sorular">Sorular</a>
+  <a href="https://ihracatofisim.com/giris">Giriş yap</a><a class="dugme" href="#kayit">Kayıt ol</a>
+</nav>
+
+<header class="ust" id="ust">
+  <svg class="sahne" viewBox="0 0 1440 760" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+    <defs><linearGradient id="gok" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e65f20"/><stop offset="1" stop-color="#ffb07c"/></linearGradient><linearGradient id="su" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3b37"/><stop offset="1" stop-color="#191a18"/></linearGradient><g id="kap"><path d="M0 0H116V58H0Z"/><path fill="#000" opacity=".16" d="M0 46H116V58H0Z"/><path stroke="#000" stroke-opacity=".2" stroke-width="3" d="M14 6V52M28 6V52M42 6V52M56 6V52M70 6V52M84 6V52M98 6V52"/></g></defs>
+    <path fill="url(#gok)" d="M0 0H1440V760H0Z"/><circle cx="1010" cy="430" r="170" fill="#ffd9bd"/>
+    <path fill="#d9561d" opacity=".55" d="M0 602H560V660H0Z"/><g transform="translate(560 -140)"><g fill="#d9561d" opacity=".55"><path d="M0 742H900V800H0Z"/><path d="M40 742V600H54V742ZM118 742V600H132V742ZM20 600H250V612H20ZM80 560H94V600H80ZM86 560L240 600H226L86 566Z"/><path d="M690 742V640H702V742ZM752 742V640H764V742ZM670 640H860V650H670ZM722 608H733V640H722Z"/></g></g>
+    <path fill="url(#su)" d="M0 650H1440V760H0Z"/>
+    <g transform="translate(610 -138)"><path fill="#191a18" d="M70 716H842L792 868H130Z"/><path fill="#fff" d="M75 732H837L833 744H80Z"/><path fill="#c2440a" d="M112 822H807L792 868H130Z"/>
+  <g transform="translate(108 540)"><path fill="#fff" d="M0 0H112V176H0Z"/><path fill="#d8d9d4" d="M78 0H112V176H78Z"/><path fill="#191a18" d="M12 18H100V40H12ZM12 62H34V78H12ZM46 62H68V78H46ZM80 62H100V78H80ZM12 100H34V116H12ZM46 100H68V116H46ZM80 100H100V116H80Z"/><path fill="#191a18" d="M26 -58H72V0H26Z"/><path fill="#e65f20" d="M26 -44H72V-24H26Z"/></g>
+  <use href="#kap" x="236" y="658" fill="#c2440a"/><use href="#kap" x="356" y="658" fill="#e3e4df"/><use href="#kap" x="476" y="658" fill="#e65f20"/><use href="#kap" x="596" y="658" fill="#6d7068"/><use href="#kap" x="716" y="658" fill="#e3e4df"/>
+  <use href="#kap" x="236" y="600" fill="#e3e4df"/><use href="#kap" x="356" y="600" fill="#6d7068"/><use href="#kap" x="476" y="600" fill="#c2440a"/><use href="#kap" x="596" y="600" fill="#e3e4df"/>
+  <use href="#kap" x="236" y="542" fill="#6d7068"/><use href="#kap" x="356" y="542" fill="#e65f20"/></g>
+    <path fill="#191a18" d="M720 0H1440V26H720ZM1000 0H1120V38H1000Z"/><g transform="translate(530 -150)"><path stroke="#191a18" stroke-width="5" d="M492 188V352M568 188V352"/><path fill="#191a18" d="M446 346H614V362H446Z"/>
+  <path fill="#fff" d="M400 362H660V494H400Z"/><path fill="#d8d9d4" d="M400 474H660V494H400Z"/><path stroke="#191a18" stroke-opacity=".14" stroke-width="4" d="M418 372V474M436 372V474M624 372V474M642 372V474"/>
+  <g transform="translate(482 372) scale(.36)"><path fill="#171717" d="M7 0H189L253 65V85H187V32H37.5V187.5L7 222ZM64 64H164V85H64ZM64 105H153V126H64ZM104 228H236V260H76Z"/><path fill="#e65f20" d="M0 260L95 153H218.5L187 118.5H222L267 165L221 213H187L212.5 186H114L49 260Z"/></g></g>
+    <path fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="5" stroke-linecap="round" d="M60 700H210M330 726H470M560 742H700M820 744H1010M1130 740H1290"/>
+  </svg>
+  <div class="soz">
+    <h1>Ürününüz dünyaya hazır.<br>Sıra alıcısını bulmakta.</h1>
+    <p>Kataloğunuzu yükleyin, ülkeyi seçin. İhracat Ofisim ürününüze uygun yurt dışı firmaları araştırsın, neden uygun olduklarını size tek tek yazsın.</p>
+    <div class="dugmeler"><a class="dugme" href="#kayit">Kayıt ol</a><a class="dugme cizgili" href="#nasil">Nasıl çalışır?</a></div>
+    <small>Kayıtlar yakında açılıyor, şimdi ön kayıt alıyoruz.</small>
   </div>
-</div></div></header>
+</header>
 
 <main>
-<section class="bant" id="nasil"><div class="ic">
-  <h2>Katalogdan aday listesine üç adım</h2>
-  <ol class="adimlar">
-    <li><h3>Kataloğunuzu yükleyin</h3><p>PDF’ten ürün adı, teknik özellikler ve kategori çıkarılır. Yanlış olanı düzeltirsiniz, siz onaylamadan arama başlamaz.</p></li>
-    <li><h3>Ülkeyi seçin</h3><p>Hangi ülkede ve ne tür alıcı aradığınızı söylersiniz: distribütör, proje firması, toptancı ya da makine üreticisi.</p></li>
-    <li><h3>Adayları inceleyin</h3><p>Her firmanın web sitesini, sitesinde yayımladığı genel iletişim bilgisini, önerilme nedenini ve kaynağını okursunuz.</p></li>
-  </ol>
+<section class="bant"><div class="ic">
+  <h2>İhracat ekibiniz yok diye beklemeyin</h2>
+  <p class="giris-metni">Dış pazara açılmak için önce bir departman kurmanız gerekmiyor. Alıcı araştırmasını İhracat Ofisim yapar, siz satışa odaklanırsınız.</p>
+  <ul class="fark">
+    <li class="bas"><span></span><span>Bugün</span><span>İhracat Ofisim ile</span></li>
+    <li><h3>Alıcı aramak</h3><p>Mesai bitince internette tek tek firma bakmak</p><p>Ülkeyi seçip hazır aday listesini açmak</p></li>
+    <li><h3>Firma seçmek</h3><p>Kimin gerçekten ilgilenebileceğini tahmin etmek</p><p>Her adayın yanında nedenini ve kaynağını okumak</p></li>
+    <li><h3>Takip etmek</h3><p>Excel, telefon rehberi ve hafızanız</p><p>Aşama, not ve hatırlatma tek ekranda</p></li>
+  </ul>
 </div></section>
 
-<section class="bant ele" id="eleme"><div class="ic iki">
-  <div><h2>Uymayan firma da nedeniyle elenir</h2><p>Uzun bir firma listesini tek tek ayıklamak sizin işiniz olmamalı. Bu örnekte bir santrifüj fan için dört tür firma değerlendiriliyor.</p><p>Uyum yalnızca iki şeye bakar: firma bu ürün grubuyla çalışıyor mu ve alıcı rolünde mi?</p></div>
+<section class="bant nasil" id="nasil"><div class="ic">
+  <h2>Katalogdan ilk görüşmeye dört adım</h2>
+  <ol class="adimlar">
+    <li><div><h3>Kataloğunuzu yükleyin</h3><p>PDF’inizi bırakın. Debi, basınç, motor gücü gibi bilgiler kendiliğinden dolar. Siz bakar, düzeltir ve onaylarsınız.</p></div><img src="ekran/urun.jpg" width="1253" height="944" alt="Portalda katalogdan çıkarılan ürün bilgileri ekranı"></li>
+    <li><div><h3>Ülkeyi seçin, firmaları görün</h3><p>Distribütör, proje firması, makine üreticisi... Ürününüzü alabilecek firmalar uyumuna göre sıralanır.</p></div><img src="ekran/kesif.jpg" width="1253" height="944" loading="lazy" alt="Portalda İtalya için aday firma listesi"></li>
+    <li><div><h3>Neden uygun olduğunu okuyun</h3><p>Her firmanın bir karnesi var. Ne sattığını, ürününüzle nerede örtüştüğünü ve bilginin kaynağını görürsünüz. Bulunamayan bilgi “bilinmiyor” diye yazılır.</p></div><img src="ekran/karne.jpg" width="1253" height="944" loading="lazy" alt="Portalda bir firmanın karnesi: neden önerildi, veri güveni, teknik karşılaştırma"></li>
+    <li><div><h3>Görüşmeyi takibe alın</h3><p>Kiminle konuştunuz, kim numune istedi, kimi ne zaman arayacaksınız? Hepsi satış takibinde durur.</p></div><img src="ekran/takip.jpg" width="1253" height="944" loading="lazy" alt="Portalda satış takibi ekranı: aşama, not ve hatırlatma"></li>
+  </ol>
+  <p class="not">Görüntüler portalın kendisinden alındı. İçlerindeki firmalar ve sayılar kurgusal örnektir.</p>
+</div></section>
+
+<section class="bant"><div class="ic iki">
+  <div><h2>Boşuna telefon etmeyin</h2><p class="giris-metni">Uzun liste kolay bulunur. Değerli olan, kimi aramayacağınızı bilmektir. Rakibiniz ya da ürününüzü satmayan firma listenize girmez.</p><p class="not">Bir santrifüj fan için örnek değerlendirme.</p></div>
   <ul class="liste">
     <li class="al"><div><h3>Havalandırma distribütörü</h3><p>Fan satıyor, başka üreticilerle çalışıyor.</p></div><b>Yüksek uyum</b></li>
     <li><div><h3>Mekanik tesisat firması</h3><p>Projelerinde fan kullanabilir, kapsamına bakmak gerekir.</p></div><b>Orta uyum</b></li>
@@ -111,48 +128,42 @@ details { border-top: 1px solid var(--cizgi) } summary { cursor: pointer; min-he
   </ul>
 </div></section>
 
-<section class="bant"><div class="ic">
-  <h2>Neyi yapmadığını baştan bilin</h2>
-  <ul class="sinir">
-    <li><h3>Satış garantisi vermez</h3><p>Yüksek uyum, firmanın ürününüzle ilgili olduğunu gösterir. Satın alacağı anlamına gelmez.</p></li>
-    <li><h3>Bilmediğini doldurmaz</h3><p>Alım talebi, kapasite ya da e-posta bulunamadıysa “bilinmiyor” yazar.</p></li>
-    <li><h3>Sizin adınıza yazışmaz</h3><p>E-posta göndermez. Kiminle, ne zaman ve nasıl iletişime geçeceğinize siz karar verirsiniz.</p></li>
-    <li><h3>Danışmanın yerini almaz</h3><p>Gümrük, belge ve sözleşme konularında resmî kaynaklara ve uzmana başvurmanız gerekir.</p></li>
-  </ul>
-</div></section>
-
-<section class="bant pilot"><div class="ic iki">
-  <div><h2>İlk pilot havalandırma ve iklimlendirme üreticileri için</h2><p>Tek sektörle başlıyoruz, çünkü bir fanın kime satılacağını doğru anlamak için o sektörü iyi bilmek gerekir. Sonuç iyi olursa diğer sanayi kollarına geçeceğiz.</p></div>
-  <ul>
-    <li>Türkiye’de üretim yapıyorsunuz.</li>
-    <li>Fan, eşanjör, filtre, klima santrali ya da benzeri bir ürününüz var.</li>
-    <li>Ürününüzün PDF kataloğu veya teknik föyü hazır.</li>
-    <li>Çıkan adayları inceleyip “uygun” ya da “uygun değil” demeye vakit ayırabilirsiniz.</li>
-  </ul>
+<section class="bant paketler" id="paket"><div class="ic">
+  <h2>Size uyan paketle başlayın</h2>
+  <p class="giris-metni">İhracat Ofisim abonelikle çalışır. Önce alıcıları bulun, işiniz büyüdükçe yazışma ve teklif hazırlığını da ekleyin.</p>
+  <p class="taslak">Taslak: paketler hazırlanıyor. İçerik değişebilir, fiyatlar yakında.</p>
+  <div id="paketler"></div>
 </div></section>
 
 <section class="bant" id="sorular"><div class="ic iki">
-  <h2>Sık sorulan sorular</h2>
-  <div style="gap:0">
-    <details open><summary>Ücreti ne kadar?</summary><p>Fiyat henüz belirlenmedi. Pilotta araştırma başına maliyeti ölçüp sonra açıklayacağız.</p></details>
-    <details><summary>Ticaret Bakanlığının Kolay İhracat Platformu varken neden bunu kullanayım?</summary><p>Kolay İhracat Platformu ücretsizdir, pazar önerisi ve ithalatçı bilgisi verir. Onu da kullanmanızı öneririz. İhracat Ofisim kataloğunuzdaki teknik ürünle firmanın ne sattığını karşılaştırmaya odaklanır ve her aday için nedenini yazar.</p></details>
-    <details><summary>İngilizce bilmem gerekiyor mu?</summary><p>Programı kullanmak için hayır, ekranlar ve açıklamalar Türkçedir. Alıcıyla yazışırken onun anlayacağı bir dil gerekir.</p></details>
-    <details><summary>Bulunan firmalara toplu e-posta atabilir miyim?</summary><p>Kurallar ülkeye göre değişir ve bazı ülkelerde önceden izin gerekir. Toplu gönderimden önce hukukçunuza danışın.</p></details>
-    <details><summary>Her firma için e-posta adresi gelir mi?</summary><p>Hayır. Yalnızca firmanın kendi sitesinde yayımladığı genel iletişim bilgisi gösterilir. Yoksa boş bırakılır.</p></details>
+  <h2>Aklınıza takılanlar</h2>
+  <div class="sorular">
+    <details open><summary>Ne zaman kullanmaya başlayabilirim?</summary><p>Portal şu anda deneme aşamasında ve firma araştırmasını tamamlıyoruz. Kayıtlar açılınca önce ön kayıt yaptıranlara haber vereceğiz.</p></details>
+    <details><summary>Hangi sektörler için uygun?</summary><p>Havalandırma ve iklimlendirme üreticileriyle başlıyoruz: fan, eşanjör, filtre, klima santrali. Sırada diğer sanayi kolları var. Sektörünüzü yazın, sıraya onu da ekleyelim.</p></details>
+    <details><summary>İngilizce bilmem gerekiyor mu?</summary><p>Portalı kullanmak için hayır, her ekran Türkçe. Alıcıyla yazışırken onun anlayacağı bir dil gerekir.</p></details>
+    <details><summary>Satış garantisi veriyor musunuz?</summary><p>Hayır. Uyumlu firmayı ve nedenini gösteririz. Satışı sizin ürününüz, fiyatınız ve görüşmeniz belirler.</p></details>
+    <details><summary>Firmalara benim yerime yazıyor mu?</summary><p>Hayır. Kiminle, ne zaman iletişime geçeceğinize siz karar verirsiniz. Toplu e-posta kuralları ülkeye göre değişir, gönderimden önce hukukçunuza danışın.</p></details>
+    <details><summary>Kolay İhracat Platformu’ndan farkı ne?</summary><p>Ticaret Bakanlığının platformu ücretsizdir ve pazar bilgisi için onu da kullanmanızı öneririz. İhracat Ofisim, kataloğunuzdaki ürünü firmanın sattığı ürünle karşılaştırmaya ve görüşmelerinizi takip etmeye odaklanır.</p></details>
   </div>
 </div></section>
-</main>
 
-<section class="bant son" id="iletisim"><div class="ic">
-  <h2>Bir ürününüzle deneyelim</h2>
-  <p>Ürününüzü ve hedeflediğiniz ülkeyi yazın, pilot başladığında size dönelim.</p>
-  <a class="dugme" href="mailto:info@ostbilisim.com,ayca@ostbilisim.com?subject=%C4%B0hracat%C3%A7%C4%B1m%20pilot%20ba%C5%9Fvurusu">E-posta gönderin</a>
+<section class="bant kayit" id="kayit"><div class="ic">
+  <h2>İlk sıralarda yerinizi alın</h2>
+  <p class="giris-metni">Kayıtlar yakında açılıyor. Firmanızı, ürününüzü ve gözünüzdeki ülkeyi yazın, açılınca önce size haber verelim.</p>
+  <a class="dugme" href="mailto:info@ostbilisim.com,ayca@ostbilisim.com?subject=%C4%B0hracat%20Ofisim%20%C3%B6n%20kay%C4%B1t&amp;body=Firma%3A%0A%C3%9Cr%C3%BCn%3A%0AHedef%20%C3%BClke%3A%0ATelefon%3A%0A">E-postayla ön kayıt ol</a>
   <p>info@ostbilisim.com ve ayca@ostbilisim.com</p>
 </div></section>
-<footer><div class="ic"><span>İhracat Ofisim, OST Bilişim</span><span>Ekran örneklerindeki firmalar kurgusaldır.</span></div></footer>
+</main>
+<footer><div class="ic"><img src="logo.svg" alt="İhracat Ofisim. Dijital dış ticaret ofisiniz." width="230" height="46"><p>Bir OST Bilişim ürünüdür.</p></div></footer>
 <script>
 {
-  document.getElementById('kanat').innerHTML = Array.from({ length: 12 }, (_, i) => `<path d="M152 84Q160 72 154 60" transform="rotate(${i * 30} 152 108)"/>`).join('');
+  // Paketler kesinleşince yalnız bu listeyi güncelleyin ve yukarıdaki .taslak satırını silin.
+  // Şimdiki maddeler ürün brifi V0.2, 7. bölümden alındı. İstediğiniz kadar paket ekleyebilirsiniz.
+  const PAKETLER = [
+    { ad: 'Basic', kime: 'Alıcısını kendi arayan, görüşmeyi kendi yapan üretici için.', fiyat: 'Fiyat yakında', maddeler: ['Şirket ve ürün profili', 'Ülke önerileri', 'Seçtiğiniz ülkede firma araştırması', 'Firma karnesi: uyum, neden, kaynak', 'Not, aşama takibi ve liste indirme', 'İhracat rehberi'] },
+    { ad: 'Premium', kime: 'Yazışma ve teklif hazırlığında da destek isteyen üretici için.', fiyat: 'Fiyat yakında', koyu: true, maddeler: ['Basic’teki her şey', 'Daha geniş araştırma hakkı', 'Alıcıya yazacağınız mesajın taslağı ve çevirisi', 'Yabancı dilde ürün föyü taslağı', 'Görüşme ve teklif hazırlığı', 'Gelişmiş filtre ve görev listesi'] },
+  ];
+  document.getElementById('paketler').innerHTML = PAKETLER.map((p) => `<article class="paket${p.koyu ? ' koyu' : ''}"><h3>${p.ad}</h3><p>${p.kime}</p><p class="fiyat">${p.fiyat}</p><ul>${p.maddeler.map((m) => `<li>${m}</li>`).join('')}</ul><a class="dugme" href="#kayit">Ön kayıt ol</a></article>`).join('');
 }
 </script>
 </body>
