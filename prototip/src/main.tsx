@@ -10,18 +10,20 @@ import '@fontsource/barlow-semi-condensed/latin-700.css'
 import '@fontsource/barlow-semi-condensed/latin-ext-700.css'
 import logo from '../../marka/logo-arayuz.svg?raw'
 import './stil.css'
+import { PazarAnalizi, RakipAnalizi } from './Analiz'
 import { Cizim } from './Cizim'
 import { FirmaKarnesi } from './FirmaKarnesi'
 import { firmaUyumu, Kesif } from './Kesif'
 import { Baslik } from './ortak'
 import { Pazar } from './Pazar'
+import { Rapor } from './Rapor'
 import { Takip } from './Takip'
 import { UrunDuzenle, UrunEkle, Urunler } from './Urunler'
 import { ARAMA_VAR, aramaAnahtari, firmaBul, firmalar, gecerliUlkeler, git, KULLANICI, sifirla, tarihYaz, useDurum } from './durum'
 import { baglan, useSunucu } from './sunucu'
 import { REHBER } from './veri'
 
-const MENU = [['panel', 'Ana panel'], ['urunler', 'Ürünlerim'], ['pazar', 'Pazar keşfi'], ['kesif', 'Firma keşfi'], ['takip', 'Satış takibi'], ['rehber', 'Rehber']] as const
+const MENU = [['panel', 'Ana panel'], ['urunler', 'Ürünlerim'], ['pazar', 'Pazar keşfi'], ['kesif', 'Firma keşfi'], ['takip', 'Satış takibi'], ['analiz', 'Pazar analizi'], ['rakip', 'Rakip ve alıcı'], ['rapor', 'Raporlar'], ['rehber', 'Rehber']] as const
 
 function Uygulama() {
   const [sayfa, setSayfa] = useState(() => location.hash.slice(1) || 'panel')
@@ -57,6 +59,7 @@ function Uygulama() {
           {sayfa === 'urunler' ? <Urunler /> : sayfa === 'urun-ekle' ? <UrunEkle />
             : sayfa === 'urun-duzenle' && d.secili ? <UrunDuzenle id={d.secili} />
             : sayfa === 'pazar' ? <Pazar /> : sayfa === 'kesif' ? <Kesif /> : sayfa === 'takip' ? <Takip /> : sayfa === 'rehber' ? <Rehber />
+            : sayfa === 'analiz' ? <PazarAnalizi /> : sayfa === 'rakip' ? <RakipAnalizi /> : sayfa === 'rapor' ? <Rapor />
             : sayfa.startsWith('firma-') ? <FirmaKarnesi id={sayfa.slice(6)} />
             : d.urunler.length ? <Panel /> : <UrunEkle />}
         </main>

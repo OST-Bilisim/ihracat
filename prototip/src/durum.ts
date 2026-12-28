@@ -5,6 +5,7 @@ import { FIRMALAR, ULKELER, URUNLER, type Asama, type Firma, type Urun, type Uru
 const kok = typeof document !== 'undefined' ? document.documentElement.dataset : {}
 export const KULLANICI = kok.kullanici
 export const ARAMA_VAR = kok.arama === 'var'
+export const PLUS_VAR = !KULLANICI || kok.plus === 'var'
 
 export interface KayitliUrun { id: UrunId; ad: string; hsOnay: boolean; kullanim: string; degerler: Record<string, string>; tanim?: Urun } // tanim: kullanıcının kendi kataloğundan okunan ürün; örnek ürünlerde yoktur
 export interface Takip { firma: string; urun: UrunId; asama: Asama; notlar: { metin: string; tarih: string }[]; hatirlat: string }
@@ -15,10 +16,11 @@ export interface Durum {
   takip: Takip[]; elenen: { firma: string; urun: UrunId; neden: string }[]
   // Kullanıcının kendi ürünleri: katalogdan okunan, henüz onaylanmamış ürünler; bulunan firmalar; süren iş
   okunan: Urun[]; firmalar: Firma[]; is: { id: string; urunId: UrunId; ulke: string } | null
+  analizUlke: string | null; hsSecim: Record<UrunId, string> // Plus analizinde açık ülke; HS kodu istatistikte olmayan ürün için seçilen yakın kod
   okumaIsi: OkumaIsi | null // sunucuda süren katalog okuması; sayfa kapanıp açılsa da izlenir
 }
 
-const BOS: Durum = { urunler: [], secili: null, ulkeler: [], aranan: null, takip: [], elenen: [], okunan: [], firmalar: [], is: null, okumaIsi: null }
+const BOS: Durum = { urunler: [], secili: null, ulkeler: [], aranan: null, takip: [], elenen: [], okunan: [], firmalar: [], is: null, okumaIsi: null, analizUlke: null, hsSecim: {} }
 const ANAHTAR = 'ihracat-prototip-1'
 
 function oku(): Durum {

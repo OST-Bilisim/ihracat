@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { aramaAnahtari, guncelle, sunucudanBaslat, type Durum, type KayitliUrun, type OkumaIsi } from './durum'
+import type { PazarKaydi } from './analiz'
 import { pdfEkle } from './pdf'
 import type { Rubrik } from './puan'
 import type { Firma, Kanit, Teknik, Tur, Urun } from './veri'
@@ -21,6 +22,9 @@ async function cagir<T>(yol: string, istek?: RequestInit): Promise<T> {
   if (!y.ok) throw new SunucuHatasi(y.status, v.hata ?? 'Beklenmeyen bir hata oluştu. Yeniden deneyin.')
   return v as T
 }
+
+export interface PazarYaniti { veri: PazarKaydi | null; yakin: { hs: string; dunya: number }[] }
+export const pazarGetir = (hs: string) => cagir<PazarYaniti>(`/api/pazar?hs=${encodeURIComponent(hs)}`)
 
 export async function baglan() {
   const { durum, kullanim } = await cagir<{ durum: Partial<Durum> | null; kullanim: Kullanim }>('/api/durum')

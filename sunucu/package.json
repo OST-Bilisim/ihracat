@@ -7,7 +7,7 @@
     "test": "node --test src/*.test.ts",
     "taklit": "node src/taklit.ts",
     "tip": "tsc --noEmit",
-    "paket": "npm run tip && npm --prefix ../prototip run build && esbuild src/sunucu.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/sunucu.mjs --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && cp ../prototip/dist/index.html ../prototip/dist/giris.html Dockerfile compose.yaml ornek.env KURULUM.md dist/"
+    "paket": "npm run tip && npm --prefix ../prototip run build && esbuild src/sunucu.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/sunucu.mjs --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && cp ../prototip/dist/index.html ../prototip/dist/giris.html Dockerfile compose.yaml ornek.env KURULUM.md pazar/pazar.dat pazar/pazar.json dist/"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

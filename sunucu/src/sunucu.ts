@@ -12,6 +12,7 @@ import type { Firma } from './dogrula.ts'
 import { Bildirim } from './hata.ts'
 import { katalogOku, type KatalogSonucu } from './katalog.ts'
 import { Oturum } from './oturum.ts'
+import { PazarVerisi } from './pazar.ts'
 import { pdfMetni } from './pdf.ts'
 
 const ULKELER: Record<string, string> = { IT: 'İtalya', AZ: 'Azerbaycan', DE: 'Almanya', PL: 'Polonya', RO: 'Romanya', AE: 'Birleşik Arap Emirlikleri', UZ: 'Özbekistan' }
@@ -49,9 +50,9 @@ function hataMetni(e: unknown): [number, string] {
   return [500, 'Beklenmeyen bir hata oluştu. Yeniden deneyin.']
 }
 
-export interface Ayar { veri: string; statik: string; claude: Claude | null; sinir: number; okuyucu: string }
+export interface Ayar { veri: string; statik: string; claude: Claude | null; sinir: number; okuyucu: string; pazar: PazarVerisi | null; plusVar?: (kim: string) => boolean }
 
-export function uygulama({ veri, statik, claude, sinir, okuyucu }: Ayar) {
+export function uygulama({ veri, statik, claude, sinir, okuyucu, pazar, plusVar = () => true }: Ayar) {
   const depo = new Depo(veri), oturum = new Oturum(depo), butce = new Butce(depo, sinir)
   const uygulamaSayfasi = readFileSync(join(statik, 'index.html'), 'utf8')
   const girisSayfasi = readFileSync(join(statik, 'giris.html'), 'utf8')
@@ -91,6 +92,12 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu }: Ayar) {
 
   async function api(istek: IncomingMessage, y: ServerResponse, yol: string, kim: string) {
     const is = `${istek.method} ${yol}`
+    if (is === 'GET /api/pazar') {
+      if (!plusVar(kim)) return json(y, 402, { hata: 'Pazar analizi Plus paketinde açıktır.', kod: 'paket' })
+      if (!pazar) throw new Red(503, 'Ticaret verisi bu sunucuda kurulu değil.')
+      const hs = (new URLSearchParams(istek.url!.split('?')[1]).get('hs') ?? '').slice(0, 20), veri = pazar.urun(hs)
+      return json(y, 200, { veri, yakin: veri ? [] : pazar.yakin(hs) })
+    }
     if (is === 'GET /api/durum') return json(y, 200, { durum: depo.oku(`durum/${kim}.json`, null), kullanim: butce.ozet() })
     if (is === 'PUT /api/durum') {
       const v: unknown = JSON.parse((await govde(istek, 3_000_000)).toString('utf8'))
@@ -160,7 +167,7 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu }: Ayar) {
       if (yol.startsWith('/api/')) return await api(istek, y, yol, kim)
       if (yol !== '/') return yonlendir(y, '/')
       y.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "frame-ancestors 'none'; base-uri 'none'; form-action 'self'" })
-        .end(uygulamaSayfasi.replace('<html lang="tr"', `<html lang="tr" data-kullanici="${kim}" data-arama="${claude ? 'var' : 'yok'}"`))
+        .end(uygulamaSayfasi.replace('<html lang="tr"', `<html lang="tr" data-kullanici="${kim}" data-arama="${claude ? 'var' : 'yok'}" data-plus="${plusVar(kim) ? 'var' : 'yok'}"`))
     } catch (e) {
       const [kod, hata] = e instanceof SyntaxError ? [400, 'Geçersiz istek.'] as const : hataMetni(e)
       if (!y.headersSent) json(y, kod, { hata }); else y.end()
@@ -183,6 +190,9 @@ async function ana() {
   if (!(sinir >= 0)) throw new Error('AYLIK_SINIR_USD bir sayı olmalı.')
   const claude = process.env.ANTHROPIC_API_KEY ? new Claude(new Anthropic(), model) : null
   const port = Number(process.env.PORT || 8080)
-  uygulama({ veri, statik: process.env.STATIK ?? import.meta.dirname, claude, sinir, okuyucu: process.env.OKUYUCU_ADRES ?? 'http://ihracatcim-okuyucu:8081' }).listen(port, () => console.log(`İhracat Ofisim ${port} portunda. ${claude ? `Firma araştırması açık (${model}, ayda en çok ${sinir} $).` : 'API anahtarı yok: firma araştırması kapalı.'}`))
+  const statik = process.env.STATIK ?? import.meta.dirname
+  let pazar: PazarVerisi | null = null
+  try { pazar = new PazarVerisi(statik) } catch (e) { console.error('Ticaret verisi açılamadı, pazar analizi kapalı:', (e as Error).message) }
+  uygulama({ veri, statik, claude, sinir, pazar, okuyucu: process.env.OKUYUCU_ADRES ?? 'http://ihracatcim-okuyucu:8081' }).listen(port, () => console.log(`İhracat Ofisim ${port} portunda. ${claude ? `Firma araştırması açık (${model}, ayda en çok ${sinir} $).` : 'API anahtarı yok: firma araştırması kapalı.'}`))
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await ana()
