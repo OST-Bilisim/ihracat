@@ -82,6 +82,7 @@ main > form, main section { display: grid; gap: 14px; justify-items: start } mai
 .son { overflow-wrap: anywhere }
 .arama { background: var(--beton); padding: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px }
 .secenekler { display: flex; flex-wrap: wrap; gap: 6px 20px } .secenekler legend { float: left; margin-right: 20px; line-height: 44px } .secenekler label { display: flex; align-items: center; gap: 8px; min-height: 44px }
+.ulke-suz { align-items: center; margin-top: 8px } .ulke-suz > span { font-weight: 600 } .arama > fieldset { flex: 1 1 400px; min-width: 0 }
 .arama button:disabled { background: transparent; border-color: var(--cizgi) }
 .adimlar li { padding: 4px 0; color: var(--soluk) } .adimlar .simdi { color: var(--ink); font-weight: 600 } .adimlar .tamam { text-decoration: line-through }
 .sonuc-ust { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center } .sonuc-ust .secenekler { flex: 1 1 auto }

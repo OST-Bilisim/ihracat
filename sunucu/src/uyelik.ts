@@ -154,6 +154,15 @@ export class Uyelik {
       birak: () => this.depo.yaz(yol, this.hakListesi(hesap).filter((x) => x.id !== id)),
     }
   }
+  /** Birden çok hakkı birlikte ayırır; hepsine yetmiyorsa hiçbirini ayırmaz. */
+  ayirCok(hesap: string, kim: string, tur: Hak['tur'], adet: number) {
+    const h = this.haklar(hesap), kalan = h.sinir[tur] - h.kullanilan[tur]
+    if (kalan > 0 && kalan < adet) {
+      this.olay(hesap, kim, 'sinir', `${adet} hak istedi, ${kalan} hakkı var`)
+      throw new Red(402, `${adet} ülke seçtiniz, ${kalan} araştırma hakkınız kaldı. Her ülke bir haktır; ${kalan === 1 ? 'tek ülke' : `en çok ${kalan} ülke`} seçin ya da paketinizi büyütün.`, 'sinir')
+    }
+    return Array.from({ length: adet }, () => this.ayir(hesap, kim, tur))
+  }
   /** Sunucu kapanınca yarıda kalan işlerin hakkı geri verilir. Yalnızca açılışta çağrılır. */
   yaridaKalanlar() {
     for (const hesap of this.depo.liste('hak')) {

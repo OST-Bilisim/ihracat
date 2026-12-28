@@ -80,7 +80,7 @@ function Panel() {
   const hatirlatma = takip.filter((t) => t.hatirlat).sort((a, b) => a.hatirlat.localeCompare(b.hatirlat))
   const [baslik, metin, hedef, dugme] =
     kendi && !ARAMA_VAR ? ['Ürününüz kaydedildi', 'Kataloğunuzdan okunan bilgileri istediğiniz zaman düzeltebilirsiniz. Kendi ürününüz için firma araştırması henüz açık değil.', 'urunler', 'Ürünlerimi aç']
-    : !ulkeler.length ? ['Sıradaki adım: ülke seçin', kendi ? 'Alıcı aramak istediğiniz ülkeyi seçin.' : 'Ürününüz için ülkeleri karşılaştırın ve satmak istediğiniz yeri seçin.', 'pazar', kendi ? 'Ülke seç' : 'Ülkeleri karşılaştır']
+    : !ulkeler.length ? ['Sıradaki adım: ülke seçin', kendi ? 'Alıcı aramak istediğiniz ülkeleri seçin.' : 'Ürününüz için ülkeleri karşılaştırın ve satmak istediğiniz yeri seçin.', 'pazar', kendi ? 'Ülke seç' : 'Ülkeleri karşılaştır']
     : !arandi ? ['Sıradaki adım: firma arayın', 'Ülkeyi seçtiniz. Şimdi ürününüzü satın alabilecek firmaları bulun.', 'kesif', 'Firmaları bul']
     : !takip.length ? ['Sıradaki adım: firmaları inceleyin', `${adaylar.length} aday bulundu. Uygun olanları takibe alın.`, 'kesif', 'Adayları incele']
     : ['Sıradaki adım: takip', `${takip.length} firma izliyorsunuz. Aşamaları ve notları güncel tutun.`, 'takip', 'Takibi aç']

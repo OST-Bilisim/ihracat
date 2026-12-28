@@ -1,16 +1,17 @@
 import { useSyncExternalStore } from 'react'
-import { aramaAnahtari, BOS, durumAl, guncelle, sunucudanBaslat, UYE, uzaktanYaz, YALNIZ_GORUR, type Durum, type KayitliUrun, type OkumaIsi } from './durum'
+import { aramaAnahtari, durumAl, guncelle, sunucudanBaslat, tamamla, UYE, uzaktanYaz, YALNIZ_GORUR, type AramaIsi, type Durum, type KayitliUrun, type OkumaIsi } from './durum'
 import type { PazarKaydi } from './analiz'
 import { pdfEkle } from './pdf'
 import type { Rubrik } from './puan'
 import { uclu } from './uclu'
-import type { Firma, Kanit, Model, Teknik, Tur, Urun } from './veri'
+import { ULKELER, type Firma, type Kanit, type Model, type Teknik, type Tur, type Urun } from './veri'
 
 // Sunucuyla konuşan tek dosya. Yalnızca giriş yapılmışsa kullanılır.
 interface Kullanim { harcanan: number; sinir: number }
+export interface AramaIlerlemesi { durum: 'sirada' | 'suruyor'; arama: number; sayfa: number; son: string }
 const BOS_ILERLEME = { arama: 0, sayfa: 0, son: '' }
 interface Okuma { ad: string; basladi: number; urunler: OkunanUrun[] }
-let s = { okuma: null as Okuma | null, kullanim: { harcanan: 0, sinir: 0 } as Kullanim, ilerleme: BOS_ILERLEME, hata: '', basliyor: false, kayitHatasi: false, paketGerek: false }
+let s = { okuma: null as Okuma | null, kullanim: { harcanan: 0, sinir: 0 } as Kullanim, ilerleme: {} as Record<string, AramaIlerlemesi>, hata: '', basliyor: false, kayitHatasi: false, paketGerek: false }
 const dinleyen = new Set<() => void>()
 const yaz = (degisim: Partial<typeof s>) => { s = { ...s, ...degisim }; dinleyen.forEach((f) => f()) }
 export const useSunucu = () => useSyncExternalStore((f) => { dinleyen.add(f); return () => dinleyen.delete(f) }, () => s)
@@ -40,12 +41,11 @@ export async function baglan() {
   /** Başka bir ekip üyesinin değişikliğini bu tarayıcıdakiyle birleştirir. */
   function birlestirUzak(y: DurumYaniti) {
     surum = y.surum
-    const gelen = { ...BOS, ...y.durum }
+    const gelen = tamamla(y.durum)
     uzaktanYaz(bekleyen ? uclu(temel, durumAl(), gelen) : gelen)
     temel = gelen
     if (bekleyen) bekleyen = durumAl()
-    const is = durumAl().is
-    if (is) izle(is)
+    durumAl().isler.forEach(izle)
   }
   async function gonder(kapaniyor = false) {
     clearTimeout(zaman)
@@ -71,11 +71,11 @@ export async function baglan() {
   }
   // Yalnızca görme yetkisi olan üyenin seçimleri kaydedilmez.
   sunucudanBaslat(ilk.durum ?? null, (d) => { if (YALNIZ_GORUR) return; bekleyen = d; clearTimeout(zaman); zaman = window.setTimeout(gonder, 300) })
-  let temel: Durum = { ...BOS, ...ilk.durum }
+  let temel: Durum = tamamla(ilk.durum)
   document.addEventListener('visibilitychange', () => { if (document.hidden) gonder(true); else yokla() })
   if (UYE) setInterval(yokla, 30_000)
   yaz({ kullanim: ilk.kullanim! })
-  if (ilk.durum?.is) izle(ilk.durum.is)
+  durumAl().isler.forEach(izle)
   if (ilk.durum?.okumaIsi && !YALNIZ_GORUR) okumayiIzle(ilk.durum.okumaIsi).catch(() => { /* okuma yarıda kaldıysa yükleme ekranı yeniden açılır */ })
 }
 
@@ -116,23 +116,26 @@ async function okumayiIzle(is: OkumaIsi, dosya?: File): Promise<Urun[]> {
   } finally { yaz({ okuma: null }) }
 }
 
-export async function arastir(urun: KayitliUrun, ulke: string) {
+/** Kalan araştırma hakkı; sınırsız hesapta null */
+export const hakGetir = () => cagir<{ hak: { sinirsiz: boolean; sinir: { arastirma: number }; kullanilan: { arastirma: number } } }>('/api/hesap').then(({ hak }) => (hak.sinirsiz ? null : Math.max(0, hak.sinir.arastirma - hak.kullanilan.arastirma)))
+/** Seçilen ülkeleri sunucuya sıraya koydurur; her ülke bir araştırma hakkıdır. */
+export async function arastir(urun: KayitliUrun, ulkeler: string[]) {
   if (s.basliyor) return
-  yaz({ hata: '', ilerleme: BOS_ILERLEME, basliyor: true, paketGerek: false })
+  yaz({ hata: '', ilerleme: {}, basliyor: true, paketGerek: false })
   try {
     // Karşılaştırma, araştırma anındaki değerlere göre yapılır; sonradan değişen özellik karnede işaretlenir.
     const tanim = { ...urun.tanim!, ozellikler: urun.tanim!.ozellikler.map((o) => ({ ...o, deger: urun.degerler[o.id] ?? '' })) }
-    let bilinen: string[] = []
+    let bilinen: Record<string, string[]> = {}
     guncelle((d) => {
-      bilinen = d.firmalar.filter((f) => f.ulke === ulke && f.urun[urun.id]).map((f) => `${f.ad} (${f.site})`).slice(-100)
+      bilinen = Object.fromEntries(ulkeler.map((k) => [k, d.firmalar.filter((f) => f.ulke === k && f.urun[urun.id]).map((f) => `${f.ad} (${f.site})`).slice(-100)]))
       return { urunler: d.urunler.map((u) => (u.id === urun.id ? { ...u, tanim } : u)) }
     })
-    const { id } = await cagir<{ id: string }>('/api/arama', { method: 'POST', body: JSON.stringify({
-      urunId: urun.id, ulke, bilinen,
+    const { isler } = await cagir<{ isler: { id: string; ulke: string }[] }>('/api/arama', { method: 'POST', body: JSON.stringify({
+      urunId: urun.id, ulkeler, bilinen,
       urun: { ad: urun.ad, kullanim: [urun.kullanim, urun.alici && `Olası alıcılar: ${urun.alici}`].filter(Boolean).join('\n').slice(0, 600), hs: tanim.hs, ozellikler: tanim.ozellikler.filter((o) => o.deger).slice(0, 20).map(({ ad, deger }) => ({ ad, deger })) },
     }) })
-    const is = { id, urunId: urun.id, ulke }
-    guncelle({ is }); izle(is)
+    const yeni = isler.map((x) => ({ ...x, urunId: urun.id }))
+    guncelle((d) => ({ isler: [...d.isler, ...yeni] })); yeni.forEach(izle)
   } catch (e) { yaz({ hata: (e as Error).message }) }
   yaz({ basliyor: false })
 }
@@ -165,24 +168,26 @@ export function birlestir(eski: Firma[], gelen: HamFirma[], urun: Urun, ulke: st
 }
 
 const izlenen = new Set<string>()
-async function izle(is: NonNullable<Durum['is']>) {
+const hataEkle = (ulke: string, hata: string) => yaz({ hata: [s.hata, `${ULKELER.find((u) => u.kod === ulke)?.ad ?? ulke}: ${hata}`].filter(Boolean).join(' ') })
+async function izle(is: AramaIsi) {
   if (izlenen.has(is.id)) return
   izlenen.add(is.id)
   for (;;) {
     try {
-      const a = await cagir<{ durum: 'suruyor' | 'bitti' | 'hata'; ilerleme: typeof BOS_ILERLEME; firmalar: HamFirma[]; hata?: string; kullanim: Kullanim }>(`/api/arama/${is.id}`)
-      yaz({ ilerleme: a.ilerleme, kullanim: a.kullanim })
-      if (a.durum !== 'suruyor') {
+      const a = await cagir<{ durum: AramaIlerlemesi['durum'] | 'bitti' | 'hata'; ilerleme: typeof BOS_ILERLEME; firmalar: HamFirma[]; hata?: string; kullanim: Kullanim }>(`/api/arama/${is.id}`)
+      yaz({ kullanim: a.kullanim })
+      if (a.durum === 'sirada' || a.durum === 'suruyor') yaz({ ilerleme: { ...s.ilerleme, [is.id]: { ...a.ilerleme, durum: a.durum } } })
+      else {
         guncelle((d) => {
           const urun = d.urunler.find((u) => u.id === is.urunId)?.tanim // araştırma sürerken silinmiş olabilir
-          return { is: null, ...(urun && a.durum === 'bitti' && { aranan: aramaAnahtari(is.urunId, [is.ulke]), firmalar: birlestir(d.firmalar, a.firmalar, urun, is.ulke) }) }
+          return { isler: d.isler.filter((x) => x.id !== is.id), ...(urun && a.durum === 'bitti' && { arananlar: [...new Set([...d.arananlar, aramaAnahtari(is.urunId, [is.ulke])])], firmalar: birlestir(d.firmalar, a.firmalar, urun, is.ulke) }) }
         })
-        return yaz({ hata: a.hata ?? '' })
+        return a.hata ? hataEkle(is.ulke, a.hata) : undefined
       }
     } catch (e) {
       const kod = (e as SunucuHatasi).kod
       if (kod === 401) return
-      if (kod === 404) { guncelle({ is: null }); return yaz({ hata: (e as Error).message }) }
+      if (kod === 404) { guncelle((d) => ({ isler: d.isler.filter((x) => x.id !== is.id) })); return hataEkle(is.ulke, (e as Error).message) }
       // Geçici kopmalarda denemeyi sürdürür; iş sunucuda çalışmaya devam eder.
     }
     await new Promise((c) => setTimeout(c, 2500))

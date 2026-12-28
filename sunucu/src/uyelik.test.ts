@@ -95,10 +95,16 @@ test('denemede bir katalog okunur, ikincisi 402 alır; hatalı dosya haktan dü�
 })
 test('teknik hatayla biten araştırma haktan düşmez, yarıda kalan geri verilir', async () => {
   const { cerez, id } = await uyeAc('arama@fan.com')
-  const g = { urunId: 'u1', ulke: 'IT', bilinen: [], urun: { ad: 'Santrifüj fan', kullanim: '', hs: '8414.59', ozellikler: [] } }
-  const { v } = await api(cerez, '/api/arama', g); let a; do { await new Promise((c) => setTimeout(c, 20)); a = (await api(cerez, `/api/arama/${v.id}`)).v } while (a.durum === 'suruyor')
+  const g = { urunId: 'u1', ulkeler: ['IT'], bilinen: {}, urun: { ad: 'Santrifüj fan', kullanim: '', hs: '8414.59', ozellikler: [] } }
+  const { v } = await api(cerez, '/api/arama', g); let a; do { await new Promise((c) => setTimeout(c, 20)); a = (await api(cerez, `/api/arama/${v.isler[0].id}`)).v } while (a.durum === 'suruyor')
   assert.equal(a.durum, 'hata'); assert.equal(uyelik.haklar(id).kullanilan.arastirma, 0)
   uyelik.ayir(id, id, 'arastirma'); assert.throws(() => uyelik.ayir(id, id, 'arastirma'), /hakkınızı kullandınız/); uyelik.yaridaKalanlar(); uyelik.ayir(id, id, 'arastirma').tamam(); uyelik.yaridaKalanlar(); assert.equal(uyelik.haklar(id).kullanilan.arastirma, 1)
+})
+test('her ülke bir haktır; hak yetmiyorsa hiçbir ülke başlamaz', async () => {
+  const { cerez, id } = await uyeAc('ulke@fan.com'), g = { urunId: 'u1', ulkeler: ['IT', 'DE'], bilinen: {}, urun: { ad: 'Santrifüj fan', kullanim: '', hs: '8414.59', ozellikler: [] } }
+  const r = await api(cerez, '/api/arama', g); assert.equal(r.s, 402); assert.match(r.v.hata, /2 ülke seçtiniz, 1 araştırma hakkınız kaldı.*tek ülke/); assert.equal(uyelik.haklar(id).kullanilan.arastirma, 0)
+  uyelik.paketAc(id, 'x', 'basic', 1); const l = uyelik.ayirCok(id, id, 'arastirma', 3); assert.equal(uyelik.haklar(id).kullanilan.arastirma, 3)
+  l[0].tamam(); l[1].birak(); assert.equal(uyelik.haklar(id).kullanilan.arastirma, 2); assert.throws(() => uyelik.ayirCok(id, id, 'arastirma', 9), /en çok 8 ülke/)
 })
 test('satın alma: tutar sunucuda belirlenir, paket yalnızca imzalı bildirimle bir kez açılır', async () => {
   const { cerez, id } = await uyeAc('odeme@fan.com'), g = { paket: 'basic', donem: 'ay', ...FATURA }

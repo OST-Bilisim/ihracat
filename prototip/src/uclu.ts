@@ -2,6 +2,7 @@ import type { Durum } from './durum'
 
 const ANAHTAR: { [K in keyof Durum]?: (x: never) => string } = {
   urunler: (x: { id: string }) => x.id, okunan: (x: { id: string }) => x.id, firmalar: (x: { id: string }) => x.id,
+  isler: (x: { id: string }) => x.id, arananlar: (x: string) => x,
   takip: (x: { firma: string; urun: string }) => `${x.firma} ${x.urun}`, elenen: (x: { firma: string; urun: string }) => `${x.firma} ${x.urun}`,
 }
 const ayni = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
