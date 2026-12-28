@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Çalışan İhracatçım kurulumunu bu klasördeki kaynağa günceller ve katalog okuyucuyu kurar.
+# Çalışan İhracat Ofisim kurulumunu bu klasördeki kaynağa günceller ve katalog okuyucuyu kurar.
 # Kullanım: depo kökünün bir kopyasında `bash sunucu/yukle.sh`
 # .env, şifreler, veri birimi, compose dosyası ve sunucudaki diğer siteler değişmez.
 set -euo pipefail
@@ -16,7 +16,7 @@ UYG=()
 for k in $(docker ps -q --filter label=com.docker.compose.service); do
   if docker exec "$k" test -f /uygulama/sunucu.mjs 2>/dev/null; then UYG+=("$k"); fi
 done
-[ ${#UYG[@]} -eq 1 ] || dur "Çalışan İhracatçım konteyneri bulunamadı ya da birden fazla (${#UYG[@]}). Hiçbir şey değişmedi."
+[ ${#UYG[@]} -eq 1 ] || dur "Çalışan İhracat Ofisim konteyneri bulunamadı ya da birden fazla (${#UYG[@]}). Hiçbir şey değişmedi."
 PROJE=$(etiket "${UYG[0]}" project); SERVIS=$(etiket "${UYG[0]}" service); KLASOR=$(etiket "${UYG[0]}" project.working_dir)
 DOSYALAR=(); IFS=, read -ra c <<<"$(etiket "${UYG[0]}" project.config_files)"; for d in "${c[@]}"; do DOSYALAR+=(-f "$d"); done
 IMAJ=$(docker inspect -f '{{.Config.Image}}' "${UYG[0]}")

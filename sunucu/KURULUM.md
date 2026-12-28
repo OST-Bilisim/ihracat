@@ -1,4 +1,4 @@
-# İhracatçım sunucu kurulumu
+# İhracat Ofisim sunucu kurulumu
 
 Giriş sayfası ve portal tek bir Node uygulamasıdır; Docker ile çalışır. İlk kurulum aşağıdadır. Katalog okuyucu ayrı bir konteynerdir ve güncelleme betiğiyle kurulur.
 
@@ -11,8 +11,11 @@ docker compose exec uygulama node sunucu.mjs kullanici ost    # şifreyi bir kez
 Uygulama yalnızca `127.0.0.1:8090` adresini dinler (`.env` içinde `DIS_PORT` ile değişir). Caddy'de site bloğu:
 
 ```
-ihracatcim.ostbilisim.com {
+ihracatofisim.com {
 	reverse_proxy 127.0.0.1:8090
+}
+www.ihracatofisim.com, ihracatcim.ostbilisim.com {
+	redir https://ihracatofisim.com{uri}
 }
 ```
 
@@ -21,6 +24,17 @@ Eski `basic_auth` satırları kaldırılır. Caddy bir konteynerde çalışıyor
 - **API anahtarı (isteğe bağlı):** Yalnızca kendi ürünleri için webde firma araştırmasını açar, ücretlidir. `.env` içindeki `ANTHROPIC_API_KEY` satırına yazılır, sonra `docker compose up -d` çalıştırılır.
 - **Kullanıcı silme:** `docker compose exec uygulama node sunucu.mjs kullanici-sil ost`. `kullanici` komutu var olan adda şifreyi yeniler.
 - **Yedek:** `docker compose cp uygulama:/veri ./yedek`
+
+## ihracatcim.ostbilisim.com'dan ihracatofisim.com'a geçiş (bir kez)
+
+Uygulamanın adı değişti; klasör, Docker projesi, konteyner ve birim adları `ihracatcim` olarak kalır. Değiştirilirse kayıtlar ve şifreler boş bir birimde açılır.
+
+1. `getent ahostsv4 ihracatofisim.com` ve `getent ahostsv4 www.ihracatofisim.com` bu sunucunun adresini göstermeli. Göstermiyorsa durun; Caddy sertifika alamaz. Alan adında AAAA kaydı varsa o da bu sunucuyu göstermeli.
+2. Caddyfile'ı yedekleyin. `ihracatcim.ostbilisim.com` bloğundaki ayarı (hangi adrese yönlendiriyorsa) aynen `ihracatofisim.com` bloğuna kopyalayın. Eski blok şimdilik kalsın. Diğer sitelerin bloklarına dokunmayın.
+3. `caddy validate` geçerse `caddy reload` çalıştırın (yeniden başlatmayın, diğer siteler kesilir).
+4. `https://ihracatofisim.com/saglik` "tamam" döndürünce `www` ve eski adresi yukarıdaki gibi yeni adrese yönlendirin, yine doğrulayıp yeniden yükleyin.
+
+Kullanıcı adı ve şifre aynı kalır; yeni adreste bir kez daha giriş yapılır.
 
 ## GitHub'dan güncelleme ("yeni sürümü yükle")
 

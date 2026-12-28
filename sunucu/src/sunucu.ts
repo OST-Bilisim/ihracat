@@ -183,6 +183,6 @@ async function ana() {
   if (!(sinir >= 0)) throw new Error('AYLIK_SINIR_USD bir sayı olmalı.')
   const claude = process.env.ANTHROPIC_API_KEY ? new Claude(new Anthropic(), model) : null
   const port = Number(process.env.PORT || 8080)
-  uygulama({ veri, statik: process.env.STATIK ?? import.meta.dirname, claude, sinir, okuyucu: process.env.OKUYUCU_ADRES ?? 'http://ihracatcim-okuyucu:8081' }).listen(port, () => console.log(`İhracatçım ${port} portunda. ${claude ? `Firma araştırması açık (${model}, ayda en çok ${sinir} $).` : 'API anahtarı yok: firma araştırması kapalı.'}`))
+  uygulama({ veri, statik: process.env.STATIK ?? import.meta.dirname, claude, sinir, okuyucu: process.env.OKUYUCU_ADRES ?? 'http://ihracatcim-okuyucu:8081' }).listen(port, () => console.log(`İhracat Ofisim ${port} portunda. ${claude ? `Firma araştırması açık (${model}, ayda en çok ${sinir} $).` : 'API anahtarı yok: firma araştırması kapalı.'}`))
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await ana()

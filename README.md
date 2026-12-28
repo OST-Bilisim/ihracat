@@ -1,6 +1,6 @@
-# İhracatçım
+# İhracat Ofisim
 
-Sanayi üreticileri için ihracat portalı. Yayında: https://ihracatcim.ostbilisim.com
+Sanayi üreticileri için ihracat portalı. Yayında: https://ihracatofisim.com
 
 - `prototip/`: arayüz ve giriş sayfası
 - `sunucu/`: giriş denetimi, katalogdan bilgi çıkarma ve firma araştırması
