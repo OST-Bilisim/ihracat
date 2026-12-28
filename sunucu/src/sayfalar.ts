@@ -25,7 +25,7 @@ ${sifre('Şifre', false)}${gizli('sonra', d.sonra ?? '')}
 
 export const kayit = (hata = '', d: Degerler = {}): Sayfa => ({ baslik: 'Kayıt', icerik: `<form method="post" action="/kayit">
 <h1>${d.paket && d.paket !== 'deneme' ? `${PAKETLER[d.paket as PaketId].ad} için hesap açın` : 'Ücretsiz deneyin'}</h1>
-<p>1 katalog okutun, 1 ürününüz için 1 ülkede alıcı araştırın. Kart istemiyoruz; deneme bitince üyelik kendiliğinden başlamaz.</p>${uyari(hata)}
+<p>${d.paket && d.paket !== 'deneme' ? 'Hesabınız hemen açılır, sonraki adımda kartla ödersiniz. Paketiniz ödeme onaylanınca başlar.' : '1 katalog okutun, 1 ürününüz için 1 ülkede alıcı araştırın. Kart istemiyoruz; deneme bitince üyelik kendiliğinden başlamaz.'}</p>${uyari(hata)}
 ${alan('ad', 'Adınız soyadınız', d, 'required maxlength="60" autocomplete="name"')}
 ${alan('firma', 'Firmanız', d, 'required maxlength="120" autocomplete="organization"')}
 ${eposta(d)}
@@ -33,12 +33,11 @@ ${alan('telefon', 'Telefon', d, 'type="tel" required maxlength="20" autocomplete
 ${sifre('Şifre belirleyin', true, YENI_SIFRE)}${gizli('paket', d.paket ?? '')}
 <label class="secim"><input type="checkbox" name="kosul" value="1" required${d.kosul ? ' checked' : ''}><span>${KOSUL} okudum, kabul ediyorum.</span></label>
 <label class="secim"><input type="checkbox" name="ticari" value="1"${d.ticari ? ' checked' : ''}><span>Yenilik ve kampanyaların e-posta ve telefonla bildirilmesine izin veriyorum. <small>İsteğe bağlı</small></span></label>
-<button type="submit">Hesap aç</button>
+<button type="submit">${d.paket && d.paket !== 'deneme' ? 'Devam et, ödemeye geç' : 'Hesap aç ve başla'}</button>
 ${KVKK}<p class="not">Hesabınız var mı? <a href="/giris">Giriş yapın</a></p></form>` })
 
 export const bilgi = (baslik: string, metin: string, dugme?: [string, string]): Sayfa => ({ baslik, icerik: `<h1>${kacis(baslik)}</h1><p>${kacis(metin)}</p>${dugme ? `<a class="dugme" href="${kacis(dugme[1])}">${kacis(dugme[0])}</a>` : ''}` })
-export const dogrulaOnay = (k: string): Sayfa => ({ baslik: 'E-posta doğrulama', icerik: `<form method="post" action="/dogrula"><h1>E-postanızı doğrulayın</h1><p>Hesabınızı açmak için düğmeye basın.</p>${gizli('k', k)}<button type="submit">E-postamı doğrula</button></form>` })
-export const dogrulanmadi = (e: string): Sayfa => ({ baslik: 'E-posta doğrulama', icerik: `<form method="post" action="/dogrula-yeniden"><h1>E-postanızı doğrulayın</h1><p>${kacis(e)} adresine bir bağlantı gönderdik. Gelmediyse istenmeyen klasörüne bakın ya da yeniden isteyin.</p>${gizli('eposta', e)}<button type="submit">Bağlantıyı yeniden gönder</button></form>` })
+export const dogrulaOnay = (k: string): Sayfa => ({ baslik: 'E-posta doğrulama', icerik: `<form method="post" action="/dogrula"><h1>E-postanızı doğrulayın</h1><p>Adresin size ait olduğunu onaylamak için düğmeye basın.</p>${gizli('k', k)}<button type="submit">E-postamı doğrula</button></form>` })
 export const unuttum = (hata = '', d: Degerler = {}): Sayfa => ({ baslik: 'Şifre yenileme', icerik: `<form method="post" action="/sifremi-unuttum"><h1>Şifrenizi yenileyin</h1><p>E-posta adresinizi yazın, yeni şifre belirleyeceğiniz bağlantıyı gönderelim.</p>${uyari(hata)}${eposta(d)}<button type="submit">Bağlantı gönder</button><p class="not"><a href="/giris">Girişe dön</a></p></form>` })
 export const yeniSifre = (k: string, hata = ''): Sayfa => ({ baslik: 'Yeni şifre', icerik: `<form method="post" action="/sifre-yenile"><h1>Yeni şifre belirleyin</h1>${uyari(hata)}${gizli('k', k)}${sifre('Yeni şifre', true, YENI_SIFRE)}<button type="submit">Şifreyi kaydet</button></form>` })
 export const davet = (k: string, firma: string, e: string, hata = '', d: Degerler = {}): Sayfa => ({ baslik: 'Davet', icerik: `<form method="post" action="/davet"><h1>${kacis(firma)} ekibine katılın</h1><p>Hesabınız ${kacis(e)} adresiyle açılacak.</p>${uyari(hata)}${gizli('k', k)}

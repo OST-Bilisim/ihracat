@@ -9,6 +9,7 @@ export const ARAMA_UCRETLI = kok.arama === 'ucretli' // Claude API anahtarı tan
 
 export const PLUS_VAR = !KULLANICI || kok.plus === 'var' // Plus ve Premium özellikleri
 export const UYE = kok.uye === 'var' // kendi e-postasıyla kayıt olmuş müşteri
+export const ODEME_BEKLIYOR = kok.odeme === 'bekliyor' // kayıtta paket seçti; ödeyene ya da denemeyi başlatana kadar yalnızca paket sayfası açık
 export const YALNIZ_GORUR = kok.yetki === 'gorur'
 export const EKIP = kok.ekip === 'var' // İhracat Ofisim çalışanı
 
