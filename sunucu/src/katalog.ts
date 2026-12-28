@@ -1,10 +1,14 @@
 // Kataloğu, aynı makinede çalışan açık kaynak modelle okur ve her değeri PDF metniyle karşılaştırır.
+import { onerler, urunTuru } from './bilgi.ts'
 import { Bildirim } from './hata.ts'
-import { adla, aileler, ATLA, birimleAdla, type Aile, type Ozellik } from './tablo.ts'
+import type { Sayfa } from './pdf.ts'
+import { adla, aileler, ATLA, birimleAdla, type Aile, type Model, type Ozellik } from './tablo.ts'
 
 export interface KatalogUrunu {
   ad: string; kullanim: string; hs: string; hsAd: string
-  ozellikler: Ozellik[]
+  hsOneri: boolean // kod katalogda yazmıyor, ürün türünden önerildi
+  alici: string // olası alıcılar; her zaman öneridir
+  ozellikler: Ozellik[]; modeller: Model[]; sayfalar: number[]
 }
 export interface KatalogSonucu { urunler: KatalogUrunu[]; elenen: number }
 
@@ -57,7 +61,7 @@ export function sayfaBul(deger: string, ad: string, sayfalar: string[]): number 
   return enIyi([...metin.keys()].filter((n) => p.every((x) => kume[n].has(x))))
 }
 
-const HS = /(?:HS|GT[İI]P|G\.T\.[İI]\.P\.?|CN)(?: code| kodu| no)?[^\d\n]{0,10}(\d{4})[. ]?(\d{2})/i
+const HS = /(?<!\p{L})(?:HS|GT[İI]P|G\.T\.[İI]\.P\.?|CN(?= code| kodu))(?!\p{L})(?: code| kodu| no)?[^\d\n]{0,10}(\d{4})[. ]?(\d{2})/iu
 /** Birimsiz yazılan sayıya, sayfadaki yazımından birim eklenir. */
 export function birimEkle(deger: string, sayfa: string): string {
   if (/[\p{L}%°]/u.test(deger)) return deger
@@ -94,18 +98,23 @@ export function dayanakli(yazi: string, metin: string) {
   const m = metin.toLocaleLowerCase('tr')
   return (yazi.toLocaleLowerCase('tr').match(/\p{L}{4,}/gu) ?? []).every((k) => ORTAK.test(k) || m.includes(k.slice(0, 5)))
 }
-/** Katalogdaki kullanım cümlesi, olduğu gibi. */
-export const kullanimCumlesi = (yazi: string) => yazi.replace(/\n(?=\p{Ll})/gu, ' ').split(/\n|(?<=[.!?])\s+/)
-  .filter((c) => c.length > 25 && c.length < 260 && /\b(için|kullanıl|uygundur|tercih|for|used|suitable)(?!\p{L})|kullanıl|distribütör|contractor/iu.test(c)).slice(0, 2).join(' ')
+const KULLANIM_BASLIGI = /^(kullanım (amacı|alan|yer)\p{L}*|uygulama(lar| alan\p{L}*)?|applications?|intended use)\s*:?$/iu
+/** Katalogdaki kullanım cümlesi, olduğu gibi. Önce "Kullanım amacı" gibi bir başlığın altına bakılır. */
+export function kullanimCumlesi(yazi: string) {
+  const cumleler = yazi.replace(/\n(?=\p{Ll})/gu, ' ').split(/\n|(?<=[.!?])\s+/), b = cumleler.findIndex((c) => KULLANIM_BASLIGI.test(c.trim()))
+  if (b >= 0 && cumleler[b + 1]?.length > 15) return cumleler[b + 1].slice(0, 400)
+  return cumleler.filter((c) => c.length > 25 && c.length < 260 && !/katalog|catalogue|doküman|hazırlanmış|garanti|sipariş/i.test(c) && /\b(için|kullanıl|uygundur|tercih|for|used|suitable)(?!\p{L})|kullanıl|distribütör|contractor/iu.test(c)).slice(0, 2).join(' ')
+}
 const URUN_ADLARI: [RegExp, string][] = [
   [/axial (flow )?fan/i, 'Aksiyel fan'], [/centrifugal fan/i, 'Santrifüj fan'], [/roof (ventilator|fan|extract)/i, 'Çatı tipi fan'], [/duct fan/i, 'Kanal tipi fan'], [/\bjet fan/i, 'Jet fan'], [/plate heat exchanger/i, 'Plakalı ısı eşanjörü'], [/heat exchanger/i, 'Isı eşanjörü'], [/air handling unit/i, 'Klima santrali'], [/fan ?coil/i, 'Fan coil ünitesi'], [/heat recovery/i, 'Isı geri kazanım cihazı'], [/heat pump/i, 'Isı pompası'], [/chiller/i, 'Soğutma grubu'], [/cooling tower/i, 'Soğutma kulesi'], [/air curtain/i, 'Hava perdesi'],
-  [/(bag|pocket) filter/i, 'Torba filtre'], [/air filter/i, 'Hava filtresi'], [/dust collector/i, 'Toz toplama ünitesi'], [/diffuser/i, 'Difüzör'], [/damper/i, 'Damper'], [/submersible pump/i, 'Dalgıç pompa'], [/centrifugal pump/i, 'Santrifüj pompa'], [/\bpumps?\b/i, 'Pompa'], [/ball valve/i, 'Küresel vana'], [/butterfly valve/i, 'Kelebek vana'], [/\bvalves?\b/i, 'Vana'], [/compressor/i, 'Kompresör'], [/boiler/i, 'Kazan'], [/\bfans?\b/i, 'Fan'],
+  [/(bag|pocket) filter/i, 'Torba filtre'], [/air filter/i, 'Hava filtresi'], [/dust collector/i, 'Toz toplama ünitesi'], [/diffuser/i, 'Difüzör'], [/damper/i, 'Damper'], [/submersible pump/i, 'Dalgıç pompa'], [/centrifugal pump/i, 'Santrifüj pompa'], [/\bpumps?\b/i, 'Pompa'], [/ball valve/i, 'Küresel vana'], [/butterfly valve/i, 'Kelebek vana'], [/\bvalves?\b/i, 'Vana'], [/compressor/i, 'Kompresör'], [/boiler/i, 'Kazan'], [/press brake/i, 'Abkant pres'], [/\bfans?\b/i, 'Fan'],
 ]
 /** Katalogdaki başlıktan ürün adı; İngilizce başlık bilinen bir ürün türüyse Türkçesi yazılır. */
-export function basliktanAd(yazi: string, on: string) {
+export function basliktanAd(yazi: string, on: string, turkce = false) {
   const satirlar = yazi.split('\n').filter((x) => x.length > 3), bas = satirlar.slice(0, 6).join('\n')
-  const bilinen = /[çğışöü]/i.test(bas) ? undefined : URUN_ADLARI.find(([k]) => k.test(bas))?.[1]
-  return bilinen ?? ((satirlar[0] ?? '').replace(on ? new RegExp(`(?<!\\p{L})${on}(?!\\p{L})`, 'u') : /$^/, '').replace(/\b(series|serisi|catalogue|catalog|katalo[gğ]u?)\b/gi, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Ürününüz')
+  const bilinen = turkce || /[çğışöü]/i.test(bas) ? undefined : URUN_ADLARI.find(([k]) => k.test(bas))?.[1]
+  const ad = bilinen ?? ((satirlar[0] ?? '').replace(on ? new RegExp(`(?<!\\p{L})${on}(?!\\p{L})`, 'u') : /$^/, '').replace(/\b(series|serisi|catalogue|catalog|katalo[gğ]u?)\b/gi, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Ürününüz')
+  return ad[0].toLocaleUpperCase('tr') + ad.slice(1)
 }
 
 async function sor(adres: string, metin: string, istek: string, uzunluk: number): Promise<string> {
@@ -115,30 +124,42 @@ async function sor(adres: string, metin: string, istek: string, uzunluk: number)
   return yanit.startsWith(BASLA) ? yanit : `${BASLA} ${yanit}`
 }
 
-/** Önce tablolar okunur ve hemen gösterilir, sonra model her ürün ailesini sırayla tanıtır. Modelin yazdığı, katalogda dayanağı yoksa kullanılmaz. */
-export async function katalogOku(sayfalar: string[], adres: string, ilerle: (s: KatalogSonucu) => void): Promise<KatalogSonucu> {
-  const hs = sayfalar.join('\n').match(HS), hsKodu = hs ? `${hs[1]}.${hs[2]}` : ''
-  const sonuc: KatalogSonucu = { elenen: 0, urunler: [] }, liste = aileler(sayfalar)
-  const yaziOku = (a: Aile) => a.sayfalar.map((n) => sayfalar[n - 1].split('\n').filter((x) => !x.includes(' | ')).join('\n')).join('\n')
-  for (const a of liste) sonuc.urunler.push({ ad: basliktanAd(yaziOku(a), a.on), kullanim: '', hs: hsKodu, hsAd: '', ozellikler: a.ozellikler })
+const TURKCE = /(?<!\p{L})(ve|için|ile)(?!\p{L})/iu
+const EN_COK_SORU = 6 // model her soruda birkaç saniye harcar; çok ürünlü katalogda bekleme uzamasın
+/** Önce tablolar okunur ve hemen gösterilir, sonra model eksik kalan ad ve kullanımı yazar. Modelin yazdığı, katalogda dayanağı yoksa kullanılmaz. */
+export async function katalogOku(pdf: Sayfa[], adres: string, ilerle: (s: KatalogSonucu) => void): Promise<KatalogSonucu> {
+  const sayfalar = pdf.map((s) => s.metin), sonuc: KatalogSonucu = { elenen: 0, urunler: [] }, liste = aileler(pdf)
+  const turkce = TURKCE.test(sayfalar.join('\n'))
+  const oner = (u: KatalogUrunu, a: Aile) => {
+    const metin = (liste.length > 1 ? a.sayfalar : sayfalar.map((_, i) => i + 1)).map((n) => sayfalar[n - 1]).join('\n'), hs = metin.match(HS), o = onerler(u.ad, a.baslik, a.yazi)
+    Object.assign(u, hs ? { hs: `${hs[1]}.${hs[2]}`, hsAd: '', hsOneri: false } : { hs: o.hs, hsAd: o.hsAd, hsOneri: Boolean(o.hs) }, { alici: o.alici })
+  }
+  for (const a of liste) {
+    const bilinen = Boolean(urunTuru(a.baslik))
+    const u: KatalogUrunu = { ad: basliktanAd(bilinen ? a.baslik : a.yazi, a.on, turkce), kullanim: kullanimCumlesi(a.yazi), hs: '', hsAd: '', hsOneri: false, alici: '', ozellikler: a.ozellikler, modeller: a.modeller, sayfalar: a.sayfalar }
+    oner(u, a); sonuc.urunler.push(u)
+  }
   ilerle(sonuc)
+  let soru = 0
   try {
     for (const [i, a] of liste.entries()) {
-      const u = sonuc.urunler[i], kendi = a.sayfalar.map((n) => sayfalar[n - 1])
-      const tumYazi = yaziOku(a), yazi = tumYazi.length > 60 ? tumYazi.slice(0, 1_800) : kendi.join('\n').slice(0, 1_800)
-      u.kullanim = kullanimCumlesi(tumYazi)
+      const u = sonuc.urunler[i], kendi = a.sayfalar.map((n) => sayfalar[n - 1]), adBelli = Boolean(urunTuru(a.baslik))
+      const yazi = a.yazi.length > 60 ? a.yazi.slice(0, 1_800) : kendi.join('\n').slice(0, 1_800)
       // Küçük model yabancı dilden çeviremiyor, uyduruyor. O kataloglarda kendi cümlesi olduğu gibi kalır.
-      if (/(?<!\p{L})(ve|için|ile)(?!\p{L})/iu.test(yazi)) {
+      if (!(adBelli && u.kullanim) && soru < EN_COK_SORU && a.yazi.length > 100 && TURKCE.test(yazi)) {
+        soru++
         const yanit = (await sor(adres, yazi, TANIT, 120)).replace(/\*\*/g, '')
         const ad = yanit.match(/ÜRÜN:\s*(.{3,80})/)?.[1].trim(), kullanim = yanit.match(/KULLANIM:\s*(.{10,400})/)?.[1].trim()
-        if (ad && dayanakli(ad, tumYazi)) u.ad = ad[0].toLocaleUpperCase('tr') + ad.slice(1)
-        if (kullanim && dayanakli(kullanim, tumYazi)) u.kullanim = kullanim[0].toLocaleUpperCase('tr') + kullanim.slice(1)
+        if (!adBelli && ad && dayanakli(ad, a.yazi)) u.ad = ad[0].toLocaleUpperCase('tr') + ad.slice(1)
+        if (!u.kullanim && kullanim && dayanakli(kullanim, a.yazi)) u.kullanim = kullanim[0].toLocaleUpperCase('tr') + kullanim.slice(1)
+        oner(u, a)
+        ilerle(sonuc)
       }
-      ilerle(sonuc)
-      if (u.ozellikler.length < 3) {
+      if (u.ozellikler.length < 3 && soru < EN_COK_SORU) {
+        soru++
         const metin = sayfaSec(kendi).map((n) => kendi[n].slice(0, SAYFA_SINIRI)).join('\n\n')
         const ek = coz(await sor(adres, metin, OZELLIK, 350), sayfalar)
-        u.ozellikler = [...u.ozellikler, ...ek.ozellikler.filter((o) => !u.ozellikler.some((x) => sade(x.ad) === sade(o.ad) || sade(x.deger) === sade(o.deger)))].slice(0, 10)
+        u.ozellikler = [...u.ozellikler, ...ek.ozellikler.filter((o) => !u.ozellikler.some((x) => sade(x.ad) === sade(o.ad) || sade(x.deger) === sade(o.deger)))].slice(0, 18)
         sonuc.elenen += ek.elenen
         ilerle(sonuc)
       }

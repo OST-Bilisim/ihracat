@@ -3,9 +3,14 @@ import type { PazarVerisi, Rubrik } from './puan'
 
 export type UrunId = string // örnekler: fan, esanjor, filtre
 export interface Ozellik { id: string; ad: string; deger: string; sayfa: number | null }
+export interface Model { ad: string; degerler: Record<string, string> }
 export interface Urun {
   id: UrunId; katalog: string; sayfa: number; ad: string; hs: string; hsAd: string
   kullanim: string; ozellikler: Ozellik[]
+  // Kendi kataloğundan okunanlarda:
+  modeller?: Model[]; sayfalar?: number[]
+  hsOneri?: boolean // kod katalogda yazmıyor, ürün türünden önerildi
+  alici?: string // önerilen alıcı sektörleri ve firma profilleri
   elenen?: number // kendi kataloğunda PDF'te karşılığı bulunmadığı için yazılmayan değer sayısı
 }
 

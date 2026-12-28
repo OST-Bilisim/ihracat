@@ -12,7 +12,7 @@ import type { Firma } from './dogrula.ts'
 import { Bildirim } from './hata.ts'
 import { katalogOku, type KatalogSonucu } from './katalog.ts'
 import { Oturum } from './oturum.ts'
-import { pdfMetni } from './pdf.ts'
+import { pdfOku, type Sayfa } from './pdf.ts'
 
 const ULKELER: Record<string, string> = { IT: 'İtalya', AZ: 'Azerbaycan', DE: 'Almanya', PL: 'Polonya', RO: 'Romanya', AE: 'Birleşik Arap Emirlikleri', UZ: 'Özbekistan' }
 const kisa = z.string().max(600)
@@ -111,9 +111,9 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu }: Ayar) {
       if ([...okumalar.values()].some((o) => o.kim === kim && o.durum === 'suruyor')) throw new Red(409, 'Süren bir okuma var. Bitmesini bekleyin.')
       const o: Okuma = { kim, durum: 'suruyor', sonuc: { urunler: [], elenen: 0 } }, id = randomUUID()
       okumalar.set(id, o)
-      let sayfalar: string[]
-      try { sayfalar = await pdfMetni(pdf) } catch { okumalar.delete(id); throw new Red(422, 'PDF açılamadı. Dosya bozuk veya şifreli olabilir.') }
-      if (sayfalar.join('').length < 80) { okumalar.delete(id); throw new Red(422, 'Bu PDF’te seçilebilir yazı yok, büyük olasılıkla taranmış bir resim. Kataloğun yazı içeren halini yükleyin.') }
+      let sayfalar: Sayfa[]
+      try { sayfalar = await pdfOku(pdf) } catch { okumalar.delete(id); throw new Red(422, 'PDF açılamadı. Dosya bozuk veya şifreli olabilir.') }
+      if (sayfalar.map((s) => s.metin).join('').length < 80) { okumalar.delete(id); throw new Red(422, 'Bu PDF’te seçilebilir yazı yok, büyük olasılıkla taranmış bir resim. Kataloğun yazı içeren halini yükleyin.') }
       katalogOku(sayfalar, okuyucu, (s) => { o.sonuc = s })
         .then((sonuc) => Object.assign(o, { durum: 'bitti', sonuc }), (e) => Object.assign(o, { durum: 'hata', hata: hataMetni(e)[1] }))
         .finally(() => setTimeout(() => okumalar.delete(id), 24 * 3600_000).unref())
