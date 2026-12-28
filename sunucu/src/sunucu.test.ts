@@ -190,13 +190,17 @@ test('giriş, katalog, araştırma ve kayıt', async () => {
   assert.equal(k.sonuc.urunler[0].hs, '8414.59'); assert.equal(k.sonuc.urunler[0].hsOneri, true); assert.equal(k.sonuc.urunler[0].modeller.length, 5)
   assert.deepEqual(k.sonuc.urunler[0].ozellikler.slice(0, 2), [{ ad: 'Hava debisi', deger: '1.500–45.000 m³/sa', sayfa: 3 }, { ad: 'Toplam basınç', deger: '400–3.200 Pa', sayfa: 3 }])
 
-  const govde = JSON.stringify({ urunId: 'u1', ulke: 'IT', bilinen: [], urun: { ad: 'Fan', kullanim: '', hs: '8414.59', ozellikler: [] } })
+  const govde = JSON.stringify({ urunId: 'u1', ulkeler: ['IT', 'DE'], bilinen: {}, urun: { ad: 'Fan', kullanim: '', hs: '8414.59', ozellikler: [] } })
   assert.equal((await istek('/api/arama', { method: 'POST', body: govde.replace('IT', 'XX') })).status, 400)
-  const { id } = await json(await istek('/api/arama', { method: 'POST', body: govde }))
+  const { isler } = await json(await istek('/api/arama', { method: 'POST', body: govde })), id = isler[0].id
+  assert.deepEqual(isler.map((x: { ulke: string }) => x.ulke), ['IT', 'DE']); assert.equal((await json(await istek(`/api/arama/${isler[1].id}`))).durum, 'sirada')
+  assert.equal((await istek('/api/arama', { method: 'POST', body: govde })).status, 409)
   let a; do { await new Promise((c) => setTimeout(c, 50)); a = await json(await istek(`/api/arama/${id}`)) } while (a.durum === 'suruyor')
   assert.equal(a.durum, 'bitti', a.hata)
   assert.deepEqual(a.firmalar.map((f: { eposta: string }) => f.eposta), ['info@esempio-aria.test', null])
   assert.equal(a.ilerleme.arama, 1)
+  let b; do { await new Promise((c) => setTimeout(c, 50)); b = await json(await istek(`/api/arama/${isler[1].id}`)) } while (b.durum !== 'bitti' && b.durum !== 'hata')
+  assert.equal(b.durum, 'bitti', b.hata); assert.equal(b.ulke, 'DE')
 
   assert.equal((await istek('/api/durum', { method: 'PUT', body: '{"urunler":[]}' })).status, 200)
   assert.deepEqual((await json(await istek('/api/durum'))).durum, { urunler: [] })

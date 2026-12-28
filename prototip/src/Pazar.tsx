@@ -67,25 +67,25 @@ export function Pazar() {
 
 /** Kullanıcının kendi ürününde ticaret verisi henüz bağlı değildir; uydurma puan göstermek yerine ülke doğrudan seçilir. */
 function UlkeSec({ urun }: { urun: string }) {
-  const { ulkeler } = useDurum()
+  const ulkeler = useDurum().ulkeler.filter((k) => ULKELER.some((u) => u.kod === k))
   return (
     <>
-      <Baslik alt={`${urun} için araştırılacak ülkeyi seçin.`} yan={<UrunSecici />}>Hangi ülkeye satmak istiyorsunuz?</Baslik>
+      <Baslik alt={`${urun} için araştırılacak ülkeleri seçin. Birden fazla seçebilirsiniz.`} yan={<UrunSecici />}>Hangi ülkelere satmak istiyorsunuz?</Baslik>
       <p className="ipucu">Ülkeler henüz puanlanmıyor, çünkü gerçek ithalat verisi bağlı değil.</p>
       <ul className="ulkeler yalin">
         {ULKELER.map(({ kod, ad, not }) => {
-          const secili = ulkeler[0] === kod
+          const secili = ulkeler.includes(kod)
           return (
             <li key={kod} className={secili ? 'secili' : ''}>
               <div className="ulke"><h2>{ad}</h2>{kod !== 'UZ' && <p>{not}</p>}</div>
-              <button className={secili ? '' : 'ikincil'} aria-pressed={secili} onClick={() => guncelle({ ulkeler: [kod] })}>{secili ? 'Seçildi' : 'Seç'}</button>
+              <button className={secili ? '' : 'ikincil'} aria-pressed={secili} onClick={() => guncelle({ ulkeler: secili ? ulkeler.filter((k) => k !== kod) : [...ulkeler, kod] })}>{secili ? 'Seçildi' : 'Seç'}</button>
             </li>
           )
         })}
       </ul>
       <div className="alt-cubuk">
-        <span>{ulkeler.length ? `Seçilen: ${ULKELER.find((u) => u.kod === ulkeler[0])!.ad}` : 'Bir ülke seçin'}</span>
-        <button disabled={!ulkeler.length} onClick={() => git('kesif')}>Bu ülkede firma bul</button>
+        <span>{ulkeler.length ? `Seçilen: ${ULKELER.filter((u) => ulkeler.includes(u.kod)).map((u) => u.ad).join(', ')}` : 'En az bir ülke seçin'}</span>
+        <button disabled={!ulkeler.length} onClick={() => git('kesif')}>{ulkeler.length > 1 ? 'Bu ülkelerde firma bul' : 'Bu ülkede firma bul'}</button>
       </div>
     </>
   )

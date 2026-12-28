@@ -32,11 +32,11 @@ import { hatirlat, yonetimYollari } from './yonetim.ts'
 const ULKELER: Record<string, string> = { IT: 'İtalya', AZ: 'Azerbaycan', DE: 'Almanya', PL: 'Polonya', RO: 'Romanya', AE: 'Birleşik Arap Emirlikleri', UZ: 'Özbekistan' }
 const kisa = z.string().max(600)
 const AramaGovdesi = z.object({
-  urunId: z.string().max(60), ulke: z.string().refine((k) => Object.hasOwn(ULKELER, k)),
+  urunId: z.string().max(60), ulkeler: z.array(z.string().refine((k) => Object.hasOwn(ULKELER, k))).min(1).max(20).transform((l) => [...new Set(l)]),
   urun: z.object({ ad: kisa, kullanim: kisa, hs: z.string().max(20), ozellikler: z.array(z.object({ ad: kisa, deger: kisa })).max(20) }),
-  bilinen: z.array(z.string().max(200)).max(100),
+  bilinen: z.record(z.string(), z.array(z.string().max(200)).max(100)), // ülke başına, zaten listede olan firmalar
 })
-interface Is { id: string; kim: string; urunId: string; ulke: string; durum: 'suruyor' | 'bitti' | 'hata'; ilerleme: Ilerleme; firmalar: Firma[]; hata?: string }
+interface Is { id: string; kim: string; urunId: string; ulke: string; durum: 'sirada' | 'suruyor' | 'bitti' | 'hata'; ilerleme: Ilerleme; firmalar: Firma[]; hata?: string }
 
 interface Okuma { kim: string; durum: 'suruyor' | 'bitti' | 'hata'; sonuc: KatalogSonucu; hata?: string }
 
@@ -96,20 +96,14 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
   }
   const dosyaAdi = (istek: IncomingMessage) => { try { return decodeURIComponent(String(istek.headers['x-dosya'] ?? '')) } catch { return '' } }
 
-  /** Claude işini bütçe içinde ve kullanıcı başına tek tek yürütür. */
-  async function calistir<T>(kim: string, pay: number, is: (harca: (usd: number) => void) => Promise<T>) {
-    if (mesgul.has(kim)) throw new Red(409, 'Süren bir işlem var. Bitmesini bekleyin.')
-    mesgul.add(kim)
-    try {
-      return await butce.kullan(pay, async (harca) => {
-        try { return await is(harca) } catch (e) {
-          // Bağlantı yarıda koptuysa gerçek tutar bilinmez; temkinli bir tahmin yazılır.
-          if (e instanceof Anthropic.APIError && !e.status) harca(pay / 2)
-          throw e
-        }
-      })
-    } finally { mesgul.delete(kim) }
-  }
+  /** Claude işini bütçe içinde yürütür. */
+  const butceyle = <T>(pay: number, is: (harca: (usd: number) => void) => Promise<T>) => butce.kullan(pay, async (harca) => {
+    try { return await is(harca) } catch (e) {
+      // Bağlantı yarıda koptuysa gerçek tutar bilinmez; temkinli bir tahmin yazılır.
+      if (e instanceof Anthropic.APIError && !e.status) harca(pay / 2)
+      throw e
+    }
+  })
 
   async function api(istek: IncomingMessage, y: ServerResponse, yol: string, sorgu: URLSearchParams, kisi: string) {
     // Kayıtlar kişiye değil firma hesabına bağlıdır; aynı firmanın ekip üyeleri aynı `kim` ile gelir.
@@ -182,28 +176,43 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
     if (is === 'POST /api/arama') {
       const g = AramaGovdesi.safeParse(JSON.parse((await govde(istek, 100_000)).toString('utf8')))
       if (!g.success) throw new Red(400, 'Ürün bilgileri geçersiz.')
-      const a: Is = { id: randomUUID(), kim, urunId: g.data.urunId, ulke: g.data.ulke, durum: 'suruyor', ilerleme: { arama: 0, sayfa: 0, son: '' }, firmalar: [] }
-      const aranan = { ...g.data, ulke: ULKELER[g.data.ulke] }, tarih = new Date().toISOString().slice(0, 10), ilerle = (i: Ilerleme) => { a.ilerleme = i }
-      const ucretsiz = async () => {
-        const anahtar = [kim, a.urunId, a.ulke, aranan.urun.ad, aranan.urun.hs].join('|'), atla = bakilan.get(anahtar) ?? new Set<string>()
+      const { urunId, urun, ulkeler } = g.data, tarih = new Date().toISOString().slice(0, 10)
+      if (mesgul.has(kim)) throw new Red(409, 'Süren bir araştırma var. Bitmesini bekleyin.')
+      yerVar(kim, [...isler.values()].filter((x) => x.durum === 'suruyor').length)
+      const haklar = uyelik.ayirCok(kim, kisi, 'arastirma', ulkeler.length) // her ülke bir araştırma hakkıdır
+      const sira = ulkeler.map((ulke, i): Is => ({ id: randomUUID(), kim, urunId, ulke, durum: i ? 'sirada' : 'suruyor', ilerleme: { arama: 0, sayfa: 0, son: '' }, firmalar: [] }))
+      for (const a of sira) isler.set(a.id, a)
+      const ara = async (a: Is) => {
+        const aranan = { urun, ulke: ULKELER[a.ulke], bilinen: g.data.bilinen[a.ulke] ?? [] }, ilerle = (i: Ilerleme) => { a.ilerleme = i }
+        if (claude) return butceyle(ARAMA_PAYI, (harca) => claude.firmaAra(aranan, tarih, harca, ilerle))
+        const anahtar = [kim, urunId, a.ulke, urun.ad, urun.hs].join('|'), atla = bakilan.get(anahtar) ?? new Set<string>()
         for (const b of aranan.bilinen) { const u = /\((https?:\/\/[^)]+)\)$/.exec(b)?.[1]; if (u && URL.canParse(u)) atla.add(alanAdi(u)) }
         const firmalar = await ucretsizAra(firmaVerisi, aranan, { ulkeKodu: a.ulke, atla }, tarih, ilerle, getir)
         bakilan.set(anahtar, atla)
         return firmalar
       }
-      if (mesgul.has(kim)) throw new Red(409, 'Süren bir işlem var. Bitmesini bekleyin.')
-      yerVar(kim, isler.size)
-      const hak = uyelik.ayir(kim, kisi, 'arastirma'), ne = `${g.data.urun.ad}, ${aranan.ulke}`
-      uyelik.olay(kim, kisi, 'arastirma', ne)
-      const sonuc = claude ? calistir(kim, ARAMA_PAYI, (harca) => claude.firmaAra(aranan, tarih, harca, ilerle)) : (mesgul.add(kim), ucretsiz().finally(() => mesgul.delete(kim)))
-      isler.set(a.id, a)
-      const bitir = (degisim: Partial<Is>) => { Object.assign(a, degisim); depo.yaz(`arama/${a.id}.json`, a); isler.delete(a.id)
-        // Hak yalnızca firma bulunan araştırmada kullanılmış sayılır.
-        if (a.durum === 'bitti' && a.firmalar.length) hak.tamam(); else hak.birak()
-        uyelik.olay(kim, kisi, a.durum === 'hata' ? 'arastirma-hata' : 'arastirma-bitti', a.durum === 'hata' ? `${ne}: ${a.hata}` : `${ne}: ${a.firmalar.length} firma`)
+      // Sunucu küçük olduğu için ülkeler sırayla araştırılır; birindeki hata diğerlerini durdurmaz.
+      const yurut = async () => {
+        for (const [i, a] of sira.entries()) {
+          const ne = `${urun.ad}, ${ULKELER[a.ulke]}`
+          a.durum = 'suruyor'
+          let son: Pick<Is, 'durum' | 'firmalar' | 'hata'>
+          try {
+            uyelik.olay(kim, kisi, 'arastirma', ne)
+            son = { durum: 'bitti', firmalar: await ara(a) }
+          } catch (e) { son = { durum: 'hata', firmalar: [], hata: hataMetni(e)[1] } }
+          Object.assign(a, son)
+          try {
+            // Hak yalnızca firma bulunan araştırmada kullanılmış sayılır.
+            if (son.firmalar.length) haklar[i].tamam(); else haklar[i].birak()
+            depo.yaz(`arama/${a.id}.json`, a); isler.delete(a.id)
+            uyelik.olay(kim, kisi, son.hata ? 'arastirma-hata' : 'arastirma-bitti', `${ne}: ${son.hata ?? `${son.firmalar.length} firma`}`)
+          } catch (e) { console.error(e) }
+        }
       }
-      sonuc.then((firmalar) => bitir({ durum: 'bitti', firmalar }), (e) => bitir({ durum: 'hata', hata: hataMetni(e)[1] })).catch(console.error)
-      return json(y, 202, { id: a.id })
+      mesgul.add(kim)
+      void yurut().finally(() => mesgul.delete(kim))
+      return json(y, 202, { isler: sira.map(({ id, ulke }) => ({ id, ulke })) })
     }
     throw new Red(404, 'Bulunamadı.')
   }
