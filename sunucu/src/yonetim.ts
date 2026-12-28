@@ -63,7 +63,7 @@ export function yonetimYollari({ uyelik, odemeler, ayarlar, site, ekipEposta }: 
       ekip: Object.entries(uyelik.calisanlar()).map(([k, c]) => ({ id: k, ...c })),
       kurulum: { eposta: posta.acik, odeme: !odemeler.paytr ? 'yok' : odemeler.paytr.test ? 'deneme' : 'canli', eksik: EKSIK_BILGILER },
       // Ödeme ve e-posta ayarını yalnızca yönetici görür; gizli değerler ona da gönderilmez.
-      ...(rol === 'yonetici' && { ayar: { ...ayarlar.ozet(), bildirim: `${site}/paytr/bildirim`, denendi: odemeler.hepsi().some((o) => o.test && o.durum === 'odendi') } }),
+      ...(rol === 'yonetici' && { ayar: { ...ayarlar.ozet(), olcum: ayarlar.olcumKaydi, tesekkur: { kayit: `${site}/hosgeldiniz`, satis: `${site}/tesekkurler` }, bildirim: `${site}/paytr/bildirim`, denendi: odemeler.hepsi().some((o) => o.test && o.durum === 'odendi') } }),
     })
     if (bolum === 'musteri' && id && oku) {
       const h = uyelik.hesap(id); if (!h) throw new Red(404, 'Müşteri bulunamadı.')
@@ -132,6 +132,8 @@ export function yonetimYollari({ uyelik, odemeler, ayarlar, site, ekipEposta }: 
       yonetici()
       if (g.islem === 'paytr') { ayarlar.paytrYaz(g); return json(y, 200, { sorun: await odemeler.dene(ip(istek)) }) }
       if (g.islem === 'paytr-kip') { ayarlar.kip(g.canli === true); return json(y, 200, {}) }
+      if (g.islem === 'olcum') { ayarlar.olcumYaz(g); return json(y, 200, {}) }
+      if (g.islem === 'olcum-ac') { ayarlar.olcumAc(g.acik === true); return json(y, 200, {}) }
       if (g.islem === 'posta') {
         ayarlar.postaYaz(g)
         const kime = ekipEposta[0], gitti = await posta.gonder({ kime, konu: 'İhracat Ofisim deneme e-postası', metin: 'E-posta gönderimi çalışıyor.' })

@@ -171,6 +171,11 @@ ${liste(
 <p>Ödemenizle ilgili bir sorun varsa üyelikte kullandığınız e-posta adresinden ${EPOSTA} adresine yazın. Firma adınızı ve ödeme tarihini eklemeniz yeterli.</p>
 `
 
+/** Çerez sayfasının metni. Taslaktır: hukukçu onaylamadan panelde ölçüm açılmamalı. */
+export const CEREZ_METNI = `
+<p>Zorunlu çerezler oturumunuzu açık tutar ve bu sayfadaki tercihinizi hatırlar, izin gerektirmez. Reklam ölçümü çerezleri yalnızca izin verirseniz kullanılır.</p>
+`
+
 export const METINLER: Record<MetinAdi, Metin> = {
   kvkk: { baslik: 'Üyelik için kişisel verilerin korunması aydınlatma metni', surum: SURUM, html: kvkk.trim() },
   kullanim: { baslik: 'Üyelik koşulları', surum: SURUM, html: kullanim.trim() },

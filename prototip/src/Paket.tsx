@@ -32,7 +32,7 @@ export function Paket() {
     {([['ay', 'Aylık'], ['yil', 'Yıllık, 2 ay bedava']] as const).map(([k, ad]) => <label key={k} htmlFor={`donem-${k}`}><input type="radio" name="donem" id={`donem-${k}`} checked={donem === k} onChange={() => setDonem(k)} />{ad}</label>)}
   </div>
   const form = secilen && h.uye && h.odemeAcik && <div id="satin-al" key={secim}>{bekleyen && secilen.tutar.yil && donemSecimi}<SatinAl h={h} p={secilen} donem={secilen.tutar[donem] ? donem : 'ay'} /></div>
-  async function denemeBaslat() { setBekliyor(true); setHata(''); try { await gonder('/api/deneme', {}); location.href = '/' } catch (e) { setHata((e as Error).message); setBekliyor(false) } }
+  async function denemeBaslat() { setBekliyor(true); setHata(''); try { await gonder('/api/deneme', {}); location.href = '/hosgeldiniz' } catch (e) { setHata((e as Error).message); setBekliyor(false) } }
 
   return (
     <>
