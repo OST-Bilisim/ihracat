@@ -10,7 +10,7 @@ ihracatofisim.com'a giriş yapmadan gelen kişinin göreceği sayfa.
 
 **Paketler:** Şimdilik "Paketler yakında" yazar. Kesinleşince `index.html` sonundaki `PAKETLER` listesi doldurulur, başlık ve metin değiştirilir.
 
-**Durum etiketleri:** "Denemede" ve "Yakında" uygulamada gerçekten açık olanı gösterir. Bir özellik kendi ürünüyle çalışmaya başlayınca etiketi ve gelecek zamanlı cümleyi güncelleyin.
+**Firma araştırması:** Uygulamada kendi ürünü için araştırma açılınca `index.html` ilk satırlarındaki `data-arastirma="yakinda"` değerini `"acik"` yapın. Araştırma, karne ve takip bölümlerindeki etiketler ve cümleler birlikte değişir.
 
 **Bağlantılar:** "Giriş yap" `/giris` adresine gider. "Kayıt ol" sayfanın altındaki ön kayda iner; başvurular info@ostbilisim.com ve ayca@ostbilisim.com adreslerine e-postayla gelir. Portalda kayıt açılınca `href="#kayit"` bağlantıları kayıt adresiyle değiştirilir.
 
