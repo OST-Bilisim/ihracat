@@ -122,6 +122,10 @@ main .oncelik { background: var(--kapak); color: #191a18; display: grid; grid-te
 .kataloglar li { display: flex; flex-direction: column; align-items: start; gap: 8px } .kataloglar li > button:first-child { flex: 1; height: auto } .kataloglar button.metin { width: auto; height: auto; border: 0; padding: 0 } aside > label { display: grid; gap: 6px; font-weight: 600 } aside > label small { font-weight: 400; font-size: 14px; color: var(--soluk) }
 .bulunan { width: min(560px, 100%); text-align: left } .satir small a { color: inherit }
 
+.oneri { display: block; border-left: 3px solid var(--turuncu); padding-left: 10px; font-weight: 400; font-size: 14px; color: var(--soluk) }
+.modeller { display: grid; gap: 12px; margin-top: 36px } .kaydir { overflow-x: auto } .kaydir table { width: max-content; min-width: 100%; font-size: 15px } .kaydir th, .kaydir td { padding: 4px 10px 4px 0; vertical-align: middle; white-space: nowrap }
+.kaydir input { width: auto; padding: 6px 8px; font-size: 15px } .kaydir tbody th, .kaydir thead th:first-child { position: sticky; left: 0; background: var(--bg) }
+
 /* Plus: pazar, rakip ve rapor */
 main .genis, .rapor { justify-items: stretch } .rapor { display: grid; gap: 28px } .kaydir { overflow-x: auto } .detay { background: var(--beton); padding: clamp(18px, 3vw, 32px) } main .detay { justify-items: stretch }
 .sayisal { font-variant-numeric: tabular-nums } .sayisal td, .sayisal th { white-space: nowrap } .sayisal tr.secili { background: var(--beton) } .sayisal th .metin { padding: 0; min-height: 28px; text-align: left } .sayisal td:last-child { white-space: normal } tbody th small { display: block; font-weight: 400; font-size: 14px; color: var(--soluk) }

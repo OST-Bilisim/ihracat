@@ -2,9 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Baslik, Bilgi, Bilinmiyor, Bos } from './ortak'
 import { UrunSecici } from './Pazar'
 import { birim, KAYNAK, para, PUAN_ALTSINIR, satirlar, segmentler, tedarikciler, ulkeAdi, yorumlar, yuzde, type PazarKaydi, type Satir } from './analiz'
-import { firmalar, guncelle, KULLANICI, PLUS_VAR, urunBul, useDurum, type KayitliUrun } from './durum'
+import { firmalar, guncelle, KULLANICI, PLUS_VAR, tarihYaz, urunBul, useDurum, type KayitliUrun } from './durum'
 import { firmaUyumu } from './Kesif'
-import { pazarGetir, type PazarYaniti } from './sunucu'
+import { pazarGetir, segmentGetir, type PazarYaniti, type RehberYaniti } from './sunucu'
 import { ULKELER, type Firma } from './veri'
 
 const onbellek = new Map<string, PazarYaniti>()
@@ -22,6 +22,40 @@ export function usePazar(urun: KayitliUrun | undefined) {
     return () => { iptal = true }
   }, [hs, deneme])
   return { hs, yanit: onbellek.get(hs), hata: hata?.hs === hs && !onbellek.has(hs) ? hata.metin : '', yeniden: () => { setHata(null); setDeneme(deneme + 1) } }
+}
+
+const rehber = new Map<string, RehberYaniti>()
+/** Açık firma rehberinde, ürünü alması beklenen faaliyet gruplarının kayıt sayısı. Rehberi olmayan ülkede null döner. */
+export function useRehber(urun: KayitliUrun, ulke: string) {
+  const hs = urunBul(urun.id).hs, anahtar = [ulke, urun.ad, hs, urun.kullanim].join('|'), var_ = ULKELER.some((u) => u.kod === ulke)
+  const [hata, setHata] = useState({ anahtar: '', metin: '' })
+  const [, yenile] = useState(0)
+  useEffect(() => {
+    if (!var_ || rehber.has(anahtar)) return
+    let iptal = false
+    segmentGetir(ulke, { ad: urun.ad, hs, kullanim: urun.kullanim }).then((y) => { rehber.set(anahtar, y); if (!iptal) yenile((n) => n + 1) }, (e: Error) => { if (!iptal) setHata({ anahtar, metin: e.message }) })
+    return () => { iptal = true }
+  }, [anahtar])
+  return { var_, yanit: rehber.get(anahtar), hata: hata.anahtar === anahtar ? hata.metin : '' }
+}
+
+function Rehber({ urun, ulke }: { urun: KayitliUrun; ulke: string }) {
+  const { var_, yanit, hata } = useRehber(urun, ulke)
+  if (!var_) return null
+  return (
+    <section className="genis">
+      <h2>Alıcı olabilecek sektörler</h2>
+      {hata ? <p className="uyari" role="alert">{hata}</p> : !yanit ? <p className="ipucu" role="status">Firma rehberi sayılıyor</p>
+        : !yanit.tur ? <p>Ürün türü tanınmadığı için sektör önerilemedi. Ürün adını daha genel yazmayı deneyin.</p> : <>
+          <p>Bu ürünü alması beklenen faaliyet alanları ve {ulkeAdi(ulke)} için açık firma rehberindeki kayıt sayısı.</p>
+          <div className="kaydir"><table className="sayisal">
+            <thead><tr><th>Faaliyet alanı</th><th>Ürünle ilgisi</th><th>Rehberdeki kayıt</th><th>En çok kayıt olan şehirler</th></tr></thead>
+            <tbody>{yanit.segmentler.map((s) => <tr key={s.ad}><th scope="row">{s.ad[0].toLocaleUpperCase('tr') + s.ad.slice(1)}</th><td>{s.ilgi}</td><td>{s.kayit.toLocaleString('tr-TR')}</td><td>{s.sehirler.length ? s.sehirler.map(([x, n]) => `${x} (${n.toLocaleString('tr-TR')})`).join(', ') : <Bilinmiyor />}</td></tr>)}</tbody>
+          </table></div>
+          <p className="kucuk">Kaynak: <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer">Overture Maps</a>, {tarihYaz(yanit.tarih)}. Yalnızca web sitesi olan sanayi kayıtları sayılır; rehberin kapsamı ülkeden ülkeye değişir, bu yüzden sayılar pazarın büyüklüğünü göstermez. İlgi düzeyi ürün türüne göre sabit kurallarla belirlenir.</p>
+        </>}
+    </section>
+  )
 }
 
 /** Plus sayfalarının ortak kapısı: paket, ürün, HS kodu ve veri hazırsa içeriği gösterir. */
@@ -215,8 +249,9 @@ export function Alicilar({ urun, ulke, rapor }: { urun: KayitliUrun; ulke: strin
   const ad = (f: Firma) => (f.site ? <a href={f.site} target="_blank" rel="noreferrer">{f.ad}</a> : f.ad)
   return (
     <>
+      <Rehber urun={urun} ulke={ulke} />
       <section className="genis">
-        <h2>Alıcı segmentleri</h2>
+        <h2>Bulduğunuz alıcılar</h2>
         {ornek && <p className="uyari">Örnek ürünün firmaları kurgudur.</p>}
         {seg.length ? <>
           <p>{ulkeAdi(ulke)} araştırmanızda bulunan {alici.length} firma, alıcı türüne göre. En çok uygun aday: {seg[0].uygun ? seg[0].tur.toLocaleLowerCase('tr') : 'henüz yok'}.</p>

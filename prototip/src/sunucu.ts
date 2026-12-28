@@ -3,7 +3,7 @@ import { aramaAnahtari, guncelle, sunucudanBaslat, type Durum, type KayitliUrun,
 import type { PazarKaydi } from './analiz'
 import { pdfEkle } from './pdf'
 import type { Rubrik } from './puan'
-import type { Firma, Kanit, Teknik, Tur, Urun } from './veri'
+import type { Firma, Kanit, Model, Teknik, Tur, Urun } from './veri'
 
 // Sunucuyla konuşan tek dosya. Yalnızca giriş yapılmışsa kullanılır.
 interface Kullanim { harcanan: number; sinir: number }
@@ -25,6 +25,8 @@ async function cagir<T>(yol: string, istek?: RequestInit): Promise<T> {
 
 export interface PazarYaniti { veri: PazarKaydi | null; yakin: { hs: string; dunya: number }[] }
 export const pazarGetir = (hs: string) => cagir<PazarYaniti>(`/api/pazar?hs=${encodeURIComponent(hs)}`)
+export interface RehberYaniti { tarih: string; tur: boolean; segmentler: { ad: string; ilgi: string; kayit: number; sehirler: [string, number][] }[] }
+export const segmentGetir = (ulke: string, urun: { ad: string; hs: string; kullanim: string }) => cagir<RehberYaniti>(`/api/segment?${new URLSearchParams({ ulke, ad: urun.ad.slice(0, 200), hs: urun.hs, kullanim: urun.kullanim.slice(0, 500) })}`)
 
 export async function baglan() {
   const { durum, kullanim } = await cagir<{ durum: Partial<Durum> | null; kullanim: Kullanim }>('/api/durum')
@@ -48,7 +50,7 @@ export async function baglan() {
   if (durum?.okumaIsi) okumayiIzle(durum.okumaIsi).catch(() => { /* okuma yarıda kaldıysa yükleme ekranı yeniden açılır */ })
 }
 
-interface OkunanUrun { ad: string; kullanim: string; hs: string; hsAd: string; ozellikler: { ad: string; deger: string; sayfa: number | null }[] }
+interface OkunanUrun { ad: string; kullanim: string; hs: string; hsAd: string; hsOneri: boolean; alici: string; modeller: Model[]; sayfalar: number[]; ozellikler: { ad: string; deger: string; sayfa: number | null }[] }
 interface OkumaYaniti { durum: 'suruyor' | 'bitti' | 'hata'; sonuc: { urunler: OkunanUrun[]; elenen: number }; hata?: string }
 /** Kataloğu sunucuya okutur. Okuma sunucuda sürer; sayfa kapanırsa `okumayiIzle` kaldığı yerden devam eder. */
 export async function katalogYukle(dosya: File): Promise<Urun[]> {
@@ -98,7 +100,7 @@ export async function arastir(urun: KayitliUrun, ulke: string) {
     })
     const { id } = await cagir<{ id: string }>('/api/arama', { method: 'POST', body: JSON.stringify({
       urunId: urun.id, ulke, bilinen,
-      urun: { ad: urun.ad, kullanim: urun.kullanim, hs: tanim.hs, ozellikler: tanim.ozellikler.filter((o) => o.deger).map(({ ad, deger }) => ({ ad, deger })) },
+      urun: { ad: urun.ad, kullanim: [urun.kullanim, urun.alici && `Olası alıcılar: ${urun.alici}`].filter(Boolean).join('\n').slice(0, 600), hs: tanim.hs, ozellikler: tanim.ozellikler.filter((o) => o.deger).slice(0, 20).map(({ ad, deger }) => ({ ad, deger })) },
     }) })
     const is = { id, urunId: urun.id, ulke }
     guncelle({ is }); izle(is)

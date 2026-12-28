@@ -1,6 +1,7 @@
 FROM node:22-alpine
 WORKDIR /uygulama
-COPY sunucu.mjs index.html giris.html pazar.dat pazar.json ./
+COPY sunucu.mjs index.html giris.html tanitim.html onizleme.png pazar.dat pazar.json ./
+COPY firma-verisi ./firma-verisi
 RUN mkdir /veri && chown node:node /veri
 USER node
 VOLUME /veri

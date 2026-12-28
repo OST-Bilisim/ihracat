@@ -17,10 +17,11 @@ export const HamListe = z.object({ firmalar: z.array(HamFirma) })
 export type HamFirma = z.infer<typeof HamFirma>
 
 export interface Gorulen { adresler: Set<string>; sayfalar: Map<string, string> }
-export interface Firma extends Omit<HamFirma, 'teknik' | 'kanit'> {
+export interface Firma extends Omit<HamFirma, 'teknik' | 'kanit' | 'tur'> {
+  tur: HamFirma['tur'] | 'Türü belirsiz'
   guven: 'Yüksek' | 'Orta' | 'Düşük'
   teknik: HamFirma['teknik']
-  kanit: (HamFirma['kanit'][number] & { tarih: string })[]
+  kanit: (Omit<HamFirma['kanit'][number], 'url'> & { url?: string; tarih: string })[]
 }
 
 function coz(adres: string): URL | null {
@@ -32,7 +33,8 @@ export function anahtar(adres: string) {
   return u ? alan(u) + u.pathname.replace(/\/+$/, '') + u.search : ''
 }
 
-const GENEL = new Set('info,sales,sale,office,contact,contacts,contatti,mail,email,vendite,commerciale,export,acquisti,ufficio,uffici,segreteria,amministrazione,marketing,service,support,procurement,purchasing,einkauf,vertrieb,kontakt,biuro,handel,comercial,vanzari,achizitii,hello,admin,general,sekretariat,zakupy,satis,ihracat,azienda,company'.split(','))
+const GENEL = new Set('info,sales,sale,office,contact,contacts,contatti,mail,email,vendite,commerciale,export,acquisti,ufficio,uffici,segreteria,amministrazione,marketing,service,support,procurement,purchasing,einkauf,vertrieb,kontakt,biuro,handel,comercial,vanzari,achizitii,hello,admin,general,sekretariat,zakupy,satis,ihracat,azienda,company,anfrage,buero,buro,zentrale,verkauf,firma,hurt,handlowy,sprzedaz,oferty,zamowienia,secretariat,birou,office,vanzare,ofis,satish,sotuv,zakaz,sbyt,inquiry,inquiries,enquiry,enquiries,trade,import,shop,sklep,negozio,ordini,preventivi,customerservice'.split(','))
+export const genelKutu = (eposta: string) => eposta.split('@')[0].toLowerCase().split(/[._-]/).some((p) => GENEL.has(p.replace(/\d+$/, '')))
 /** ad.soyad@ biçimindeki adres kişiye aittir; saklanmaz. */
 export function kisisel(eposta: string) {
   const parcalar = eposta.split('@')[0].toLowerCase().split(/[._-]/)
