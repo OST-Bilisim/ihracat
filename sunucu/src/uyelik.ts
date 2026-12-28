@@ -74,22 +74,21 @@ export class Uyelik {
 
   // --- Kayıt ve şifre ---
   private yeniId() { return `u${randomBytes(8).toString('hex')}` }
-  /** Doğrulanmamış adresle yeniden kayıt, öncekinin yerine geçer: adresin gerçek sahibi başkasının şifresiyle kalmaz. Doğrulanmış adreste null döner. */
+  /** Adres kayıtlıysa null döner ve var olan hesaba dokunmaz: doğrulanmamış hesap da kullanımdadır. */
   async kaydet(g: { ad: string; firma: string; eposta: string; telefon: string; sifre: string; surum: string; ticari: boolean; ilgi: PaketId | null }): Promise<Uye | null> {
-    const eski = this.epostadan(g.eposta)
-    if (eski?.dogrulandi) return null
-    const id = eski?.id ?? this.yeniId()
+    if (this.epostadan(g.eposta)) return null
+    const id = this.yeniId()
     await this.oturum.sifreYaz(id, g.sifre)
+    if (this.epostadan(g.eposta)) { this.oturum.sil(id); return null } // aynı anda iki kayıt
     const simdi = Date.now(), uyeler = this.uyeler(), hesaplar = this.hesaplar()
-    if (this.epostadan(g.eposta) && !Object.hasOwn(uyeler, id)) return null // aynı anda iki kayıt
-    const uye: Uye = { id, eposta: g.eposta, ad: g.ad, telefon: g.telefon, hesap: id, yetki: 'sahip', kayit: eski?.kayit ?? simdi, dogrulandi: null, sonGiris: null, onay: { surum: g.surum, t: simdi }, ticari: g.ticari ? simdi : null }
+    const uye: Uye = { id, eposta: g.eposta, ad: g.ad, telefon: g.telefon, hesap: id, yetki: 'sahip', kayit: simdi, dogrulandi: null, sonGiris: null, onay: { surum: g.surum, t: simdi }, ticari: g.ticari ? simdi : null }
     this.depo.yaz('uyeler.json', { ...uyeler, [id]: uye })
-    const h: Hesap = Object.hasOwn(hesaplar, id) ? { ...hesaplar[id], firma: g.firma, ilgi: g.ilgi } : {
+    const h: Hesap = {
       id, firma: g.firma, kayit: simdi, ilgi: g.ilgi, paket: 'deneme', baslangic: simdi, bitis: null, indirim: null, fatura: null, ilk: {}, son: {}, sonHareket: simdi,
       takip: { asama: 'Aranmadı', sorumlu: '', hatirlat: '', sonIslem: 0 }, notlar: [], davetler: [],
     }
     this.depo.yaz('hesaplar.json', { ...hesaplar, [id]: h })
-    if (!eski) this.olay(id, id, 'kayit', g.ilgi ? `${PAKETLER[g.ilgi].ad} ile ilgileniyor` : '')
+    this.olay(id, id, 'kayit', g.ilgi ? `${PAKETLER[g.ilgi].ad} ile ilgileniyor` : '')
     return uye
   }
   belirtecVer(id: string, tur: BelirtecTuru, saat: number) {

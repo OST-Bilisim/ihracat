@@ -105,7 +105,7 @@ function Musteriler({ v }: { v: Veri }) {
       {liste.length === 0 ? <p className="ipucu">Bu ölçütlere uyan müşteri yok.</p> : <div className="tablo"><table>
         <thead><tr><th>Müşteri</th><th>Geldiği adım</th><th>Son hareket</th><th>Paket</th><th>Görüşme</th></tr></thead>
         <tbody>{liste.map((m) => <tr key={m.id}>
-          <td><a href={`#musteri-${m.id}`}>{m.firma}</a><small>{m.ad}, {m.telefon}{m.test && ', deneme hesabı'}</small></td>
+          <td><a href={`#musteri-${m.id}`}>{m.firma}</a><small>{m.ad}, {m.telefon}{m.test && ', deneme hesabı'}{!m.dogrulandi && ', e-posta doğrulanmadı'}</small></td>
           <td><span className="yol" aria-hidden="true">{v.adimlar.map((a, i) => <i key={a} className={i <= m.adim ? 'dolu' : ''} />)}</span>{v.adimlar[m.adim]}</td>
           <td>{once(m.sonHareket)}<small>Kayıt: {gun(m.kayit)}</small></td>
           <td>{v.paketler[m.paket]}{m.suresiDoldu ? <small>Süresi doldu</small> : m.bitis && m.paket !== 'deneme' ? <small>{gun(m.bitis)} bitiyor</small> : m.ilgi && <small>{v.paketler[m.ilgi]} ile ilgileniyor</small>}</td>
@@ -129,7 +129,7 @@ function MusteriSayfasi({ id, v, yenile }: { id: string; v: Veri; yenile: () => 
     <>
       <Baslik alt={<>{d.ad}, <a href={`tel:${d.telefon.replace(/[^\d+]/g, '')}`}>{d.telefon}</a>, <a href={`mailto:${d.eposta}`}>{d.eposta}</a></>} yan={<a href="#musteriler">Müşterilere dön</a>}>{d.firma}</Baslik>
       {d.neden && <p className="uyari">{d.neden}</p>}{Hata}
-      {!d.dogrulandi && <div className="dugmeler"><span>E-posta adresi doğrulanmadı, müşteri giriş yapamaz.</span><button disabled={suruyor} onClick={() => yap(yol, { islem: 'onayla' })}>Hesabı elle aç</button></div>}
+      {!d.dogrulandi && <div className="dugmeler"><span>E-posta adresi doğrulanmadı. Müşteri yine de portalı kullanabilir.</span><button disabled={suruyor} onClick={() => yap(yol, { islem: 'onayla' })}>Doğrulandı say</button></div>}
       <div className="iki genis-yan">
         <div>
           <form className="form" onSubmit={birak(async () => { if (await yap(yol, { islem: 'not', metin: not })) setNot('') })}>
@@ -204,7 +204,7 @@ function Ayarlar({ v, yenile }: { v: Veri; yenile: () => void }) {
     <>
       <Baslik>Ayarlar</Baslik>{Hata}
       <section><h2>Kurulum</h2><ul>
-        <li className={k.eposta ? 'durum-iyi' : 'durum-kotu'}>{k.eposta ? 'E-posta gönderimi açık.' : 'E-posta sunucusu tanımlı değil. Yeni kayıtları müşteri sayfasından elle açmanız gerekir.'}</li>
+        <li className={k.eposta ? 'durum-iyi' : 'durum-kotu'}>{k.eposta ? 'E-posta gönderimi açık.' : 'E-posta sunucusu tanımlı değil. Üyeler portala girebilir, ama şifre yenileme ve hatırlatma e-postaları gitmez.'}</li>
         <li className={k.odeme === 'canli' && !k.eksik.length ? 'durum-iyi' : 'durum-kotu'}>{k.odeme === 'yok' ? 'PayTR bilgileri girilmedi. Satın almak isteyenler size talep olarak düşer.' : k.odeme === 'deneme' ? 'PayTR deneme kipinde. Yalnızca deneme hesabı diye işaretlediğiniz müşteriler ödeme sayfasını görür.' : k.eksik.length ? 'PayTR hazır, ama sözleşme bilgileri eksik olduğu için satış kapalı.' : 'PayTR ile canlı satış açık.'}</li>
         {k.eksik.length > 0 && <li className="durum-kotu">Satış sözleşmesinde eksik: {k.eksik.join(', ')}.</li>}</ul></section>
       {v.ayar && <><PaytrAyari a={v.ayar} yenile={yenile} /><PostaAyari a={v.ayar} acik={k.eposta} yenile={yenile} /></>}
@@ -252,7 +252,7 @@ function PostaAyari({ a, acik, yenile }: { a: Ayar; acik: boolean; yenile: () =>
   }
   return (
     <section><h2>E-posta gönderimi</h2>{Hata}{sonuc && <p className="uyari" role="status">{sonuc}</p>}
-      <p>Üyelik onayı, şifre yenileme ve süre hatırlatma e-postaları bu hesaptan gider.</p>
+      <p>E-posta doğrulama, şifre yenileme ve süre hatırlatma e-postaları bu hesaptan gider.</p>
       {!ac ? <button className="metin" onClick={() => setAc(true)}>Bilgileri değiştir</button> : <form className="form kutu" autoComplete="off" onSubmit={kaydet}>
         <div className="yanyana"><label htmlFor="e-sunucu">Giden posta sunucusu (SMTP)<input id="e-sunucu" required maxLength={200} placeholder="mail.firma.com" value={f.sunucu} onChange={(e) => setF({ ...f, sunucu: e.target.value })} /></label>
           <label htmlFor="e-port">Port<input id="e-port" type="number" required min={1} max={65535} value={Number.isNaN(f.port) ? '' : f.port} onChange={(e) => setF({ ...f, port: e.target.valueAsNumber })} /></label></div>

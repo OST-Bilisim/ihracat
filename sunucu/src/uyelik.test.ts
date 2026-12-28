@@ -30,7 +30,7 @@ const baglanti = (konu: RegExp) => new URL(kutu.findLast((p) => konu.test(p.konu
 const girisYap = async (kullanici: string, sifre: string) => { const y = await form('/giris', { kullanici, sifre }); assert.equal(y.status, 303, await y.text()); return y.headers.get('set-cookie')!.split(';')[0] }
 const KAYIT = { ad: 'Ali Veli', firma: 'Fan <A.Ş.>', telefon: '0532 111 22 33', sifre: 'uzun-bir-sifre', kosul: '1', paket: 'basic' }
 async function uyeAc(eposta: string) {
-  assert.equal((await form('/kayit', { ...KAYIT, eposta })).status, 200)
+  assert.equal((await form('/kayit', { ...KAYIT, eposta })).status, 303)
   assert.equal((await form('/dogrula', { k: baglanti(/doğrulayın/).searchParams.get('k')! })).status, 200)
   return { cerez: await girisYap(eposta, KAYIT.sifre), id: uyelik.epostadan(eposta)!.id }
 }
@@ -68,14 +68,25 @@ test('kayıt, doğrulama ve giriş', async () => {
   assert.equal((await form('/kayit', { ...KAYIT, eposta: 'a@fan.com', sifre: 'kisa' })).status, 400)
   assert.equal((await form('/kayit', { ...KAYIT, eposta: 'a@fan.com', kosul: '' })).status, 400)
   const hatali = await (await form('/kayit', { ...KAYIT, eposta: 'bozuk' })).text(); assert.ok(!hatali.includes('<A.Ş.>') && !hatali.includes(KAYIT.sifre))
-  await form('/kayit', { ...KAYIT, eposta: 'A@fan.com', sifre: 'saldirganin-sifresi' }); const eski = baglanti(/doğrulayın/).searchParams.get('k')!
-  assert.ok(kutu.some((p) => p.kime === 'ekip@ornek.test'))
-  assert.equal((await form('/giris', { kullanici: 'a@fan.com', sifre: 'saldirganin-sifresi' })).status, 403)
-  const u = await uyeAc('a@fan.com')
-  assert.equal((await form('/dogrula', { k: eski })).status, 410); assert.equal((await form('/giris', { kullanici: 'a@fan.com', sifre: 'saldirganin-sifresi' })).status, 401)
-  assert.equal(uyelik.hesap(u.id)!.ilgi, 'basic')
-  kutu = []; const y = await form('/kayit', { ...KAYIT, eposta: 'a@fan.com', sifre: 'ele-gecirme-denemesi' })
-  assert.match(await y.text(), /E-postanıza bakın/); assert.match(kutu[0].konu, /Zaten/); await girisYap('a@fan.com', KAYIT.sifre)
+  // Kayıt olan beklemeden girer; doğrulama e-postası ayrıca gider.
+  const y = await form('/kayit', { ...KAYIT, eposta: 'A@fan.com' }); assert.equal(y.status, 303); assert.equal(y.headers.get('location'), '/#paket')
+  const cerez = y.headers.get('set-cookie')!.split(';')[0], u = uyelik.epostadan('a@fan.com')!
+  assert.equal((await api(cerez, '/api/durum')).s, 200); assert.equal(u.dogrulandi, null); assert.ok(kutu.some((p) => p.kime === 'ekip@ornek.test')); assert.equal(uyelik.hesap(u.id)!.ilgi, 'basic')
+  // Doğrulanmamış hesap da kullanımdadır: aynı adresle kayıt şifresini değiştirmez.
+  const ele = await form('/kayit', { ...KAYIT, eposta: 'a@fan.com', sifre: 'ele-gecirme-denemesi' }); assert.equal(ele.status, 409); assert.equal(ele.headers.get('set-cookie'), null)
+  assert.equal((await form('/giris', { kullanici: 'a@fan.com', sifre: 'ele-gecirme-denemesi' })).status, 401); await girisYap('a@fan.com', KAYIT.sifre)
+  assert.equal((await form('/kayit', { ...KAYIT, eposta: 'a@fan.com' })).status, 303); assert.equal(uyelik.hesapUyeleri(u.id).length, 1)
+  const k = baglanti(/doğrulayın/).searchParams.get('k')!
+  assert.equal((await form('/dogrula', { k }, cerez)).headers.get('location'), '/'); assert.ok(uyelik.uye(u.id)!.dogrulandi); assert.equal((await form('/dogrula', { k })).status, 410)
+})
+test('önceki sürümde beklemede kalan kayıt kendi şifresiyle girer', async () => {
+  const u = (await uyelik.kaydet({ ad: 'B', firma: 'Bekleyen', eposta: 'bekleyen@fan.com', telefon: '1', sifre: KAYIT.sifre, surum: 'x', ticari: false, ilgi: null }))!
+  assert.equal(neden(uyelik.hesap(u.id)!, uyelik.haklar(u.id), Date.now() + 2 * 3600_000), 'Kayıt oldu, portala hiç girmedi')
+  const c = await girisYap('bekleyen@fan.com', KAYIT.sifre); assert.equal((await api(c, '/api/durum')).s, 200); assert.equal(neden(uyelik.hesap(u.id)!, uyelik.haklar(u.id), Date.now() + 2 * 3600_000), '')
+})
+test('aynı bağlantıdan saatte en çok 10 kayıt yapılır', async () => {
+  for (let i = 0; i < 10; i++) assert.equal((await form('/kayit', { ...KAYIT, eposta: `cok${i}@fan.com` })).status, 303)
+  assert.equal((await form('/kayit', { ...KAYIT, eposta: 'cok10@fan.com' })).status, 429)
 })
 test('şifre yenileme bağlantısı bir kez çalışır ve eski oturumu kapatır', async () => {
   const u = await uyeAc('sifre@fan.com')

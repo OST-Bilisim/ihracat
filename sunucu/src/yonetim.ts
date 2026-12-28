@@ -13,7 +13,7 @@ const GUN = 864e5
 export const bugunTr = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' })
 
 /** Müşterinin geldiği son adım; panelde bu sırayla görünür. Paket sayfası, denemeyi bitirmeden açıldıysa adım sayılmaz. */
-export const ADIMLAR = [['kayit', 'Kayıt oldu'], ['dogrulandi', 'E-postasını doğruladı'], ['katalog-bitti', 'Katalog okuttu'], ['urun', 'Ürün onayladı'], ['arastirma-bitti', 'Araştırma yaptı'], ['karne', 'Firma karnesi inceledi'], ['paket-inceledi', 'Paketleri inceledi'], ['odeme-tamam', 'Satın aldı']] as const
+export const ADIMLAR = [['kayit', 'Kayıt oldu'], ['katalog-bitti', 'Katalog okuttu'], ['urun', 'Ürün onayladı'], ['arastirma-bitti', 'Araştırma yaptı'], ['karne', 'Firma karnesi inceledi'], ['paket-inceledi', 'Paketleri inceledi'], ['odeme-tamam', 'Satın aldı']] as const
 
 /** Ekibin şimdi ilgilenmesi gereken neden; yoksa boş. Ekip işlem yapınca, yeni bir gelişme olana kadar listeden düşer. */
 export function neden(h: Hesap, hak: { paket: PaketId; suresiDoldu: boolean }, simdi = Date.now()): string {
@@ -30,7 +30,7 @@ export function neden(h: Hesap, hak: { paket: PaketId; suresiDoldu: boolean }, s
   if (yeni(h.ilk['arastirma-bitti'])) return 'Denemeyi tamamladı, paket almadı'
   if (yeni(h.son['katalog-hata']) || yeni(h.son['arastirma-hata'])) return 'Hata aldı'
   if (sonIslem) return ''
-  if (!h.ilk.dogrulandi) return simdi - h.kayit > 3600_000 ? 'E-postasını doğrulamadı' : ''
+  if (!h.son.giris) return simdi - h.kayit > 3600_000 ? 'Kayıt oldu, portala hiç girmedi' : ''
   if (simdi - h.sonHareket < GUN) return ''
   return !h.ilk['katalog-bitti'] ? 'Katalog yüklemedi' : !h.ilk.urun ? 'Ürününü onaylamadı' : 'Araştırma yapmadı'
 }

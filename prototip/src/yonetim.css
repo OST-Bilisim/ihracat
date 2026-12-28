@@ -1,6 +1,6 @@
 main { max-width: 1320px } .ornek a { font-size: 14px }
 .ust { display: flex; flex-wrap: wrap; gap: 12px; align-items: end } .ust label { display: grid; gap: 4px; font-size: 14px } .ust .ara { flex: 1 1 240px } .ust select { width: auto; max-width: 220px }
-.huni { display: grid; grid-template-columns: repeat(8, minmax(96px, 1fr)); width: 100%; overflow-x: auto; border-block: 2px solid var(--ink) }
+.huni { display: grid; grid-template-columns: repeat(7, minmax(96px, 1fr)); width: 100%; overflow-x: auto; border-block: 2px solid var(--ink) }
 .huni button { flex-direction: column; align-items: start; justify-content: space-between; gap: 6px; background: transparent; color: var(--ink); border: 0; border-radius: 0; text-align: left; font-weight: 400; font-size: 14px; padding: 12px 10px } .huni button + button { border-left: 1px solid var(--cizgi) }
 .huni b { font: 700 32px/1 'Barlow Semi Condensed', sans-serif } .huni button[aria-pressed='true'] { background: var(--ink); color: var(--bg) }
 .tablo { width: 100%; overflow-x: auto } .tablo table { min-width: 860px; font-size: 15px } .tablo td { padding-block: 12px } .tablo td small { display: block; color: var(--soluk); font-size: 14px } .tablo td a { font-weight: 600 }

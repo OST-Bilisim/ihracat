@@ -32,7 +32,7 @@ Hepsi isteğe bağlıdır; ayar yapılmadan da site açılır, o özellik kapal�
 
 **1. İlk yönetici.** `docker compose exec uygulama node sunucu.mjs yonetici ADI` şifreyi bir kez gösterir. Panel: `https://ihracatofisim.com/yonetim`. Ekibin geri kalanı panelde Ayarlar sayfasından eklenir. Aynı komut var olan yöneticinin şifresini yeniler.
 
-**2. E-posta.** Panelde Ayarlar, E-posta gönderimi. Kaydedince ekip adresine bir deneme e-postası gider. Bu ayar yoksa yeni üyeler panelde "Hesabı elle aç" ile onaylanır.
+**2. E-posta.** Panelde Ayarlar, E-posta gönderimi. Kaydedince ekip adresine bir deneme e-postası gider. Bu ayar olmadan da yeni üyeler hemen girer; yalnızca doğrulama, şifre yenileme ve hatırlatma e-postaları gitmez.
 
 **3. PayTR.** Panelde Ayarlar, PayTR. Mağaza no, parola ve gizli anahtar PayTR mağaza panelindeki Bilgi sayfasındadır; kaydedince PayTR'ye sorulup denenir. Aynı yerde yazan bildirim adresi PayTR paneline girilir. Bir mağazanın tek bildirim adresi vardır: mağaza başka bir sitede de kullanılıyorsa adresi değiştirmeyin, o sitenin ödemeleri bozulur, PayTR'den ikinci mağaza isteyin. Yeni bilgiler deneme kipinde başlar: yalnızca panelde "Bizim deneme hesabımız" diye işaretlenen müşteri ödeme sayfasını görür ve karttan para çekilmez. Deneme ödemesi "Ödendi (deneme)" görününce "Canlı satışı aç" düğmesine basılır.
 
