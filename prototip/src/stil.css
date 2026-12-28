@@ -125,3 +125,12 @@ main .oncelik { background: var(--kapak); color: #191a18; display: grid; grid-te
 .oneri { display: block; border-left: 3px solid var(--turuncu); padding-left: 10px; font-weight: 400; font-size: 14px; color: var(--soluk) }
 .modeller { display: grid; gap: 12px; margin-top: 36px } .kaydir { overflow-x: auto } .kaydir table { width: max-content; min-width: 100%; font-size: 15px } .kaydir th, .kaydir td { padding: 4px 10px 4px 0; vertical-align: middle; white-space: nowrap }
 .kaydir input { width: auto; padding: 6px 8px; font-size: 15px } .kaydir tbody th, .kaydir thead th:first-child { position: sticky; left: 0; background: var(--bg) }
+
+/* Paketim */
+.sayilar small { font-size: 22px; color: var(--soluk) } input[type='radio'] { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; accent-color: var(--turuncu) }
+.paketler { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; border-block: 2px solid var(--ink) } .paketler > li { display: flex; flex-direction: column; gap: 10px; padding: 20px } .paketler > li + li { border-left: 1px solid var(--cizgi) } .paketler > li.simdiki { background: var(--beton) }
+.paketler h3 { font-size: 26px } .paketler .yer { margin: 0 } .paketler li > ul { flex: 1; font-size: 15px } .paketler li > ul li { padding: 5px 0; border-top: 1px solid var(--cizgi) } .fiyat { font-size: 15px; color: var(--soluk) } .fiyat b { font: 700 28px/1.1 'Barlow Semi Condensed', sans-serif; color: var(--ink) }
+.kutu { background: var(--beton); padding: clamp(18px, 3vw, 32px); display: grid; gap: 16px; max-width: 720px } .kutu button { justify-self: start } .kutu .satir-onay { display: flex } .yanyana { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: end }
+.ozet div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--cizgi) } .ozet dd { text-align: right } .ozet .toplam { font-weight: 600; font-size: 20px } .ozet .toplam dt { font-size: inherit; color: inherit }
+.ekip li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px } .ekip select { width: auto } .arama > label { flex: 1 1 200px } .genislik { width: 100% }
+@media (max-width: 760px) { .paketler { grid-template-columns: minmax(0, 1fr) } .paketler > li + li { border-left: 0; border-top: 2px solid var(--ink) } .yanyana { grid-template-columns: minmax(0, 1fr) } }

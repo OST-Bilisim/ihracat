@@ -4,7 +4,7 @@ V0.2 brifindeki ana akışı gösteren tıklanabilir prototip: ürün ekle, ülk
 
 **Örnek ürünlerin firmaları, ticaret rakamları ve kaynakları kurgudur.** Örnek katalogların PDF'leri `ornek/` içindedir ve sayfadan açılır; `ornek/uret.mjs` ile üretilir, değerleri `src/veri.ts` ile karşılaştırır.
 
-Arayüz `../sunucu` tarafından sunulduğunda kullanıcı kendi PDF kataloğunu okutabilir. Kendi ürünü için firma araştırması yalnızca sunucuda API anahtarı varsa açıktır.
+Arayüz `../sunucu` tarafından sunulduğunda kullanıcı kendi PDF kataloğunu okutabilir. Kendi ürünü için firma araştırmasını da sunucu yapar; ücretsizdir.
 
 ## Çalıştırma
 

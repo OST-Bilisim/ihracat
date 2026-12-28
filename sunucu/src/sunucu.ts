@@ -63,7 +63,7 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
   const yonetimSayfasi = readFileSync(join(statik, 'yonetim.html'))
   const tanitimSayfasi = readFileSync(join(statik, 'tanitim.html')), onizleme = readFileSync(join(statik, 'onizleme.png'))
   const kural = (sayfa: string) => {
-    const betikler = [...sayfa.matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`).join(' ')
+    const betikler = [...sayfa.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`).join(' ')
     return `default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src ${betikler || "'none'"}; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`
   }
   const girisKurali = kural(girisSayfasi), tanitimKurali = kural(tanitimSayfasi.toString('utf8')), yonetimKurali = kural(yonetimSayfasi.toString('utf8')).replace('form-action', "connect-src 'self'; form-action")

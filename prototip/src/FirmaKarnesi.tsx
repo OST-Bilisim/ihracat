@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Baslik, Bilgi, Bilinmiyor, Bos, Rozet } from './ortak'
 import { firmaUyumu } from './Kesif'
 import { firmaBul, git, guncelle, tarihYaz, urunBul, useDurum } from './durum'
+import { olayBildir } from './sunucu'
 import { RET_NEDENLERI, ULKELER } from './veri'
 
 export function FirmaKarnesi({ id }: { id: string }) {
@@ -9,6 +10,8 @@ export function FirmaKarnesi({ id }: { id: string }) {
   const [ret, setRet] = useState(false)
   const f = firmaBul(id)
   const urun = urunler.find((u) => u.id === secili)
+  const gercek = Boolean(f && urun?.tanim)
+  useEffect(() => { if (gercek) olayBildir('karne') }, [id, gercek])
   if (!f || !urun || !f.urun[urun.id]) return <Bos baslik="Firma açılamadı" metin="Firma karnesi, seçtiğiniz ürüne göre hazırlanır." git="kesif" dugme="Firma keşfine git" />
 
   const { bant } = firmaUyumu(f, urun.id)
@@ -40,7 +43,7 @@ export function FirmaKarnesi({ id }: { id: string }) {
           <section className="neden"><h2>Neden önerildi?</h2><p>{uu.neden}</p><p>{f.ozet}</p></section>
           <section>
             <h2>Teknik karşılaştırma</h2>
-            <p>{eslesen ? `${ozellikler.length} özellikten ${eslesen} tanesi kaynakla eşleşti.` : 'Firmanın teknik ihtiyacını gösteren kaynak bulunamadı. Eşleşme ürün grubuna dayanıyor.'}</p>
+            <p>{eslesen ? `${ozellikler.length} özellikten ${eslesen} tanesi kaynakla eşleşti.` : Object.keys(uu.teknik ?? {}).length ? 'Tam eşleşen özellik yok, kısmen uyanlar aşağıda.' : 'Firmanın teknik ihtiyacını gösteren kaynak bulunamadı. Eşleşme ürün grubuna dayanıyor.'}</p>
             <table>
               <thead><tr><th>Özellik</th><th>Sizin ürününüz</th><th>Firmada görülen</th></tr></thead>
               <tbody>{ozellikler.map((o) => {

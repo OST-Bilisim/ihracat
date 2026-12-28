@@ -139,13 +139,13 @@ const json = async (y: Response): Promise<any> => y.json()
 before(async () => {
   const veri = klasor(), statik = klasor()
   writeFileSync(join(statik, 'index.html'), '<html lang="tr">UYGULAMA')
-  writeFileSync(join(statik, 'giris.html'), '<p>{{hata}}</p><input value="{{kullanici}}"><script>1</script>')
+  writeFileSync(join(statik, 'giris.html'), '<title>{{baslik}}</title><body class="{{sinif}}">{{icerik}}<script>1</script>'); writeFileSync(join(statik, 'yonetim.html'), '<script type="module">3</script>')
   writeFileSync(join(statik, 'tanitim.html'), '<h1>TANITIM</h1><script>2</script>'); writeFileSync(join(statik, 'onizleme.png'), 'png')
   sifre = await new Oturum(new Depo(veri)).sifreVer('ost')
   const taklit = taklitClaude().listen(0); await once(taklit, 'listening')
   const okuyucu = taklitOkuyucu().listen(0); await once(okuyucu, 'listening')
   const claude = new Claude(new Anthropic({ apiKey: 'test', baseURL: `http://127.0.0.1:${(taklit.address() as AddressInfo).port}` }), 'claude-opus-5-6')
-  const s = uygulama({ veri, statik, claude, sinir: 20, okuyucu: `http://127.0.0.1:${(okuyucu.address() as AddressInfo).port}`, firmaVerisi: 'yok' }).listen(0); await once(s, 'listening')
+  const s = uygulama({ veri, statik, claude, sinir: 20, okuyucu: `http://127.0.0.1:${(okuyucu.address() as AddressInfo).port}`, firmaVerisi: 'yok', posta: { acik: false, gonder: async () => false }, paytr: null, site: 'https://ornek.test', ekipEposta: [] }).listen(0); await once(s, 'listening')
   taban = `http://127.0.0.1:${(s.address() as AddressInfo).port}`; cerez = ''
   kapat = () => { s.close(); taklit.close(); okuyucu.close() }
 })
