@@ -16,7 +16,7 @@ interface Musteri { id: string; firma: string; ad: string; eposta: string; telef
 interface Odeme { no: string; hesap: string; firma: string; eposta: string; t: number; paket: string; donem: 'ay' | 'yil'; net: number; kdv: number; toplam: number; indirim: number; fatura: { unvan: string; vergiDairesi: string; vergiNo: string; adres: string }; test: boolean; durum: 'bekliyor' | 'odendi' | 'basarisiz' | 'incele' | 'iade'; sonuc?: string; faturaNo?: string }
 interface Sinir { katalog: number; arastirma: number; kisi: number }
 interface Veri { ben: string; rol: 'yonetici' | 'ekip'; adimlar: string[]; asamalar: string[]; bugun: string; paketler: Record<string, string>; sinirlar: Record<string, Sinir>; musteriler: Musteri[]; odemeler: Odeme[]; ekip: { id: string; ad: string; rol: string }[]; kurulum: { eposta: boolean; odeme: 'yok' | 'deneme' | 'canli'; eksik: string[] }; ayar?: Ayar }
-interface Ayar { bildirim: string; denendi: boolean; paytr: { kayitli: boolean; sunucudan: boolean; canli: boolean }; posta: { sunucu: string; port: number; kullanici: string; gonderen: string; yerel: boolean } | null }
+interface Ayar { bildirim: string; olcum: { etiket: string; kayit: string; satis: string; acik: boolean } | null; olcumMetni: boolean; tesekkur: { kayit: string; satis: string }; denendi: boolean; paytr: { kayitli: boolean; sunucudan: boolean; canli: boolean }; posta: { sunucu: string; port: number; kullanici: string; gonderen: string; yerel: boolean } | null }
 interface Detay extends Musteri { hak: { ad: string; sinir: Sinir; kullanilan: { katalog: number; arastirma: number } }; fatura: Odeme['fatura'] | null; indirim: { yuzde: number; bitis: number } | null; adlar: Record<string, string>; notlar: { t: number; kim: string; metin: string }[]; olaylar: { t: number; tur: string; detay: string; kim: string }[]; uyeler: { id: string; ad: string; eposta: string; yetki: string; sonGiris: number | null }[]; odemeler: Odeme[] }
 
 const OLAY: Record<string, string> = {
@@ -208,7 +208,7 @@ function Ayarlar({ v, yenile }: { v: Veri; yenile: () => void }) {
         <li className={k.eposta ? 'durum-iyi' : 'durum-kotu'}>{k.eposta ? 'E-posta gönderimi açık.' : 'E-posta sunucusu tanımlı değil. Üyeler portala girebilir, ama şifre yenileme ve hatırlatma e-postaları gitmez.'}</li>
         <li className={k.odeme === 'canli' && !k.eksik.length ? 'durum-iyi' : 'durum-kotu'}>{k.odeme === 'yok' ? 'PayTR bilgileri girilmedi. Müşteriler paket alamaz, yalnızca ücretsiz deneme açık.' : k.odeme === 'deneme' ? 'PayTR deneme kipinde. Yalnızca deneme hesabı diye işaretlediğiniz müşteriler ödeme sayfasını görür.' : k.eksik.length ? 'PayTR hazır, ama sözleşme bilgileri eksik olduğu için satış kapalı.' : 'PayTR ile canlı satış açık.'}</li>
         {k.eksik.length > 0 && <li className="durum-kotu">Satış sözleşmesinde eksik: {k.eksik.join(', ')}.</li>}</ul></section>
-      {v.ayar && <><PaytrAyari a={v.ayar} yenile={yenile} /><PostaAyari a={v.ayar} acik={k.eposta} yenile={yenile} /></>}
+      {v.ayar && <><PaytrAyari a={v.ayar} yenile={yenile} /><PostaAyari a={v.ayar} acik={k.eposta} yenile={yenile} /><OlcumAyari a={v.ayar} yenile={yenile} /></>}
       <section><h2>Paket sınırları</h2><p>Denemede toplam, diğer paketlerde aylık sayıdır. Değişiklik hemen geçerli olur. Ön sitedeki paket yazısı ayrıdır, onu da güncelletin.</p>
         <div className="tablo"><table><thead><tr><th>Paket</th><th>Katalog</th><th>Araştırma</th><th>Kullanıcı</th><th /></tr></thead><tbody>{Object.entries(v.sinirlar).map(([p, s]) => <SinirSatiri key={p} p={p} ad={v.paketler[p]} s={s} acik={yonetici} yap={yap} />)}</tbody></table></div></section>
       <section><h2>Panele girenler</h2>
@@ -262,6 +262,27 @@ function PostaAyari({ a, acik, yenile }: { a: Ayar; acik: boolean; yenile: () =>
         <label htmlFor="e-gonderen">Gönderen adresi<input id="e-gonderen" type="email" required maxLength={200} value={f.gonderen} onChange={(e) => setF({ ...f, gonderen: e.target.value })} /></label>
         <label className="onay satir-onay" htmlFor="e-yerel"><input id="e-yerel" type="checkbox" checked={f.yerel} onChange={(e) => setF({ ...f, yerel: e.target.checked })} /><span>Sunucu bizim, sertifika hatasını yok say</span></label>
         <div className="dugmeler"><button disabled={suruyor}>{suruyor ? 'Deneniyor…' : 'Kaydet ve dene'}</button>{acik && <button type="button" className="metin" onClick={() => setAc(false)}>Vazgeç</button>}</div></form>}
+    </section>
+  )
+}
+function OlcumAyari({ a, yenile }: { a: Ayar; yenile: () => void }) {
+  const o = a.olcum, { yap, suruyor, Hata } = useIslem(yenile), [f, setF] = useState({ kayit: o?.kayit ?? '', satis: o?.satis ?? '' }), [ac, setAc] = useState(!o)
+  const kod = (ad: 'kayit' | 'satis', etiket: string) => <label htmlFor={`g-${ad}`}>{etiket}<textarea id={`g-${ad}`} required rows={3} maxLength={5000} spellCheck={false} placeholder="AW-123456789/AbCdEfGh" value={f[ad]} onChange={(e) => setF({ ...f, [ad]: e.target.value })} /></label>
+  async function kaydet(e: FormEvent) { e.preventDefault(); if (await yap('/ayar', { islem: 'olcum', etiket: f.kayit, ...f })) setAc(false) }
+  return (
+    <section><h2>Google reklam ölçümü</h2>{Hata}
+      <p>Hangi reklamın kayıt ve satış getirdiğini Google Ads’te gösterir. Yalnızca çerez izni veren ziyaretçiler sayılır, deneme hesaplarınız sayılmaz.</p>
+      {o && !ac ? <>
+        <p><b>{o.acik ? 'Ölçüm açık.' : 'Kodlar kayıtlı, ölçüm kapalı.'}</b> Ücretsiz deneme kaydı: {o.kayit}. Satın alma: {o.satis}.</p>
+        <div className="dugmeler">{o.acik ? <button className="metin" onClick={() => yap('/ayar', { islem: 'olcum-ac', acik: false })}>Ölçümü kapat</button>
+          : !a.olcumMetni ? <span>Çerez ve KVKK metni hukukçu onayını bekliyor. Onaylanan metin yeni sürümle gelince ölçümü buradan açarsınız.</span>
+          : <Eminmi soru="Google Ads kodları doğru mu? Ölçüm hemen başlar." onay={() => yap('/ayar', { islem: 'olcum-ac', acik: true })}>Ölçümü aç</Eminmi>}
+          <button className="metin" onClick={() => { setF({ kayit: o.kayit, satis: o.satis }); setAc(true) }}>Kodları değiştir</button></div>
+      </> : <form className="form kutu" onSubmit={kaydet}>
+        <p>Google Ads’te iki dönüşüm açın: biri “Ücretsiz deneme kaydı”, biri “Satın alma”. Her birinin verdiği etkinlik snippet’ini olduğu gibi yapıştırın.</p>
+        {kod('kayit', 'Ücretsiz deneme kaydı kodu')}{kod('satis', 'Satın alma kodu')}
+        <div className="dugmeler"><button disabled={suruyor}>Kaydet</button>{o && <button type="button" className="metin" onClick={() => setAc(false)}>Vazgeç</button>}</div></form>}
+      <p className="kucuk">Google Ads sayfa adresi isterse: kayıt için {a.tesekkur.kayit}, satış için {a.tesekkur.satis}</p>
     </section>
   )
 }

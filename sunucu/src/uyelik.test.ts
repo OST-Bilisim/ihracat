@@ -10,7 +10,7 @@ import { after, before, beforeEach, test } from 'node:test'
 import { Ayarlar } from './ayarlar.ts'
 import { Depo } from './depo.ts'
 import type { Posta } from './eposta.ts'
-import { METINLER } from './metinler.ts'
+import { METINLER, OLCUM_ONAYI } from './metinler.ts'
 import { Oturum } from './oturum.ts'
 import { ayEkle, PAKETLER, pencere, tutar } from './paketler.ts'
 import { istekFormu, paytrAyari } from './paytr.ts'
@@ -39,8 +39,8 @@ const bildir = (oid: string, status: string, tutar: string, ek: Record<string, s
 
 before(async () => {
   const veri = klasor(), statik = klasor()
-  writeFileSync(join(statik, 'index.html'), '<html lang="tr">UYGULAMA'); writeFileSync(join(statik, 'giris.html'), '<title>{{baslik}}</title><body class="{{sinif}}">{{icerik}}<script>1</script>')
-  writeFileSync(join(statik, 'yonetim.html'), 'YÖNETİM<script type="module">3</script>'); writeFileSync(join(statik, 'tanitim.html'), 'TANITIM'); writeFileSync(join(statik, 'onizleme.png'), 'png')
+  writeFileSync(join(statik, 'index.html'), '<html lang="tr">UYGULAMA'); writeFileSync(join(statik, 'giris.html'), '<head><title>{{baslik}}</title></head><body class="{{sinif}}">{{icerik}}<script>1</script></body>')
+  writeFileSync(join(statik, 'yonetim.html'), 'YÖNETİM<script type="module">3</script>'); writeFileSync(join(statik, 'tanitim.html'), '<html><head></head><body>TANITIM</body></html>'); writeFileSync(join(statik, 'onizleme.png'), 'png')
   const paytr = createServer(async (i, y) => { let g = ''; for await (const p of i) g += p; paytrIstegi = new URLSearchParams(g); y.end(JSON.stringify(paytrYanit)) }).listen(0); await once(paytr, 'listening')
   const okuyucu = taklitOkuyucu().listen(0); await once(okuyucu, 'listening')
   const port = (s: { address(): unknown }) => (s.address() as AddressInfo).port
@@ -201,6 +201,34 @@ test('paket seçerek kayıt olan, ödeyene ya da denemeyi başlatana kadar iş b
   assert.equal(k.toplam, 5400000); assert.equal(k.donem, 'ay', 'Premium yalnızca aylık satılır')
   await bildir(no, 'success', '5400000'); assert.equal(uyelik.haklar(b.id).paket, 'premium'); assert.equal(uyelik.bekleyen(b.id), null); assert.doesNotMatch(await (await istek('/', { cerez: b.cerez })).text(), /data-odeme/)
   assert.ok(kutu.some((p) => /PREMIUM SATILDI/.test(p.konu)))
+})
+test('Google ölçümü yalnızca açılınca ve izin verilince, gerçek kayıt ve satışta çalışır', async () => {
+  const y = await girisYap('olcen', await uyelik.calisanEkle('olcen', 'Ö', 'yonetici')), e = await girisYap('olcen2', await uyelik.calisanEkle('olcen2', 'Ö', 'ekip')), ayar = (g: object, c = y) => api(c, '/api/yonetim/ayar', g)
+  const kod = (k: string) => `<script>gtag('event','conversion',{'send_to':'AW-123456789/${k}','transaction_id':''});</script>`, kabul = '; cerez=kabul'
+  const oku = async (yol: string, cerez = '') => { const r = await istek(yol, { cerez }); return { s: r.status, yer: r.headers.get('location'), csp: r.headers.get('content-security-policy') ?? '', m: await r.text() } }
+  assert.equal((await ayar({ islem: 'olcum', kayit: kod('Kayit1'), satis: kod('Satis1') }, e)).s, 403); assert.equal((await ayar({ islem: 'olcum', kayit: 'x', satis: kod('Satis1') })).s, 400); assert.equal((await ayar({ islem: 'olcum', kayit: kod('Ayni1'), satis: kod('Ayni1') })).s, 400)
+  assert.equal((await ayar({ islem: 'olcum', kayit: kod('Kayit1'), satis: kod('Satis1') })).s, 200)
+  assert.doesNotMatch((await oku('/', 'cerez=kabul')).m, /googletagmanager|cerez-bant/, 'onaylanıp açılmadan hiçbir şey değişmez')
+  assert.equal((await ayar({ islem: 'olcum-ac', acik: true })).s, 409, 'metin onaylanmadan açılmaz'); assert.doesNotMatch((await oku('/cerez')).m, /_gcl_/); OLCUM_ONAYI.aktarim = 'Dayanak.'; await ayar({ islem: 'olcum-ac', acik: true })
+  const ilk = await oku('/?gclid=abc'); assert.match(ilk.m, /cerez-bant/); assert.match(ilk.m, /value="\/\?gclid=abc"/); assert.doesNotMatch(ilk.m + ilk.csp, /googletagmanager/)
+  assert.doesNotMatch((await oku('/', 'cerez=red')).m, /googletagmanager|class="cerez-bant"/)
+  const acik = await oku('/', 'cerez=kabul'); assert.match(acik.m, /gtag\/js\?id=AW-123456789/); assert.match(acik.m, /ad_personalization:'denied'/); assert.match(acik.csp, /script-src 'nonce-/); assert.ok(acik.m.includes(`nonce="${acik.csp.match(/'nonce-([^']+)'/)![1]}"`))
+  for (const yol of ['/kayit', '/giris', '/sifre-yenile?k=gizli', '/cerez']) assert.doesNotMatch((await oku(yol, 'cerez=kabul')).m, /googletagmanager/, yol)
+  const sec = await form('/cerez', { izin: 'kabul', don: '/?gclid=abc' }); assert.equal(sec.headers.get('location'), '/?gclid=abc'); assert.match(sec.headers.get('set-cookie')!, /cerez=kabul/)
+  for (const don of ['//kotu.co', 'https://kotu.co', '/\\kotu.co']) assert.equal((await form('/cerez', { izin: 'red', don })).headers.get('location'), '/')
+  assert.match((await form('/cerez', { izin: 'red' }, '_gcl_aw=1; cerez=kabul')).headers.getSetCookie().join(), /_gcl_aw=; Path=\/; Domain=[^;]+; Max-Age=0/)
+  // Deneme kaydı
+  const k = await form('/kayit', { ...KAYIT, paket: '', eposta: 'reklam@fan.com' }), c = k.headers.get('set-cookie')!.split(';')[0], id = uyelik.epostadan('reklam@fan.com')!.id; assert.equal(k.headers.get('location'), '/hosgeldiniz')
+  const h = await oku('/hosgeldiniz', c + kabul); assert.match(h.m, /AW-123456789\/Kayit1/); assert.doesNotMatch(h.m, /reklam@fan|Ali Veli/); assert.doesNotMatch((await oku('/hosgeldiniz', c)).m, /googletagmanager/)
+  // Ödeme: onaylanmadan ve deneme ödemesinde teşekkür sayfası açılmaz
+  uyelik.hesapYaz(id, () => ({ test: true })); assert.doesNotMatch((await oku('/hosgeldiniz', c + kabul)).m, /googletagmanager/)
+  const no = (await api(c, '/api/satin-al', { paket: 'basic', donem: 'ay', ...FATURA })).v.adres.slice(7); assert.equal((await oku(`/tesekkurler?no=${no}`, c + kabul)).yer, '/')
+  await bildir(no, 'success', '358800'); assert.equal((await oku(`/tesekkurler?no=${no}`, c + kabul)).yer, '/'); assert.match((await oku(`/odeme/${no}/sonuc`, c + kabul)).m, /Ödemeniz alındı/)
+  uyelik.hesapYaz(id, () => ({ test: false })); depo.yaz(`odeme/${no}.json`, { ...depo.oku<any>(`odeme/${no}.json`, null), test: false })
+  assert.equal((await oku(`/odeme/${no}/sonuc`, c)).yer, `/tesekkurler?no=${no}`); const t = await oku(`/tesekkurler?no=${no}`, c + kabul)
+  assert.match(t.m, /AW-123456789\/Satis1/); assert.match(t.m, /"value":2990,"currency":"TRY"/); assert.ok(t.m.includes(no)); assert.doesNotMatch(t.m, /reklam@fan/)
+  assert.equal((await oku(`/tesekkurler?no=${no}`, (await uyeAc('baska@fan.com')).cerez + kabul)).yer, '/')
+  assert.match((await oku('/cerez')).m, /_gcl_au[\s\S]*Dayanak\./); await ayar({ islem: 'olcum-ac', acik: false }); assert.doesNotMatch((await oku('/', 'cerez=kabul')).m, /googletagmanager/)
 })
 test('PayTR ve e-posta ayarı panelden girilir, gizli değerler geri dönmez', async () => {
   const y = await girisYap('patron', await uyelik.calisanEkle('patron', 'Patron', 'yonetici')), e = await girisYap('ekipten', await uyelik.calisanEkle('ekipten', 'Ekip', 'ekip'))

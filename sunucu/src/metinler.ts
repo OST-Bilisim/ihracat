@@ -171,6 +171,30 @@ ${liste(
 <p>Ödemenizle ilgili bir sorun varsa üyelikte kullandığınız e-posta adresinden ${EPOSTA} adresine yazın. Firma adınızı ve ödeme tarihini eklemeniz yeterli.</p>
 `
 
+/**
+ * Yurt dışına aktarımın hukuki dayanağı; cümleyi hukukçu yazacak. Boşken ölçüm panelden açılamaz.
+ * Doldurulurken kvkk metnindeki "reklam amacıyla başkasına vermeyiz" cümlesi ve ön sitedeki eşi de değişmeli, SURUM yükselmeli.
+ */
+export const OLCUM_ONAYI = { aktarim: '' }
+
+const satir = (...h: string[]) => `<tr>${h.map((x) => `<td>${x}</td>`).join('')}</tr>`
+/** Çerez sayfasının metni. Ölçüm metni onaylanana kadar yalnızca bugün geçerli olan kısa hali görünür. */
+export const cerezMetni = () => !OLCUM_ONAYI.aktarim ? '<p>Bu sitede yalnızca zorunlu çerezler kullanılır. Oturumunuzu açık tutar ve çerez tercihinizi hatırlar, izin gerektirmez.</p>' : `
+<p><b>Veri sorumlusu:</b> OST Bilişim Danışmanlık Sanayi ve Ticaret Ltd. Şti. Adres ve iletişim bilgilerimiz <a href="/sozlesme/kvkk">üyelik aydınlatma metnindedir</a>.</p>
+<p><b>Zorunlu çerezler.</b> Oturumunuzu açık tutmak ve çerez tercihinizi hatırlamak için kullanılır. Bunlar için izniniz istenmez. Hukuki sebep, sözleşmenin ifası ve meşru menfaatimizdir (KVKK madde 5/2-c ve 5/2-f).</p>
+<p><b>Ölçüm çerezleri.</b> Google reklamlarımızdan gelen kaç kişinin üye olduğunu ya da paket aldığını ölçer. Yalnızca “Kabul et” derseniz, açık rızanıza dayanarak çalışır (KVKK madde 5/1). Kişiye özel reklam göstermek için kullanmayız.</p>
+<div style="overflow-x:auto"><table><thead><tr><th>Çerez</th><th>Kimin</th><th>Ne için</th><th>Süre</th></tr></thead><tbody>
+${satir('Oturum çerezi', 'İhracat Ofisim', 'Girişinizi açık tutar', '30 gün')}
+${satir('cerez', 'İhracat Ofisim', 'Tercihinizi hatırlar', '180 gün')}
+${satir('_gcl_au, _gcl_aw ve _gcl_ ile başlayan diğerleri', 'Google', 'Reklam tıklamasını üyelik ve satışla eşleştirir', '90 gün')}
+${satir('IDE', 'Google (doubleclick.net)', 'Reklam ölçümü ve güvenlik', '24 ay')}
+${satir('test_cookie', 'Google (doubleclick.net)', 'Tarayıcının çerez kabul edip etmediğine bakar', '15 dakika')}
+</tbody></table></div>
+<p><b>Google’a ne gider?</b> Ana sayfanın, deneme başlangıcı ve ödeme teşekkür sayfalarının adresi, reklam tıklama kimliği, tarayıcı ve IP bilgisi, işlemin türü ve numarası. Satın almada KDV hariç tutar ve para birimi de gider. Adınız, e-postanız, telefonunuz, firmanız ve ürününüz gitmez.</p>
+<p><b>Yurt dışına aktarım.</b> Google bu bilgileri yurt dışındaki sunucularında işleyebilir. ${OLCUM_ONAYI.aktarim}</p>
+<p><b>Tercihinizi değiştirmek.</b> Ana sayfadaki “Çerez tercihi” bağlantısından ya da bu sayfadan izninizi istediğiniz zaman geri alabilirsiniz. Reddettiğinizde sitemizdeki _gcl_ çerezleri silinir. Reddetmeniz siteyi, kaydı ve satın almayı etkilemez.</p>
+<p><b>Haklarınız.</b> KVKK madde 11’deki haklarınız için info@ostbilisim.com adresine yazabilirsiniz.</p>`
+
 export const METINLER: Record<MetinAdi, Metin> = {
   kvkk: { baslik: 'Üyelik için kişisel verilerin korunması aydınlatma metni', surum: SURUM, html: kvkk.trim() },
   kullanim: { baslik: 'Üyelik koşulları', surum: SURUM, html: kullanim.trim() },

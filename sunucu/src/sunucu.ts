@@ -21,6 +21,7 @@ import { katalogOku, type KatalogSonucu } from './katalog.ts'
 import { musteriYollari } from './musteri.ts'
 import { Odemeler } from './odeme.ts'
 import { Oturum } from './oturum.ts'
+import { bant, etiketle, izin } from './olcum.ts'
 import { paytrAyari, type PaytrAyar } from './paytr.ts'
 import { PazarVerisi } from './pazar.ts'
 import { rehberSegmentleri } from './segment.ts'
@@ -74,7 +75,7 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
     return `default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src ${betikler || "'none'"}; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`
   }
   const girisKurali = kural(girisSayfasi), tanitimKurali = kural(tanitimSayfasi.toString('utf8')), yonetimKurali = kural(yonetimSayfasi.toString('utf8')).replace('form-action', "connect-src 'self'; form-action")
-  const satisAcik = tanitimSayfasi.toString('utf8').replace('data-satis="kapali"', 'data-satis="acik"')
+  const tanitimMetni = tanitimSayfasi.toString('utf8'), satisAcik = tanitimMetni.replace('data-satis="kapali"', 'data-satis="acik"')
   const isler = new Map<string, Is>()
   const okumalar = new Map<string, Okuma>()
   const mesgul = new Set<string>()
@@ -84,10 +85,12 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
   function goster(y: ServerResponse, p: HtmlSayfa, durum = 200) {
     const yer: Record<string, string> = { baslik: p.baslik, sinif: p.genis ? 'genis' : '', icerik: p.icerik }
     // Ödeme formu PayTR'nin sayfasıdır ve yalnızca orada çerçeve açılır.
-    y.writeHead(durum, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': `${girisKurali}${p.icerik.includes('<iframe') ? '; frame-src https://www.paytr.com' : ''}`, ...(p.icerik.includes('<iframe') && { 'referrer-policy': 'strict-origin-when-cross-origin' }), ...(p.yenile && { refresh: String(p.yenile) }) })
-      .end(girisSayfasi.replace(/\{\{(baslik|sinif|icerik)\}\}/g, (_, k: string) => yer[k]))
+    const o = p.donusum && ayarlar.olcum, cikti = girisSayfasi.replace(/\{\{(baslik|sinif|icerik)\}\}/g, (_, k: string) => yer[k])
+    const e = o ? etiketle(cikti, girisKurali, o, p.donusum) : { sayfa: cikti, kural: girisKurali }
+    y.writeHead(durum, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': `${e.kural}${p.icerik.includes('<iframe') ? '; frame-src https://www.paytr.com' : ''}`, ...(p.icerik.includes('<iframe') && { 'referrer-policy': 'strict-origin-when-cross-origin' }), ...(p.yenile && { refresh: String(p.yenile) }), ...(p.yonlen && { refresh: `5;url=${p.yonlen}` }) })
+      .end(e.sayfa)
   }
-  const hesapYolu = hesapYollari({ uyelik, oturum, odemeler, posta, site, ekibe, goster })
+  const hesapYolu = hesapYollari({ uyelik, oturum, odemeler, posta, site, olcum: () => ayarlar.olcum, ekibe, goster })
   const musteriYolu = musteriYollari({ uyelik, odemeler, posta, site }), yonetimYolu = yonetimYollari({ uyelik, odemeler, ayarlar, site, ekipEposta })
 
   function yerVar(kim: string, suren: number) {
@@ -240,7 +243,13 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
       if (yol === '/onizleme.png') return y.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' }).end(onizleme)
       if (yol === '/tanitim' || (yol === '/' && !kim)) {
         if (yol === '/') y.removeHeader('x-robots-tag') // tanıtım sayfası arama motorlarına açıktır, portal kapalıdır
-        return y.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': tanitimKurali }).end(odemeler.canli ? satisAcik : tanitimSayfasi)
+        let sayfa = odemeler.canli ? satisAcik : tanitimMetni, kurali = tanitimKurali
+        if (ayarlar.olcum) {
+          const secim = izin(istek.headers.cookie)
+          sayfa = bant(sayfa, secim, istek.url ?? '/') // reklamdan gelen adres (gclid) izinden sonra da korunur
+          if (secim === 'kabul') ({ sayfa, kural: kurali } = etiketle(sayfa, tanitimKurali, ayarlar.olcum))
+        }
+        return y.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': kurali }).end(sayfa)
       }
       if (!kim) return yol.startsWith('/api/') ? json(y, 401, { hata: 'Oturumunuz kapandı. Yeniden giriş yapın.' }) : yonlendir(y, '/giris')
       if (yol === '/api/yonetim' || yol.startsWith('/api/yonetim/')) return await yonetimYolu(istek, y, yol, kim)
