@@ -41,6 +41,11 @@ export function FirmaKarnesi({ id }: { id: string }) {
       <div className="iki karne">
         <div>
           <section className="neden"><h2>Neden önerildi?</h2><p>{uu.neden}</p><p>{f.ozet}</p></section>
+          {uu.olcutler && <section>
+            <h2>Uygunluk değerlendirmesi</h2>
+            <table className="olcutler"><thead><tr><th>Ölçüt</th><th>Durum</th><th>Sitesinde görülen</th></tr></thead>
+              <tbody>{uu.olcutler.map((o) => <tr key={o.ad}><th scope="row">{o.ad}</th><td><span className={`eslesme ${o.durum === 'var' ? 'uyar' : o.durum === 'kismen' ? 'kismen' : 'bilinmiyor'}`}>{o.durum === 'var' ? 'Uygun' : o.durum === 'kismen' ? 'Kısmen' : 'Kanıt yok'}</span></td><td>{o.aciklama}</td></tr>)}</tbody></table>
+          </section>}
           <section>
             <h2>Teknik karşılaştırma</h2>
             <p>{eslesen ? `${ozellikler.length} özellikten ${eslesen} tanesi kaynakla eşleşti.` : Object.keys(uu.teknik ?? {}).length ? 'Tam eşleşen özellik yok, kısmen uyanlar aşağıda.' : 'Firmanın teknik ihtiyacını gösteren kaynak bulunamadı. Eşleşme ürün grubuna dayanıyor.'}</p>

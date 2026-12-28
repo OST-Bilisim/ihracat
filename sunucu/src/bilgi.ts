@@ -26,6 +26,7 @@ const GRUP = {
   mobilya: ['Mobilya toptancıları ve perakende zincirleri, otel ve ofis projesi yüklenicileri, iç mimarlık büroları', 'oteller, ofis projeleri, eğitim kurumları, perakende'],
 }
 export type Grup = keyof typeof GRUP
+export const tipikSektor = (g: Grup) => GRUP[g][1]
 type Tur = [RegExp, string, string, Grup, string] // son alan: terim.ts anahtarı
 // Özelden genele sıralıdır; ilk eşleşen kazanır.
 const TUR_LISTESI: Tur[] = [

@@ -10,7 +10,7 @@ import { Butce, ButceDoldu, MODELLER } from './butce.ts'
 import { ARAMA_PAYI, Claude, type Ilerleme } from './claude.ts'
 import { Depo } from './depo.ts'
 import type { Firma } from './dogrula.ts'
-import { alanAdi, ucretsizAra } from './firma.ts'
+import { alanAdi, elendi, ucretsizAra } from './firma.ts'
 import { Ayarlar } from './ayarlar.ts'
 import { postaci, type Postaci } from './eposta.ts'
 import type { Getir } from './getir.ts'
@@ -34,6 +34,7 @@ const kisa = z.string().max(600)
 const AramaGovdesi = z.object({
   urunId: z.string().max(60), ulkeler: z.array(z.string().refine((k) => Object.hasOwn(ULKELER, k))).min(1).max(20).transform((l) => [...new Set(l)]),
   urun: z.object({ ad: kisa, kullanim: kisa, hs: z.string().max(20), ozellikler: z.array(z.object({ ad: kisa, deger: kisa })).max(20) }),
+  yeniden: z.record(z.string(), z.array(z.string().max(200)).max(100)).optional(), // önceki sürümde bulunup yeniden değerlendirilecek siteler
   bilinen: z.record(z.string(), z.array(z.string().max(200)).max(100)), // ülke başına, zaten listede olan firmalar
 })
 interface Is { id: string; kim: string; urunId: string; ulke: string; durum: 'sirada' | 'suruyor' | 'bitti' | 'hata'; ilerleme: Ilerleme; firmalar: Firma[]; hata?: string }
@@ -183,10 +184,11 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
       const sira = ulkeler.map((ulke, i): Is => ({ id: randomUUID(), kim, urunId, ulke, durum: i ? 'sirada' : 'suruyor', ilerleme: { arama: 0, sayfa: 0, son: '' }, firmalar: [] }))
       for (const a of sira) isler.set(a.id, a)
       const ara = async (a: Is) => {
-        const aranan = { urun, ulke: ULKELER[a.ulke], bilinen: g.data.bilinen[a.ulke] ?? [] }, ilerle = (i: Ilerleme) => { a.ilerleme = i }
+        const aranan = { urun, ulke: ULKELER[a.ulke], bilinen: g.data.bilinen[a.ulke] ?? [], yeniden: g.data.yeniden?.[a.ulke] ?? [] }, ilerle = (i: Ilerleme) => { a.ilerleme = i }
         if (claude) return butceyle(ARAMA_PAYI, (harca) => claude.firmaAra(aranan, tarih, harca, ilerle))
         const anahtar = [kim, urunId, a.ulke, urun.ad, urun.hs].join('|'), atla = bakilan.get(anahtar) ?? new Set<string>()
         for (const b of aranan.bilinen) { const u = /\((https?:\/\/[^)]+)\)$/.exec(b)?.[1]; if (u && URL.canParse(u)) atla.add(alanAdi(u)) }
+        for (const u of aranan.yeniden) if (URL.canParse(u)) atla.delete(alanAdi(u))
         const firmalar = await ucretsizAra(firmaVerisi, aranan, { ulkeKodu: a.ulke, atla }, tarih, ilerle, getir)
         bakilan.set(anahtar, atla)
         return firmalar
@@ -203,10 +205,11 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
           } catch (e) { son = { durum: 'hata', firmalar: [], hata: hataMetni(e)[1] } }
           Object.assign(a, son)
           try {
-            // Hak yalnızca firma bulunan araştırmada kullanılmış sayılır.
-            if (son.firmalar.length) haklar[i].tamam(); else haklar[i].birak()
+            const bulunan = son.firmalar.filter((f) => !elendi(f)).length
+            // Hak yalnızca uygun firma bulunan araştırmada kullanılmış sayılır.
+            if (bulunan) haklar[i].tamam(); else haklar[i].birak()
             depo.yaz(`arama/${a.id}.json`, a); isler.delete(a.id)
-            uyelik.olay(kim, kisi, son.hata ? 'arastirma-hata' : 'arastirma-bitti', `${ne}: ${son.hata ?? `${son.firmalar.length} firma`}`)
+            uyelik.olay(kim, kisi, son.hata ? 'arastirma-hata' : 'arastirma-bitti', `${ne}: ${son.hata ?? `${bulunan} firma`}`)
           } catch (e) { console.error(e) }
         }
       }

@@ -128,8 +128,9 @@ function GercekArama({ urun }: { urun: KayitliUrun }) {
   const ulkeler = gecerliUlkeler(urun, tumUlkeler), n = ulkeler.length, suruyor = isler.length > 0
   useEffect(() => { if (UYE && !isler.length) hakGetir().then(setKalan, () => { /* sayı gösterilmez; sınırı sunucu denetler */ }) }, [isler.length])
   const ad = (k: string) => ULKELER.find((u) => u.kod === k)!.ad
-  const varOlan = (k: string) => bulunan.some((f) => f.ulke === k && f.urun[urun.id])
+  const varOlan = (k: string) => bulunan.some((f) => f.ulke === k && f.urun[urun.id] && firmaUyumu(f, urun.id).bant !== 'liste-disi')
   const bosDonen = suruyor ? [] : ulkeler.filter((k) => !varOlan(k) && arananlar.includes(aramaAnahtari(urun.id, [k])))
+  const eskiVar = !ARAMA_UCRETLI && n > 0 && ulkeler.every(varOlan) && bulunan.some((f) => ulkeler.includes(f.ulke) && f.urun[urun.id] && !f.urun[urun.id].olcutler)
   const asiyor = kalan !== null && kalan > 0 && n > kalan
   return (
     <>
@@ -155,8 +156,9 @@ function GercekArama({ urun }: { urun: KayitliUrun }) {
           <p className="kucuk">Ülkeler sırayla araştırılır, her biri {ARAMA_UCRETLI ? 'birkaç dakika' : 'en çok üç dakika'} sürebilir. Biten ülkenin firmaları aşağıya eklenir. Sayfadan ayrılabilirsiniz.</p>
         </section>
       )}
+      {!suruyor && eskiVar && <p className="ipucu">Bu listedeki bazı firmalar eski yöntemle bulundu. “Daha fazla firma ara” düğmesi önce onları yeniden değerlendirir, uygun olmayanları listeden çıkarır.</p>}
       {bosDonen.length > 0 && <p className="ipucu">{bosDonen.map(ad).join(', ')} için uygun firma bulunamadı. Ürün adını daha genel yazıp (örneğin “küresel vana”) ya da başka bir ülke seçip yeniden deneyebilirsiniz.</p>}
-      {!suruyor && !ARAMA_UCRETLI && <p className="ipucu">Aday firmalar <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer">Overture Maps</a> açık firma rehberinden seçilir, her firmanın kendi sitesi düğmeye bastığınız anda açılıp ürününüz orada aranır. Her ülkede 90’a kadar siteye bakılır.</p>}
+      {!suruyor && !ARAMA_UCRETLI && <p className="ipucu">Aday firmalar <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer">Overture Maps</a> açık firma rehberinden seçilir, her firmanın kendi sitesi düğmeye bastığınız anda açılır. Uygunluk; ürün kategorisi, teknik özellikler, kullanım alanı, ticari rol ve firmanın ana işine göre değerlendirilir. Her ülkede 90’a kadar siteye bakılır.</p>}
       {!suruyor && ARAMA_UCRETLI && !UYE && <p className="ipucu">Her araştırma Claude API hesabınızdan ücret düşer. Bu ay {kullanim.harcanan.toLocaleString('tr', { maximumFractionDigits: 2 })} $ kullanıldı, sınır {kullanim.sinir.toLocaleString('tr')} $.</p>}
     </>
   )

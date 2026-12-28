@@ -1,12 +1,14 @@
 // Ücretsiz firma araştırması. Adaylar açık firma rehberinden (Overture Maps) seçilir, her birinin kendi sitesi o anda
-// açılır ve ürünün o dildeki karşılığı aranır. Sitesi açılmayan firma yazılmaz; metinler siteden alınır, tahmin edilmez.
+// açılır ve ürünün o dildeki karşılığı aranır. Uygunluk sözcüğün kaç kez geçtiğine değil beş ölçüte bakar: ürün kategorisi,
+// teknik özellik, kullanım alanı, firmanın ticari rolü ve ana işinin alıcı profiline uyması. Sitesi açılmayan firma yazılmaz; metinler siteden alınır, tahmin edilmez.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setImmediate as soluk } from 'node:timers/promises'
 import { gunzipSync } from 'node:zlib'
-import { aramaTuru, type Grup } from './bilgi.ts'
+import { aramaTuru, tipikSektor, type Grup } from './bilgi.ts'
 import type { AramaIstegi, Ilerleme } from './claude.ts'
-import { genelKutu, kisisel, type Firma } from './dogrula.ts'
+import { alanAdiTr, anaIs, cevre, kullanimEsle } from './faaliyet.ts'
+import { genelKutu, kisisel, type Firma, type Olcut } from './dogrula.ts'
 import { getir as webGetir, yasaklar, type Getir } from './getir.ts'
 import { Bildirim } from './hata.ts'
 import { duz, terimler, type Terimler } from './terim.ts'
@@ -47,12 +49,15 @@ export const ILGI: Record<Grup, [string, string]> = {
 const ILGILI: Record<string, RegExp> = Object.fromEntries(Object.entries(ILGI).map(([g, [, k]]) => [g, new RegExp(k)]))
 const TICARET = /distrib|handel|commerc|trad(e|ing)|import|export|hurt|ingrosso|wholesale|grosshandel|angro|supply|vertrieb|forniture|торг|снаб|дистриб|ticaret|savdo/
 
+type Cevre = ReturnType<typeof cevre>
+/** Bulunan sözcük başka bir işin de adıysa doğru; "шаровый кран" gibi açık adlar değildir. */
+const ciftMi = (t: Terimler, m: string) => { if (!t.cift) return false; t.cift.lastIndex = 0; return t.cift.exec(m)?.[0].length === m.length }
 interface Aday { ad: string; sehir: string; site: string; grup: string; puan: number; adinda: boolean }
 export const alanAdi = (u: string) => new URL(u).hostname.replace(/^www\./, '')
 /** Aynı puandakiler arasında sıra sabit ama rastgele görünümlüdür; hep aynı harfle başlayan firmalar gelmez. */
 function karma(m: string) { let h = 2166136261; for (let i = 0; i < m.length; i++) h = Math.imul(h ^ m.charCodeAt(i), 16777619); return h >>> 0 }
 
-async function adaylar(klasor: string, ulke: string, grup: Grup, t: Terimler, atla: Set<string>): Promise<Aday[]> {
+async function adaylar(klasor: string, ulke: string, grup: Grup, t: Terimler, c: Cevre, atla: Set<string>, yeniden: Set<string>): Promise<Aday[]> {
   const agirlik = Object.fromEntries(ILGI[grup][0].split(' ').map((x) => [x[0], Number(x.slice(1))]))
   const satirlar = gunzipSync(readFileSync(join(klasor, `${ulke}.tsv.gz`))).toString('utf8').split('\n')
   const liste: Aday[] = []
@@ -60,13 +65,17 @@ async function adaylar(klasor: string, ulke: string, grup: Grup, t: Terimler, at
     if (i % 4000 === 0) await soluk() // büyük ülkede site diğer isteklere yanıt vermeyi sürdürür
     const [g, ad, sehir, site] = satirlar[i].split('\t')
     if (!site || atla.has(alanAdi(site))) continue
-    const m = duz(ad)
+    const m = duz(ad), eski = yeniden.size > 0 && yeniden.has(alanAdi(site))
     t.asil.lastIndex = 0
+    if (eski) { liste.push({ ad, sehir, site, grup: g, puan: 100, adinda: false }); continue }
     let puan = agirlik[g] ?? 0
-    const adinda = t.asil.test(m)
+    const gecen = t.asil.exec(m)?.[0], adinda = Boolean(gecen && !ciftMi(t, gecen))
     if (adinda) puan += 6
+    else if (gecen) puan += 2 // "Kran servis" vana da satabilir, vinç de kiralayabilir
     else if (t.yakin && ((t.yakin.lastIndex = 0), t.yakin.test(m))) puan += 5
     if (ILGILI[grup].test(m)) puan += 4
+    if (puan < 1) continue
+    if (!adinda && c.yabanci.test(m)) puan -= 6
     if (puan < 1) continue
     if (TICARET.test(m)) puan += 2
     liste.push({ ad, sehir, site, grup: g, puan, adinda })
@@ -98,7 +107,7 @@ function at(html: string, ac: string, kapa: string) {
   return cikti.join('')
 }
 const yazisi = (h: string) => coz(h.replace(/<[^<>]{0,5000}>/g, ' ')).replace(/\s+/g, ' ').trim()
-interface Okunan { url: string; metin: string; duz: string; baslik: string; tanitim: string; baglar: { url: string; ad: string }[]; eposta: string[]; tel: string[] }
+interface Okunan { url: string; basliklar: string; metin: string; duz: string; baslik: string; tanitim: string; baglar: { url: string; ad: string }[]; eposta: string[]; tel: string[] }
 export function sayfaOku(url: string, html: string): Okunan {
   let h = html
   for (const [a, b] of [['<!--', '-->'], ['<script', '</script>'], ['<style', '</style>'], ['<svg', '</svg>'], ['<noscript', '</noscript>']]) h = at(h, a, b)
@@ -119,7 +128,8 @@ export function sayfaOku(url: string, html: string): Okunan {
   eposta.push(...(metin.match(/[\w.+-]{1,40}@[\w-]{1,60}(?:\.[\w-]{2,20}){1,3}/g) ?? []))
   tel.push(...(metin.match(/(?:\+|\b00)\d[\d ()./-]{7,18}\d/g) ?? []))
   for (const m of metin.matchAll(/(?:\btel(?:efono?|efon)?|phone|fon|тел(?:ефон)?)\.?\s?:?\s?(\(?0\d[\d ()./-]{5,16}\d)/giu)) tel.push(m[1])
-  return { url, metin, duz: duz(metin), baslik, tanitim, baglar, eposta, tel }
+  const basliklar = [...h.matchAll(/<h[1-3]\b[^<>]{0,1000}>/gi)].slice(0, 40).map((m) => { const son = h.indexOf('</h', m.index); return son > 0 && son - m.index < 2000 ? yazisi(h.slice(m.index, son)) : '' }).join(' . ')
+  return { url, basliklar, metin, duz: duz(metin), baslik, tanitim, baglar, eposta, tel }
 }
 
 /** Yalnızca genel kutular (info@, sales@) ve firmanın kendi adını taşıyan adresler; kişiye ait olabilecek adres alınmaz. */
@@ -154,16 +164,19 @@ const ROL = {
 }
 const say = (m: string, r: RegExp) => { r.lastIndex = 0; let n = 0; while (n < 50 && r.exec(m)) n++; return n }
 
-function rolBul(metin: string, terim: RegExp, varsayilan: Firma['tur']): Firma['tur'] {
-  const dagitici = say(metin, ROL.dagitici), toptan = say(metin, ROL.toptan), proje = say(metin, ROL.proje), uretici = say(metin, ROL.uretici)
+const MAKINE = /machin|macchin|maschin|maszyn|masini|utilaje|equipment|apparat|impianti|anlagen|urzadzen|echipament|оборудован|машин|станк|установк|avadanliq|dezgah|qurgu|uskuna|stanok/
+function rolBul(metin: string, vitrin: string, terim: RegExp, c: Cevre, varsayilan: Firma['tur']): Firma['tur'] {
+  const yaninda = (r: RegExp, k: RegExp, once: number, sonra: number) => { r.lastIndex = 0; let n = 0; for (let m; n < 20 && (m = r.exec(metin));) { k.lastIndex = 0; if (k.test(metin.slice(Math.max(0, m.index - once), m.index + m[0].length + sonra))) n++ } return n }
+  // Satıcılık sözü ürünün alanıyla yan yana ya da tanıtımda geçmelidir; başka bir işin "dealer" sözü sayılmaz.
+  const satar = (r: RegExp) => say(vitrin, r) + yaninda(r, c.kendi, 100, 120)
+  const dagitici = satar(ROL.dagitici), toptan = satar(ROL.toptan), proje = say(metin, ROL.proje), uretici = say(metin, ROL.uretici)
   // "Produttore di valvole": üretici sözü ürünle yan yana geçiyorsa firma rakip olabilir.
-  let yanyana = 0; ROL.uretici.lastIndex = 0
-  for (let m; yanyana < 20 && (m = ROL.uretici.exec(metin));) { terim.lastIndex = 0; if (terim.test(metin.slice(Math.max(0, m.index - 30), m.index + m[0].length + 40))) yanyana++ }
+  const yanyana = yaninda(ROL.uretici, terim, 30, 40)
   if (yanyana && yanyana >= dagitici + toptan) return 'Rakip üretici'
   if (dagitici) return 'Distribütör'
   if (toptan) return 'Toptancı'
   if (proje > 1) return 'Proje firması'
-  if (uretici > 1) return 'Makine üreticisi (OEM)'
+  if (uretici > 1 && yaninda(ROL.uretici, MAKINE, 60, 80)) return 'Makine üreticisi (OEM)'
   return varsayilan
 }
 const ROL_PUANI: Record<Firma['tur'], Firma['rolPuani']> = { Distribütör: 100, 'Proje firması': 75, 'Makine üreticisi (OEM)': 75, Toptancı: 50, 'Türü belirsiz': 50, Perakendeci: 25, 'Rakip üretici': 0 }
@@ -187,8 +200,8 @@ const alinti = (s: Okunan, i: number, boy: number) => {
   return `${a ? '…' : ''}${s.metin.slice(a, b).trim()}${b < s.metin.length ? '…' : ''}`
 }
 
-type Sonuc = { firma: Firma; urunVar: boolean } | null
-async function siteyeBak(a: Aday, ulke: string, t: Terimler, istek: AramaIstegi, tarih: string, rehber: string, getir: Getir, sayac: () => void): Promise<Sonuc> {
+type Sonuc = { firma: Firma; durum: 'uygun' | 'yedek' | 'uymaz' } | null
+async function siteyeBak(a: Aday, ulke: string, t: Terimler, c: Cevre, tur_: { grup: Grup; terim: string }, istek: AramaIstegi, tarih: string, rehber: string, getir: Getir, sayac: () => void): Promise<Sonuc> {
   const ac = async (u: string) => { const s = await getir(u); if (!s) return null; sayac(); return sayfaOku(s.url, s.html) }
   const ev = await ac(a.site)
   if (!ev || ev.metin.length < 250) return null
@@ -202,32 +215,57 @@ async function siteyeBak(a: Aday, ulke: string, t: Terimler, istek: AramaIstegi,
   const sayfalar = [ev]
   for (const u of new Set([urunBagi?.url, iletisimBagi?.url])) if (u && u !== ev.url) { const s = await ac(u); if (s && alanAdi(s.url) === alanAdi(ev.url)) sayfalar.push(s) }
 
+  const tumu = sayfalar.map((s) => s.duz).join('\n'), vitrin = duz([a.ad, ev.baslik, ev.tanitim, ...sayfalar.map((s) => s.basliklar), ...ev.baglar.slice(0, 80).map((b) => b.ad)].join(' . '))
+  const is = anaIs(tumu, vitrin, tur_.grup, tur_.terim)
+  /** İki anlamlı ad, yanında ürünün kendi alanından başka bir söz varsa ve yabancı bir işin sözü yoksa ürün adıdır. */
+  const gercek = (metin: string, i: number, m: string) => {
+    if (!ciftMi(t, m)) return true
+    const cevresi = (n: number) => (metin.slice(Math.max(0, i - n), i) + ' ' + metin.slice(i + m.length, i + m.length + n)).replaceAll(m, ' ')
+    return c.kendi.test(cevresi(120)) && !c.yabanci.test(cevresi(40)) && !c.yabanci.test(metin.slice(Math.max(0, i - 25), i + m.length + 25))
+  }
   const bul = (r: RegExp | null) => {
     if (!r) return null
-    let n = 0, ilk: { s: Okunan; i: number; m: string } | null = null
-    for (const s of [...sayfalar].sort((x) => (x.url === urunBagi?.url ? -1 : 1))) { r.lastIndex = 0; for (let m; n < 30 && (m = r.exec(s.duz));) { n++; ilk ??= { s, i: m.index, m: s.metin.slice(m.index, m.index + m[0].length) } } }
-    return ilk && { ...ilk, n }
+    let anlamsiz = ''
+    for (const s of [...sayfalar].sort((x) => (x.url === urunBagi?.url ? -1 : 1))) {
+      let n = 0; r.lastIndex = 0
+      for (let m; n < 60 && (m = r.exec(s.duz)); n++) { if (gercek(s.duz, m.index, m[0])) return { s, i: m.index, m: s.metin.slice(m.index, m.index + m[0].length), anlamsiz: '' }; anlamsiz ||= s.metin.slice(m.index, m.index + m[0].length) }
+    }
+    return anlamsiz ? { s: ev, i: 0, m: '', anlamsiz } : null
   }
-  const asil = bul(t.asil), yakin = asil ? null : bul(t.yakin), iz = asil ?? yakin
-  const tumu = sayfalar.map((s) => s.duz).join('\n')
-  const tur = rolBul(tumu, asil ? t.asil : t.yakin ?? t.asil, GRUPLAR[a.grup][1])
+  const asilIz = bul(t.asil), asil = asilIz?.m ? asilIz : null, yakinIz = asil ? null : bul(t.yakin), yakin = yakinIz?.m ? yakinIz : null, iz = asil ?? yakin
+  // Öne çıkıyor: ürün başlıkta, tanıtımda ya da menüde; yazının içinde bir kez anılmak yetmez.
+  const one = Boolean(asil && [...vitrin.matchAll(t.asil)].some((m) => !ciftMi(t, m[0]) || is.tur === 'kendi' || is.tur === 'komsu'))
   const eposta = genelEposta(sayfalar.flatMap((s) => s.eposta), ev.url), telefon = sabitHat(sayfalar.flatMap((s) => s.tel), ulke)
   const iletisim = iletisimBagi && sayfalar.some((s) => s.url === iletisimBagi.url) ? iletisimBagi.url : null
-  const guclu = asil && (asil.n > 2 || var_(duz(ev.baslik + ev.tanitim), t.asil) || (urunBagi && var_(duz(urunBagi.ad), t.asil)))
+  const tur = rolBul(tumu, vitrin, asil ? t.asil : t.yakin ?? t.asil, c, is.tur === 'yabanci' ? 'Türü belirsiz' : GRUPLAR[a.grup][1])
+  const teknik = iz && is.tur !== 'yabanci' ? teknikEsle(istek.urun.ozellikler, sayfalar) : []
+  const kullanim = kullanimEsle(istek.urun.kullanim, tipikSektor(tur_.grup), tumu)
   const faaliyet = a.grup === 'z' ? null : `Açık firma rehberindeki faaliyet grubu: ${GRUPLAR[a.grup][0]}.`
   const tanitim = ev.tanitim.length > 30 ? ev.tanitim : ev.baslik
-  const neden = asil ? `Sitesinde ürününüzün karşılığı ${asil.n > 1 ? `${asil.n >= 30 ? '30’dan fazla' : asil.n} kez` : 'bir kez'} geçiyor: “${alinti(asil.s, asil.i, asil.m.length)}”`
+  const isAdi = is.alan && alanAdiTr(is.alan), destek = teknik.length > 0 || kullanim.gorulen.length > 0, baska = asilIz?.anlamsiz || yakinIz?.anlamsiz
+  const urunPuani: Firma['urunPuani'] = is.tur === 'yabanci' ? 25 : !one || is.tur === 'belirsiz' || !destek ? 50 : is.tur === 'kendi' && tur !== 'Türü belirsiz' ? 100 : 75
+  if (!iz && is.tur !== 'yabanci' && is.tur !== 'kendi') return null // ne ürün ne de ilgili bir iş görüldü
+  const olcutler: Olcut[] = [
+    { ad: 'Ürün kategorisi', durum: is.tur === 'yabanci' ? 'yok' : one ? 'var' : iz ? 'kismen' : 'yok', aciklama: is.tur === 'yabanci' ? 'Ürününüzün kategorisi bu firmanın işi değil.' : one ? `“${asil!.m}” başlık, tanıtım veya menüde yer alıyor.` : asil ? `“${asil.m}” yalnızca yazının içinde geçiyor.` : yakin ? `Yakın bir ürün grubu var: “${yakin.m}”.` : 'Açılan sayfalarda ürününüz görülmedi.' },
+    { ad: 'Teknik özellikler', durum: teknik.some((x) => x.uyum === 'uyar') ? 'var' : teknik.length ? 'kismen' : 'yok', aciklama: teknik.length ? teknik.map((x) => `${x.ozellik}: ${x.deger}`).join('. ') + '.' : 'Sitesinde ürününüzle karşılaştırılabilen bir değer görülmedi.' },
+    { ad: 'Kullanım alanı', durum: kullanim.gorulen.length > 1 || (kullanim.gorulen.length && kullanim.aranan.length === 1) ? 'var' : kullanim.gorulen.length ? 'kismen' : 'yok', aciklama: kullanim.gorulen.length ? `Ortak alan: ${kullanim.gorulen.join(', ')}.` : 'Ürününüzün kullanıldığı sektörlerden biri sitesinde görülmedi.' },
+    { ad: 'Ticari rol', durum: tur === 'Türü belirsiz' ? 'yok' : ROL_PUANI[tur]! >= 50 ? 'var' : 'kismen', aciklama: tur === 'Türü belirsiz' ? 'Satıcı mı, uygulayıcı mı olduğu sitesinden anlaşılmadı.' : `${tur} olarak görünüyor.` },
+    { ad: 'Satın alma profili', durum: is.tur === 'kendi' ? 'var' : is.tur === 'komsu' ? 'kismen' : 'yok', aciklama: is.tur === 'belirsiz' ? 'Firmanın ana işi sitesinden anlaşılmadı.' : `Ana işi: ${isAdi}. ${is.tur === 'kendi' ? 'Bu alandaki firmalar ürününüzü alır ya da satar.' : is.tur === 'komsu' ? 'Bu alandaki firmalar ürününüze ihtiyaç duyabilir.' : 'Bu alandaki firmalar ürününüzün alıcısı değildir.'}` },
+  ]
+  const neden = is.tur === 'yabanci' ? `Ana işi ürününüzle ilgili değil: ${isAdi}.${baska ? ` Sitesindeki “${baska}” sözü ürününüz anlamında kullanılmıyor.` : ''}`
+    : one ? `Ürününüzün karşılığı öne çıkan ürünleri arasında: “${alinti(asil!.s, asil!.i, asil!.m.length)}”${isAdi ? ` Ana işi: ${isAdi}.` : ''}`
+    : asil ? `Ürününüzün adı sitesinde geçiyor ama öne çıkan ürünü olduğu görülmedi: “${alinti(asil.s, asil.i, asil.m.length)}”`
     : yakin ? `Sitesinde ürününüzün adı görülmedi, ama yakın bir ürün grubu var: “${alinti(yakin.s, yakin.i, yakin.m.length)}”`
-    : `Sitesinin açılan sayfalarında ürününüzün adı görülmedi. ${faaliyet ?? 'Adı ilgili sektörü gösteriyor.'}`
+    : `Sitesinin açılan sayfalarında ürününüzün adı görülmedi. Ana işi: ${isAdi}.`
   return {
-    urunVar: Boolean(iz),
+    durum: is.tur === 'yabanci' ? 'uymaz' : iz ? 'uygun' : 'yedek',
     firma: {
-      ad: a.ad, sehir: a.sehir || null, tur, site: new URL(ev.url).origin, rolPuani: ROL_PUANI[tur], urunPuani: guclu ? 100 : asil ? 75 : 50, urunNedeni: neden,
+      ad: a.ad, sehir: a.sehir || null, tur, site: new URL(ev.url).origin, rolPuani: ROL_PUANI[tur], urunPuani, urunNedeni: neden, olcutler,
       ozet: tanitim ? `Kendi sitesindeki tanıtımı: “${tanitim.length > 220 ? tanitim.slice(0, 220).replace(/\s\S*$/, '') + '…' : tanitim}”` : faaliyet ?? '',
-      guven: guclu && (eposta || telefon) ? 'Yüksek' : iz ? 'Orta' : 'Düşük', teknik: iz ? teknikEsle(istek.urun.ozellikler, sayfalar) : [], sinyal: null, olcek: null,
+      guven: urunPuani === 100 && (eposta || telefon) ? 'Yüksek' : iz && urunPuani! >= 50 && is.tur !== 'belirsiz' ? 'Orta' : 'Düşük', teknik, sinyal: null, olcek: null,
       eposta, telefon, iletisimSayfasi: iletisim,
       kanit: [
-        { iddia: iz ? `“${iz.m}” sözü bu sayfada geçiyor` : 'Firmanın sitesi açıldı, faal görünüyor', url: iz ? iz.s.url : ev.url, tur: 'Firma sitesi', tarih },
+        { iddia: iz && is.tur !== 'yabanci' ? `“${iz.m}” bu sayfada yer alıyor` : 'Firmanın sitesi açıldı, faal görünüyor', url: iz && is.tur !== 'yabanci' ? iz.s.url : ev.url, tur: 'Firma sitesi', tarih },
         ...(iletisim && (eposta || telefon) ? [{ iddia: 'Genel iletişim bilgisi', url: iletisim, tur: 'Firma sitesi' as const, tarih }] : []),
         { iddia: `Overture Maps açık firma rehberinde kayıtlı${a.sehir ? ` (${a.sehir})` : ''}`, url: 'https://docs.overturemaps.org/attribution/', tur: 'Sektör rehberi', tarih: rehber },
       ],
@@ -237,26 +275,31 @@ async function siteyeBak(a: Aday, ulke: string, t: Terimler, istek: AramaIstegi,
 const decode = (u: string) => { try { return decodeURIComponent(new URL(u).pathname) } catch { return u } }
 
 export interface AramaKimligi { ulkeKodu: string; atla: Set<string> }
+/** Ana işi ürüne yabancı olduğu için elenen firma; listede nedeniyle durur, aday sayılmaz. */
+export const elendi = (f: Firma) => f.urunPuani !== null && f.urunPuani < 50
 /** `atla` bakılan alan adlarını tutar ve büyür; "daha fazla firma ara" aynı siteleri yeniden açmaz. */
 export async function ucretsizAra(klasor: string, istek: AramaIstegi, { ulkeKodu, atla }: AramaKimligi, tarih: string, ilerle: (i: Ilerleme) => void, getir: Getir = webGetir): Promise<Firma[]> {
   const tur = aramaTuru(istek.urun.ad, istek.urun.hs, istek.urun.kullanim)
   if (!tur) throw new Bildirim('Ürünün türü tanınmadı. Ürün adını daha açık yazın (örneğin “küresel vana”) ya da HS kodunu girin, sonra yeniden deneyin.')
-  const t = terimler(tur.terim, ulkeKodu), rehber: string = JSON.parse(readFileSync(join(klasor, 'surum.json'), 'utf8')).tarih
-  const sira = (await adaylar(klasor, ulkeKodu, tur.grup, t, atla)).slice(0, EN_COK_SITE)
-  const ilerleme: Ilerleme = { arama: 0, sayfa: 0, son: '' }, bulunan: Firma[] = [], yedek: Firma[] = [], son = Date.now() + SURE
+  const yeniden = new Set((istek.yeniden ?? []).filter((u) => URL.canParse(u)).map(alanAdi)), hedef = HEDEF + Math.min(yeniden.size, HEDEF)
+  const t = terimler(tur.terim, ulkeKodu), c = cevre(tur.grup, tur.terim), rehber: string = JSON.parse(readFileSync(join(klasor, 'surum.json'), 'utf8')).tarih
+  const sira = (await adaylar(klasor, ulkeKodu, tur.grup, t, c, atla, yeniden)).slice(0, EN_COK_SITE)
+  const ilerleme: Ilerleme = { arama: 0, sayfa: 0, son: '' }, bulunan: Firma[] = [], yedek: Firma[] = [], uymayan: Firma[] = [], son = Date.now() + SURE
   const uygun = () => bulunan.filter((f) => f.rolPuani! >= 50).length
   let i = 0
   await Promise.all(Array.from({ length: ESZAMANLI }, async () => {
-    while (i < sira.length && uygun() < HEDEF && Date.now() < son) {
+    while (i < sira.length && uygun() < hedef && Date.now() < son) {
       const a = sira[i++]
       atla.add(alanAdi(a.site))
       ilerleme.arama++; ilerleme.son = alanAdi(a.site); ilerle({ ...ilerleme })
-      const s = await siteyeBak(a, ulkeKodu, t, istek, tarih, rehber, getir, () => { ilerleme.sayfa++ }).catch((e) => { console.error('Site okunamadı:', a.site, e); return null })
-      if (s && ![...bulunan, ...yedek].some((f) => f.site === s.firma.site)) (s.urunVar ? bulunan : yedek).push(s.firma)
+      const s = await siteyeBak(a, ulkeKodu, t, c, tur, istek, tarih, rehber, getir, () => { ilerleme.sayfa++ }).catch((e) => { console.error('Site okunamadı:', a.site, e); return null })
+      if (s && ![...bulunan, ...yedek, ...uymayan].some((f) => f.site === s.firma.site)) ({ uygun: bulunan, yedek, uymaz: uymayan })[s.durum].push(s.firma)
     }
   }))
   ilerle({ ...ilerleme })
   if (sira.length && !ilerleme.sayfa) throw new Bildirim('Firma sitelerine ulaşılamadı. Sunucunun internet erişimini kontrol edip yeniden deneyin.')
-  // Ürünü sitesinde görülmeyenler yalnızca liste kısaysa, düşük güvenle eklenir.
-  return [...bulunan, ...yedek.filter((f) => f.rolPuani! >= 50).slice(0, Math.max(0, 6 - uygun()))]
+  // Ana işi uygun ama ürünü sitesinde görülmeyenler yalnızca liste kısaysa, düşük güvenle eklenir.
+  const liste = [...bulunan, ...yedek.filter((f) => f.rolPuani! >= 50).slice(0, Math.max(0, 6 - uygun()))]
+  // Elenenlerin birkaçı nedeniyle birlikte gönderilir; arayüz bunları aday saymaz, ayrı gösterir.
+  return [...liste, ...uymayan.slice(0, 10)]
 }

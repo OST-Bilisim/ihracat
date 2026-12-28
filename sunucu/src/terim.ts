@@ -110,20 +110,44 @@ export const duz = (m: string) => m.normalize('NFC').replace(/[^\x00-\x60\x7b-\x
   return e.padEnd(c.length, ' ')
 })
 const kacir = (m: string) => m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-function kalip(anahtar: string, diller: Dil[]) {
+function kalip(anahtar: string, diller: Dil[], yalniz?: Set<string>) {
   const sutun = T[anahtar].split(' ; ')
-  const kok = diller.flatMap((d) => sutun[DILLER.indexOf(d)].split('|').map((k): [string, Dil] => [duz(k.trim()), d]))
+  const kok = diller.flatMap((d) => sutun[DILLER.indexOf(d)].split('|').map((k): [string, Dil] => [duz(k.trim()), d])).filter(([k]) => !yalniz || yalniz.has(k))
   return kok.sort((a, b) => b[0].length - a[0].length).map(([k, d]) => {
     const tam = k.endsWith('$'), govde = kacir(tam ? k.slice(0, -1) : k).replace(/ /g, '[ \\-]')
     // Almanca bileşik yazar: "Industriearmaturen".
     return `${d === 'de' && k.length >= 7 ? '' : '(?<![\\p{L}\\d])'}${govde}${tam ? '(?![\\p{L}\\d])' : '\\p{L}{0,14}'}`
   }).join('|')
 }
-export interface Terimler { asil: RegExp; yakin: RegExp | null }
+// Başka işlerde de sık geçen adlar: "kran" vinç, "armatur" inşaat demiri, "pompe" cenaze işi, "boiler" su ısıtıcısı olabilir.
+// Bunlar ancak yanında ürünün kendi alanından bir söz varsa ürün adı sayılır. Yazım T'dekiyle aynı olmalıdır.
+const CIFT: Record<string, string> = {
+  hrv: 'recuperator|rekuperator|рекуператор', rooftop: 'rooftop|roof top|ruftop', split: 'split|kondisioner|konditsioner|condizionator|кондиционер|air condition', chiller: 'soyutma|sovutish|refrigerator', sogukdolap: 'sovutgichlar|muzlatgich', nem: 'qurutma|humidifier|увлажнител|осушител|namlagich',
+  davlumbaz: 'aspirator|вытяжк|hote$|cappe$|okapy|hotă', toz: 'tozsoran|aspirasiya|aspiratsiya|аспирац|exhaustare|absauganlage|chang yutgich', filtre: 'filters$|filtration|filtrazion|filtro$|filtri$|filtri per|filtracj|filtry$|filtrów|filtrare|filtre$|фильтры|фильтрац|filtrlər|filtr$|filtrlar|hepa',
+  fan: 'fans$|blower|ventilator|aspirator|lüfter|gebläse|wentylator|вентилятор|ventilyator|soffiant', sogutmakomp: 'compressor|sprężark|compresoare|компрессор|kompressor', kompresor: 'compressors$|compressor|kompressor|sprężark|kompresor|compresoare|compresor|компрессор|druckluft',
+  pompa: 'pumps$|pump$|pompe$|pumpen|pumpe$|pompy$|pomp$|pompa$|pompă|насос|nasos|hidrofor|hydrofor', vana: 'valves$|valve$|armaturen|schieber$|ventile$|armatury|robinet$|vane$|armături|supape|клапан|armatur|klapan|kran$|ventil|armatura', cekvalf: 'clapetă',
+  kazan: 'boilers$|boiler$|kotły|kocioł|kotłów|cazane|cazan$|qazan|kombi$|qozon|kotel|котл|котел|котёл|caldai', brulor: 'burners$|burner$|brenner|palnik|горелк|gorelka|qorelka', radyator: 'radiators$|radiator$|radiator|radiatoren|radiatoare|радиатор', sicakhava: 'isti hava|kalorifer|issiq havo', sofben: 'boiler|bojler|boilere|бойлер|boyler|ariston',
+  led: 'lighting|illuminazion|beleuchtung|leuchten|iluminat|освещени|işıqlandırma|çıraq|yoritish|chiroq|oświetleni', jenerator: 'generators$|generatoare|генератор|generator|электростанц', reduktor: 'gearbox|riduttor|getriebe|reductoare|reductor$|редуктор|reduktor|przekładni|reduktory$', rulman: 'bearings$|bearing$|cuscinetti|cuscinetto|yastıq', trafo: 'transformers$|transformer$|трансформатор|transformator|trafo',
+  inverter: 'inverter|invertoare|invertor|инвертор|falownik|chastota|przetwornic', kablo: 'cables$|cable$|wires$|cavi$|kabel$|leitungen$|kable$|kabli$|cabluri|cablu$|conductori|кабел|kabel', abkant: 'bending machine|biegemaschine|bukish|giętark', giyotin: 'cesoi|gilotyn|ghilotin|гильотин|gilyotin|qilyotin|gilyotina', lazer: 'lazer|laserschnitt',
+  isleme: 'dəzgah|stanok', torna: 'torni$|torna|tokar|dəzgah|stanok|strung$', testere: 'arralash', kaynakmak: 'saldatura|sudură|сварочн|welder$|spawalnicz', enjeksiyon: 'wtrysk$|термопласт|termoplast', ekstruder: 'extrusion|estrusion', hamur: 'dough|xəmir|xamir', kirici: 'crushing|mulini$|macinazion|mori$|мельниц|dəyirman|tegirmon|młyny$|mühlen$|măcinare',
+  mikser: 'mixers$|blender|mischer|mixere|миксер|смесител|mikser|qarışdırıcı|mieszark|agitator', dolum: 'etichetare|dozownik|doldurucu|розлив|etikettier|qadoqlash', paket: 'packaging|imballaggi|ambalare|упаковочн|фасовочно|qablaşdırma|qadoqlash', konveyor: 'trasportatori|movimentazione|material handling|transportoare|транспортер|transportyor',
+  vinc: 'cranes$|crane$|gru$|krane$|macarale|palane|hoist|żurawi', forklift: 'stacker|stapler$|погрузчик|yükləyici|yuklagich|pogruzchik|muletti|paletow', asansor: 'elevators$|elevator$|lifts$|lift$|lift|лифт|windy$|dźwigi|dźwigów', firin: 'профессиональн|cuptoare|peç|pech|fryer', evye: 'sinks$|lavabo|rakovina|мойки$|moyka|əlüzyuyan|spülen$|zlew$|zlewy',
+  sulama: 'sprinkler|irrigator|полив', pulluk: 'plow|plug$|плуг|pług', termostat: 'termostat|thermostat|термостат|temperature control|sterowniki|automatizări', basinckap: 'bombole|butelii|ресивер|resiver', tank: 'serbato|zbiornik$|zbiorniki$|rezervoare|rezervor|резервуар|емкост|rezervuar|çən|sisterna|cisterne', peboru: 'hdpe|polietilene|polietylen|polietilenă|pead$', ppboru: 'polipropilene|polipropylen|polipropilenă|полипропилен',
+  pasfit: 'raccordi|raccorder|fittings$|złącz|kształtk|нержавеющ|paslanmayan|zanglamaydigan|fitinguri', celikboru: 'металлопрокат|țeavă|truba', fittings: 'fittings$|couplings$|raccordi|raccorder|złączk', civata: 'fasteners$|bolts$|screws$|viti$|schrauben|śrub|болты|bolt|vint', tasyunu: 'izolacj|izolații|isolanti|bazalt|базальтов', camyunu: 'izolacj|izolații|isolanti',
+}
+const CIFTLER = new Map(Object.entries(CIFT).map(([a, l]) => [a, new Set(l.split('|').map(duz))]))
+/** Sözcük köklerinden kalıp; sonunda $ olan yalnızca tam sözcükse sayılır. */
+export const kokler = (l: string) => `(?<![\\p{L}\\d])(?:${l.split('|').map((k) => (k.endsWith('$') ? `${k.slice(0, -1)}(?![\\p{L}\\d])` : k)).map((k) => (/\\|\?/.test(k) ? k : duz(k)).replace(/ /g, '[ \\-]')).join('|')})`
+
+/** cift: `asil` ve `yakin` içindeki iki anlamlı adlar */
+export interface Terimler { asil: RegExp; yakin: RegExp | null; cift: RegExp | null }
 export function terimler(anahtar: string, ulke: string): Terimler {
-  const d = ULKE_DILI[ulke], y = YAKIN[anahtar]
-  return { asil: new RegExp(kalip(anahtar, d), 'gu'), yakin: y ? new RegExp(kalip(y, d), 'gu') : null }
+  const d = ULKE_DILI[ulke], y = YAKIN[anahtar], k = (a: string, yalniz?: Set<string>) => kalip(a, d, yalniz)
+  const cift = [anahtar, y].map((a) => a && CIFTLER.has(a) ? k(a, CIFTLER.get(a)) : '').filter(Boolean).join('|')
+  return { asil: new RegExp(k(anahtar), 'gu'), yakin: y ? new RegExp(k(y), 'gu') : null, cift: cift ? new RegExp(cift, 'gu') : null }
 }
 export const TERIM_ANAHTARLARI = Object.keys(T)
 /** Her satırda sekiz dil bulunmalıdır; test bunu denetler. */
 export const dilSayisi = (a: string) => T[a].split(' ; ').length
+/** T'de bulunmayan iki anlamlı adlar; test boş olduğunu denetler. */
+export const bosCiftler = () => [...CIFTLER].flatMap(([a, l]) => { const t = new Set((T[a] ?? '').split(/ ; |\|/).map((k) => duz(k.trim()))); return [...l].filter((k) => !t.has(k)).map((k) => `${a}: ${k}`) })
