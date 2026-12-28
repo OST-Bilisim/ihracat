@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { aramaAnahtari, BOS, durumAl, guncelle, sunucudanBaslat, UYE, uzaktanYaz, YALNIZ_GORUR, type Durum, type KayitliUrun, type OkumaIsi } from './durum'
+import type { PazarKaydi } from './analiz'
 import { pdfEkle } from './pdf'
 import type { Rubrik } from './puan'
 import { uclu } from './uclu'
@@ -28,6 +29,11 @@ export async function cagir<T>(yol: string, istek?: RequestInit): Promise<T> {
 export const olayBildir = (tur: 'karne' | 'paket-inceledi') => { if (UYE) cagir('/api/olay', { method: 'POST', body: JSON.stringify({ tur }) }).catch(() => { /* yalnızca izleme */ }) }
 
 interface DurumYaniti { durum?: Partial<Durum> | null; surum: string; kullanim?: Kullanim }
+export interface PazarYaniti { veri: PazarKaydi | null; yakin: { hs: string; dunya: number }[] }
+export const pazarGetir = (hs: string) => cagir<PazarYaniti>(`/api/pazar?hs=${encodeURIComponent(hs)}`)
+export interface RehberYaniti { tarih: string; tur: boolean; segmentler: { ad: string; ilgi: string; kayit: number; sehirler: [string, number][] }[] }
+export const segmentGetir = (ulke: string, urun: { ad: string; hs: string; kullanim: string }) => cagir<RehberYaniti>(`/api/segment?${new URLSearchParams({ ulke, ad: urun.ad.slice(0, 200), hs: urun.hs, kullanim: urun.kullanim.slice(0, 500) })}`)
+
 export async function baglan() {
   const ilk = await cagir<DurumYaniti>('/api/durum')
   let surum = ilk.surum, bekleyen: Durum | null = null, zaman = 0, yaziyor = false

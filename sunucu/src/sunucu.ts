@@ -5,6 +5,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
+import { aramaTuru } from './bilgi.ts'
 import { Butce, ButceDoldu, MODELLER } from './butce.ts'
 import { ARAMA_PAYI, Claude, type Ilerleme } from './claude.ts'
 import { Depo } from './depo.ts'
@@ -20,6 +21,8 @@ import { musteriYollari } from './musteri.ts'
 import { Odemeler } from './odeme.ts'
 import { Oturum } from './oturum.ts'
 import { paytrAyari, type PaytrAyar } from './paytr.ts'
+import { PazarVerisi } from './pazar.ts'
+import { rehberSegmentleri } from './segment.ts'
 import { pdfOku, type Sayfa } from './pdf.ts'
 import type { Sayfa as HtmlSayfa } from './sayfalar.ts'
 import { Uyelik } from './uyelik.ts'
@@ -48,14 +51,15 @@ function hataMetni(e: unknown): [number, string] {
   return [500, 'Beklenmeyen bir hata oluştu. Yeniden deneyin.']
 }
 
-export interface Ayar { veri: string; statik: string; claude: Claude | null; sinir: number; okuyucu: string; firmaVerisi: string; getir?: Getir; posta: Postaci; paytr: PaytrAyar | null; site: string; ekipEposta: string[] }
+export interface Ayar { veri: string; statik: string; claude: Claude | null; sinir: number; okuyucu: string; firmaVerisi: string; getir?: Getir; posta: Postaci; paytr: PaytrAyar | null; site: string; ekipEposta: string[]; pazar?: PazarVerisi | null; plusVar?: (kim: string) => boolean }
 const surumu = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16)
 const ES_ZAMANLI = 4 // sunucunun belleği dar; araştırma ve okuma sayısı ayrı ayrı sınırlıdır
 
-export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, getir, posta, paytr, site, ekipEposta }: Ayar) {
+export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, getir, posta, paytr, site, ekipEposta, pazar = null, plusVar: denetim }: Ayar) {
   const depo = new Depo(veri), oturum = new Oturum(depo), butce = new Butce(depo, sinir)
   const uyelik = new Uyelik(depo, oturum), odemeler = new Odemeler(depo, uyelik, paytr, site)
   uyelik.yaridaKalanlar()
+  const plusVar = denetim ?? ((hesap: string) => uyelik.plusVar(hesap))
   setInterval(() => { try { uyelik.eskileriSil(); hatirlat(uyelik, posta, site) } catch (e) { console.error(e) } }, 3600_000).unref()
   const ekibe = (konu: string, metin: string) => { for (const kime of ekipEposta) void posta.gonder({ kime, konu, metin }) }
   const uygulamaSayfasi = readFileSync(join(statik, 'index.html'), 'utf8')
@@ -115,6 +119,18 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
     }
     if (await musteriYolu(istek, y, yol, kisi)) return
     if (yetki === 'gorur' && istek.method !== 'GET') throw new Red(403, 'Bu hesapta yalnızca görüntüleme yetkiniz var.')
+    if (is === 'GET /api/pazar') {
+      if (!plusVar(kim)) return json(y, 402, { hata: 'Pazar analizi Plus paketinde açıktır.', kod: 'paket' })
+      if (!pazar) throw new Red(503, 'Ticaret verisi bu sunucuda kurulu değil.')
+      const hs = (sorgu.get('hs') ?? '').slice(0, 20), veri = pazar.urun(hs)
+      return json(y, 200, { veri, yakin: veri ? [] : pazar.yakin(hs) })
+    }
+    if (is === 'GET /api/segment') {
+      if (!plusVar(kim)) return json(y, 402, { hata: 'Alıcı segmenti analizi Plus paketinde açıktır.', kod: 'paket' })
+      const s = sorgu, al = (ad: string) => (s.get(ad) ?? '').slice(0, 600), ulke = al('ulke')
+      if (!Object.hasOwn(ULKELER, ulke)) throw new Red(400, 'Bu ülke için firma rehberi yok.')
+      return json(y, 200, await rehberSegmentleri(firmaVerisi, ulke, aramaTuru(al('ad'), al('hs'), al('kullanim'))))
+    }
     if (is === 'PUT /api/durum') {
       const v: unknown = JSON.parse((await govde(istek, 3_000_000)).toString('utf8'))
       if (typeof v !== 'object' || !v || Array.isArray(v)) throw new Red(400, 'Geçersiz veri.')
@@ -219,7 +235,7 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
       if (yol !== '/') return yonlendir(y, '/')
       const k = uyelik.kimlik(kim)
       y.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "frame-ancestors 'none'; base-uri 'none'; form-action 'self'" })
-        .end(uygulamaSayfasi.replace('<html lang="tr"', `<html lang="tr" data-kullanici="${kim}" data-arama="${claude ? 'ucretli' : 'var'}" data-plus="${uyelik.plusVar(k.hesap) ? 'var' : 'yok'}" data-uye="${k.uye ? 'var' : 'yok'}" data-yetki="${k.yetki}"${k.rol ? ' data-ekip="var"' : ''}`))
+        .end(uygulamaSayfasi.replace('<html lang="tr"', `<html lang="tr" data-kullanici="${kim}" data-arama="${claude ? 'ucretli' : 'var'}" data-plus="${plusVar(k.hesap) ? 'var' : 'yok'}" data-uye="${k.uye ? 'var' : 'yok'}" data-yetki="${k.yetki}"${k.rol ? ' data-ekip="var"' : ''}`))
     } catch (e) {
       const [durum, hata] = e instanceof SyntaxError ? [400, 'Geçersiz istek.'] as const : hataMetni(e)
       if (!y.headersSent) json(y, durum, { hata, ...(e instanceof Red && e.kod && { kod: e.kod }) }); else y.end()
@@ -251,7 +267,10 @@ async function ana() {
   if (!(sinir >= 0)) throw new Error('AYLIK_SINIR_USD bir sayı olmalı.')
   const claude = process.env.ANTHROPIC_API_KEY ? new Claude(new Anthropic(), model) : null
   const port = Number(process.env.PORT || 8080)
-  uygulama({ veri, statik: process.env.STATIK ?? import.meta.dirname, claude, sinir, okuyucu: process.env.OKUYUCU_ADRES ?? 'http://ihracatcim-okuyucu:8081', posta: postaci(process.env), paytr: paytrAyari(process.env), site: process.env.SITE ?? 'https://ihracatofisim.com', ekipEposta: (process.env.EKIP_EPOSTA ?? '').split(',').map((e) => e.trim()).filter(Boolean),
+  const statik = process.env.STATIK ?? import.meta.dirname
+  let pazar: PazarVerisi | null = null
+  try { pazar = new PazarVerisi(statik) } catch (e) { console.error('Ticaret verisi açılamadı, pazar analizi kapalı:', (e as Error).message) }
+  uygulama({ veri, statik, pazar, claude, sinir, okuyucu: process.env.OKUYUCU_ADRES ?? 'http://ihracatcim-okuyucu:8081', posta: postaci(process.env), paytr: paytrAyari(process.env), site: process.env.SITE ?? 'https://ihracatofisim.com', ekipEposta: (process.env.EKIP_EPOSTA ?? '').split(',').map((e) => e.trim()).filter(Boolean),
     firmaVerisi: process.env.FIRMA_VERISI ?? join(import.meta.dirname, 'firma-verisi') }).listen(port, () => console.log(`İhracat Ofisim ${port} portunda. Firma araştırması: ${claude ? `Claude (${model}, ayda en çok ${sinir} $)` : 'açık firma rehberi ve firma siteleri (ücretsiz)'}.`))
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await ana()

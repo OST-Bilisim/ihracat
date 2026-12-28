@@ -7,8 +7,7 @@ export const KDV = 20
 export const PAKETLER: Record<PaketId, { ad: string; soz: string; ay?: number; yil?: number; satista: boolean; maddeler: string[] }> = {
   deneme: { ad: 'Ücretsiz deneme', soz: 'Bir ürün ve bir ülke ile deneyin', satista: false, maddeler: [] },
   basic: { ad: 'Basic', soz: 'Kendin keşfet', ay: 2990, yil: 29900, satista: true, maddeler: ['Ürün ve teknik değerlerin kontrolü', 'Kaynağı gösterilen firma karnesi', 'Satış takibi, not ve hatırlatma'] },
-  // Pazar ve rakip analizi ile raporlar çalışınca true yapılır.
-  plus: { ad: 'Plus', soz: 'Pazarını büyüt', ay: 6990, yil: 69900, satista: false, maddeler: ['Basic’teki her şey', 'Gelişmiş ülke ve pazar analizi', 'Rakip ve alıcı grubu analizi', 'Raporlama ve dışa aktarma', 'Ekip üyeleri ve yetkiler'] },
+  plus: { ad: 'Plus', soz: 'Pazarını büyüt', ay: 6990, yil: 69900, satista: true, maddeler: ['Basic’teki her şey', 'Gelişmiş ülke ve pazar analizi', 'Rakip ve alıcı grubu analizi', 'Raporlama ve dışa aktarma', 'Ekip üyeleri ve yetkiler'] },
   premium: { ad: 'Premium', soz: 'Birlikte büyüyelim', ay: 45000, satista: false, maddeler: ['Plus’taki her şey', 'Uzmanla pazar ve alıcı seçimi', 'Firmaların insan kontrolü', 'İletişim ve görüşme takibi'] },
 }
 /** Başlangıç değerleri; yönetim panelinden değişir. Denemede toplam, diğerlerinde aylıktır. */

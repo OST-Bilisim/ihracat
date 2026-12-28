@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { after, before, test } from 'node:test'
 import { Butce, ButceDoldu, ucret } from './butce.ts'
 import { Claude } from './claude.ts'
@@ -12,6 +13,7 @@ import { Depo } from './depo.ts'
 import { anahtar, dogrula, kisisel, type HamFirma } from './dogrula.ts'
 import { basliktanAd, birimEkle, coz, dayanakli, kullanimCumlesi, sayfaBul, sayfaSec } from './katalog.ts'
 import { Oturum } from './oturum.ts'
+import { PazarVerisi } from './pazar.ts'
 import { uygulama } from './sunucu.ts'
 import { onerler, urunTuru } from './bilgi.ts'
 import { pdfOku, type Sayfa } from './pdf.ts'
@@ -133,6 +135,7 @@ test('uzun katalogda ilk sayfalar ve teknik sayfalar seçilir', () => {
 })
 
 // --- HTTP: gerçek SDK, taklit Claude sunucusu ---
+let plus = true
 let taban: string, sifre: string, kapat: () => void, cerez: string
 const istek = (yol: string, a: RequestInit & { baslik?: Record<string, string> } = {}) => fetch(taban + yol, { redirect: 'manual', ...a, headers: { 'sec-fetch-site': 'same-origin', ...(cerez && { cookie: cerez }), ...a.baslik } })
 const json = async (y: Response): Promise<any> => y.json()
@@ -145,7 +148,13 @@ before(async () => {
   const taklit = taklitClaude().listen(0); await once(taklit, 'listening')
   const okuyucu = taklitOkuyucu().listen(0); await once(okuyucu, 'listening')
   const claude = new Claude(new Anthropic({ apiKey: 'test', baseURL: `http://127.0.0.1:${(taklit.address() as AddressInfo).port}` }), 'claude-opus-5-6')
-  const s = uygulama({ veri, statik, claude, sinir: 20, okuyucu: `http://127.0.0.1:${(okuyucu.address() as AddressInfo).port}`, firmaVerisi: 'yok', posta: { acik: false, gonder: async () => false }, paytr: null, site: 'https://ornek.test', ekipEposta: [] }).listen(0); await once(s, 'listening')
+  // Ticaret kaydı ve firma rehberi: küçük, kurgusal dosyalar
+  const kayit = gzipSync(JSON.stringify({ d: [10, 20], t: [1, 2], u: { IT: [[5, 9], [1, 2], 3.5, null, [['CN', 6, 2, 3]]] } }))
+  writeFileSync(join(statik, 'pazar.dat'), Buffer.concat([Buffer.from('xx'), kayit]))
+  writeFileSync(join(statik, 'pazar.json'), JSON.stringify({ surum: 'deneme', revizyon: '2017', yillar: [2023, 2024], urunler: { 841459: [2, kayit.length, 20], 841451: [0, 1, 90] } }))
+  writeFileSync(join(statik, 'surum.json'), '{"tarih":"2026-12-16"}')
+  writeFileSync(join(statik, 'IT.tsv.gz'), gzipSync('i\tA\tROMA\thttp://a.it\ni\tB\tRoma\thttp://b.it\nd\tC\t\thttp://c.it\ng\tD\tMilano\thttp://d.it\n'))
+  const s = uygulama({ pazar: new PazarVerisi(statik), plusVar: () => plus, veri, statik, claude, sinir: 20, okuyucu: `http://127.0.0.1:${(okuyucu.address() as AddressInfo).port}`, firmaVerisi: statik, posta: { acik: false, gonder: async () => false }, paytr: null, site: 'https://ornek.test', ekipEposta: [] }).listen(0); await once(s, 'listening')
   taban = `http://127.0.0.1:${(s.address() as AddressInfo).port}`; cerez = ''
   kapat = () => { s.close(); taklit.close(); okuyucu.close() }
 })
@@ -192,4 +201,21 @@ test('giriş, katalog, araştırma ve kayıt', async () => {
   assert.equal((await istek('/api/durum', { method: 'PUT', body: '{"urunler":[]}' })).status, 200)
   assert.deepEqual((await json(await istek('/api/durum'))).durum, { urunler: [] })
   assert.match((await istek('/cikis', { method: 'POST' })).headers.get('set-cookie')!, /Max-Age=0/)
+})
+test('pazar analizi: kayıt, yakın kod, alıcı segmenti ve paket denetimi', async () => {
+  const giris = await istek('/giris', { method: 'POST', body: new URLSearchParams({ kullanici: 'ost', sifre }) }), cookie = giris.headers.get('set-cookie')!.split(';')[0]
+  const al = (yol: string) => istek(yol, { baslik: { cookie } })
+  const v = await json(await al('/api/pazar?hs=8414.59.20'))
+  assert.equal(v.veri.hs, '841459'); assert.deepEqual(v.veri.u.IT[4], [['CN', 6, 2, 3]]); assert.deepEqual(v.yakin, [])
+  assert.deepEqual(await json(await al('/api/pazar?hs=8414')), { veri: null, yakin: [{ hs: '841451', dunya: 90 }, { hs: '841459', dunya: 20 }] })
+  assert.deepEqual(await json(await al('/api/pazar?hs=__proto__')), { veri: null, yakin: [] })
+  const s = await json(await al('/api/segment?ulke=IT&ad=Santrif%C3%BCj%20fan&hs=8414.59'))
+  assert.deepEqual(s.segmentler, [{ ad: 'iklimlendirme', ilgi: 'Yüksek', kayit: 2, sehirler: [['Roma', 2]] }, { ad: 'toptan ticaret ve dağıtım', ilgi: 'Orta', kayit: 1, sehirler: [] }])
+  assert.equal((await json(await al('/api/segment?ulke=IT&ad=zzz&hs='))).tur, false)
+  assert.equal((await al('/api/segment?ulke=../IT')).status, 400)
+  plus = false
+  for (const y of ['/api/pazar?hs=841459', '/api/segment?ulke=IT']) { const r = await al(y); assert.equal(r.status, 402); assert.equal((await json(r)).kod, 'paket') }
+  assert.match(await (await al('/')).text(), /data-plus="yok"/)
+  plus = true
+  assert.equal((await istek('/api/pazar?hs=841459', { baslik: { cookie: '' } })).status, 401)
 })

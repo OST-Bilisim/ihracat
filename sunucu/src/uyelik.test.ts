@@ -121,6 +121,12 @@ test('üst pakete geçişte kalan süre eklenir, alt pakete inilmez', async () =
   const gun = (uyelik.hesap(id)!.bitis! - Date.now()) / GUN; assert.ok(gun > 180 && gun < 195, String(gun)); assert.ok(uyelik.plusVar(id)); assert.ok(!uyelik.alinabilir(id, 'basic'))
   uyelik.hesapYaz(id, () => ({ bitis: Date.now() - 1 })); assert.ok(!uyelik.plusVar(id)); assert.ok(uyelik.alinabilir(id, 'basic'))
 })
+test('Plus analizleri yalnızca Plus ve Premium’da açılır', async () => {
+  const { cerez, id } = await uyeAc('analiz@fan.com')
+  for (const yol of ['/api/pazar?hs=8414.59', '/api/segment?ulke=IT']) assert.deepEqual([(await api(cerez, yol)).s, (await api(cerez, yol)).v.kod], [402, 'paket'])
+  uyelik.paketAc(id, 'x', 'basic', 1); assert.equal((await api(cerez, '/api/pazar?hs=1')).s, 402); assert.match(await (await istek('/', { cerez })).text(), /data-plus="yok"/)
+  uyelik.paketAc(id, 'x', 'plus', 1); assert.equal((await api(cerez, '/api/pazar?hs=1')).s, 503, 'veri kurulu değil ama paket açık')
+})
 test('ekip üyeleri aynı veriyi görür, yalnızca gören değiştiremez, başkasınınki kapalıdır', async () => {
   const { cerez, id } = await uyeAc('sahip@fan.com')
   assert.equal((await api(cerez, '/api/ekip', { islem: 'davet', eposta: 'b@fan.com', yetki: 'gorur' })).s, 402); uyelik.paketAc(id, 'x', 'plus', 1)

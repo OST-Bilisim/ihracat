@@ -21,10 +21,11 @@ export interface Durum {
   takip: Takip[]; elenen: { firma: string; urun: UrunId; neden: string }[]
   // Kullanıcının kendi ürünleri: katalogdan okunan, henüz onaylanmamış ürünler; bulunan firmalar; süren iş
   okunan: Urun[]; firmalar: Firma[]; is: { id: string; urunId: UrunId; ulke: string } | null
+  analizUlke: string | null; hsSecim: Record<UrunId, string> // Plus analizinde açık ülke; HS kodu istatistikte olmayan ürün için seçilen yakın kod
   okumaIsi: OkumaIsi | null // sunucuda süren katalog okuması; sayfa kapanıp açılsa da izlenir
 }
 
-export const BOS: Durum = { urunler: [], secili: null, ulkeler: [], aranan: null, takip: [], elenen: [], okunan: [], firmalar: [], is: null, okumaIsi: null }
+export const BOS: Durum = { urunler: [], secili: null, ulkeler: [], aranan: null, takip: [], elenen: [], okunan: [], firmalar: [], is: null, okumaIsi: null, analizUlke: null, hsSecim: {} }
 const ANAHTAR = 'ihracat-prototip-1'
 
 function oku(): Durum {

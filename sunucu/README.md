@@ -17,6 +17,12 @@ node dist/sunucu.mjs kullanici deneme
 ANTHROPIC_BASE_URL=http://127.0.0.1:8099 ANTHROPIC_API_KEY=x node dist/sunucu.mjs   # http://localhost:8080
 ```
 
+## Plus analizleri
+
+- **Ticaret verisi (`pazar/`):** CEPII BACI, Etalab Open Licence 2.0 (ticari kullanım serbest, kaynak gösterilir). UN Comtrade'in kendi verisi izinsiz ticari kullanıma kapalıdır, kullanılmaz. BACI yılda bir, ocak sonunda yenilenir: [indirme sayfasından](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37) HS17 dosyasını açıp `python3 pazar/hazirla.py <klasör> <sürüm>` çalıştırın (4 çekirdekte bir dakikadan kısa sürer), önce `python3 pazar/deneme.py` ile betiği sınayın.
+- **Yollar:** `GET /api/pazar?hs=` ve `GET /api/segment?ulke=&ad=&hs=`. Paketi yetmeyen hesaba 402 ve `kod: 'paket'` döner; karar `plusVar` işlevindedir.
+- **Hesaplar:** Puan, büyüme ve yorumlar `../prototip/src/analiz.ts` içindeki sabit kurallardır. Kaynakta olmayan değer boş kalır.
+
 ## Kurallar
 
 - **Doğrulama (`dogrula.ts`):** E-posta ve telefon, araştırmada açılan sayfanın metninde yoksa silinir. Kaynağı açılmamış ya da arama sonucunda görülmemiş firma listeye girmez. `ad.soyad@` biçimindeki adresler saklanmaz.

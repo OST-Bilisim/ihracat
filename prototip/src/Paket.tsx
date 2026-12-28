@@ -53,7 +53,7 @@ export function Paket() {
                 <h3>{p.ad}</h3><p className="yer">{simdiki ? 'Şu anki paketiniz' : p.soz}</p>
                 <p className="fiyat">{p.tutar ? <><b>{tl(p.tutar[donem].net)}</b> + KDV / {donem === 'ay' ? 'ay' : 'yıl'}</> : <><b>{p.ay.toLocaleString('tr-TR')} TL</b>’den + KDV / ay</>}</p>
                 <ul><li>Ayda {p.sinir.katalog} katalog okuma</li><li>Ayda {p.sinir.arastirma} firma araştırması</li><li>{p.sinir.kisi === 1 ? 'Tek kullanıcı' : `${p.sinir.kisi} kullanıcı`}</li>{p.maddeler.map((m) => <li key={m}>{m}</li>)}</ul>
-                {sahip && h.uye && (p.alinabilir ? <button className={simdiki ? 'ikincil' : ''} onClick={() => setSecim({ id: p.id, tur: online ? 'satin-al' : 'talep' })}>{!p.tutar ? 'Teklif alın' : !online ? 'Bizi arayın deyin' : simdiki ? 'Süreyi uzat' : 'Satın al'}</button> : <p className="kucuk">Süren paketiniz bundan geniş.</p>)}
+                {sahip && h.uye && (p.alinabilir ? <button className={simdiki ? 'ikincil' : ''} onClick={() => setSecim({ id: p.id, tur: online ? 'satin-al' : 'talep' })}>{!p.tutar ? 'Teklif alın' : !online ? 'Beni arayın' : simdiki ? 'Süreyi uzat' : 'Satın al'}</button> : <p className="kucuk">Süren paketiniz bundan geniş.</p>)}
               </li>
             )
           })}
