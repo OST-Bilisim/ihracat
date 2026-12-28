@@ -14,14 +14,14 @@ import { duz, terimler, type Terimler } from './terim.ts'
 const HEDEF = 12, EN_COK_SITE = 90, SURE = 150_000, ESZAMANLI = 8
 
 // Rehberdeki faaliyet grupları (firma-verisi/hazirla.py): karnede görünen adı ve sitesinde rolü yazmıyorsa varsayılan alıcı türü
-const GRUPLAR: Record<string, [string, Firma['tur']]> = {
+export const GRUPLAR: Record<string, [string, Firma['tur']]> = {
   i: ['iklimlendirme', 'Proje firması'], p: ['tesisat', 'Proje firması'], h: ['hidrolik ve boru', 'Türü belirsiz'], s: ['su arıtma ve sulama', 'Proje firması'], e: ['elektrik ve enerji', 'Türü belirsiz'], o: ['otomasyon ve ölçüm', 'Türü belirsiz'],
   m: ['sanayi ekipmanı', 'Türü belirsiz'], d: ['toptan ticaret ve dağıtım', 'Türü belirsiz'], f: ['metal işleme', 'Türü belirsiz'], k: ['plastik', 'Türü belirsiz'], g: ['gıda ve endüstriyel mutfak', 'Türü belirsiz'], a: ['ambalaj', 'Türü belirsiz'],
   c: ['kimya, ilaç ve enerji', 'Türü belirsiz'], t: ['tarım ekipmanı', 'Türü belirsiz'], l: ['lojistik ve taşıma', 'Türü belirsiz'], y: ['yapı', 'Proje firması'], n: ['mühendislik', 'Proje firması'], r: ['mobilya ve ofis', 'Türü belirsiz'], x: ['hırdavat ve yapı market', 'Perakendeci'],
   q: ['oto yedek parça ve güvenlik ekipmanı', 'Türü belirsiz'], z: ['diğer', 'Türü belirsiz'],
 }
 /** Ürün grubunu alması beklenen faaliyet grupları (ağırlığıyla) ve firma adında aranan sektör kökleri */
-const ILGI: Record<Grup, [string, string]> = {
+export const ILGI: Record<Grup, [string, string]> = {
   iklim: ['i5 d2 n1 p1', 'klima|clima|климат|iqlim|hvac|ventil|вентил|wentyl|luft|aeraul|termo|thermo|термо|kalte|frig|kondision|konditsion|cooling|heiz'],
   filtre: ['i3 s2 d2 m1', 'filt|фильтр|ventil|wentyl|вентил|luft|aeraul|clean|absaug|odpyl'],
   isitma: ['i4 p4 d2 y1', 'termo|thermo|термо|heiz|warme|grzew|kotl|котел|отоп|calda|riscald|incalz|sanitar|сантех|santex|santech|istilik|issiq|boiler|heat'],

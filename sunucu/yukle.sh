@@ -49,7 +49,7 @@ docker run --rm --cpu-shares 256 --memory 1000m -v "$KAYNAK:/is" -w /is node:22-
 yaz "Site güncelleniyor"
 YEDEK="ihracatcim-yedek:$(date +%Y%m%d-%H%M%S)"
 docker tag "$IMAJ" "$YEDEK"
-printf 'FROM %s\nCOPY sunucu.mjs index.html giris.html tanitim.html onizleme.png /uygulama/\nCOPY firma-verisi /uygulama/firma-verisi\n' "$YEDEK" >sunucu/dist/Dockerfile.yeni
+printf 'FROM %s\nCOPY sunucu.mjs index.html giris.html yonetim.html tanitim.html onizleme.png pazar.dat pazar.json /uygulama/\nCOPY firma-verisi /uygulama/firma-verisi\n' "$YEDEK" >sunucu/dist/Dockerfile.yeni
 docker build -q -t "$IMAJ" -f sunucu/dist/Dockerfile.yeni sunucu/dist >/dev/null || { docker tag "$YEDEK" "$IMAJ"; dur "İmaj hazırlanamadı. Site eski sürümüyle çalışıyor."; }
 if ! kur || ! saglikli; then
   docker tag "$YEDEK" "$IMAJ"; kur || true
@@ -57,8 +57,12 @@ if ! kur || ! saglikli; then
   dur "Yeni sürüm açılmadı ve önceki sürüm de yanıt vermiyor. Günlük: docker logs $(konteyner)"
 fi
 # Dosyaları klasörde duran kurulumlarda elle yapılacak bir derleme eski sürüme dönmesin.
-if [ -f "$KLASOR/sunucu.mjs" ]; then cp -r sunucu/dist/{sunucu.mjs,index.html,giris.html,tanitim.html,onizleme.png,firma-verisi,Dockerfile} "$KLASOR/"; fi
+if [ -f "$KLASOR/sunucu.mjs" ]; then cp -r sunucu/dist/{sunucu.mjs,index.html,giris.html,yonetim.html,tanitim.html,onizleme.png,pazar.dat,pazar.json,firma-verisi,Dockerfile} "$KLASOR/"; fi
 echo "Site $SURUM sürümünde çalışıyor. Önceki imaj: $YEDEK"
+if ! docker exec "$(konteyner)" test -f /veri/calisanlar.json 2>/dev/null; then
+  yaz "Yönetim paneli için ilk yöneticiyi açın (şifre bir kez görünür)"
+  echo "docker exec $(docker inspect -f '{{.Name}}' "$(konteyner)" | tr -d /) node sunucu.mjs yonetici KULLANICI_ADI"
+fi
 
 yaz "Firma araştırması için internet erişimi deneniyor"
 ERISIM=$(docker exec "$(konteyner)" node -e 'Promise.any(["https://www.wikipedia.org","https://www.google.com","https://ihracatofisim.com"].map(a=>fetch(a,{signal:AbortSignal.timeout(10000)}))).then(()=>console.log("var"),()=>console.log("yok"))' 2>/dev/null || echo yok)

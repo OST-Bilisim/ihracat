@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 /** Veriler tek klasörde JSON dosyalarında durur. Yazma atomiktir: yarım dosya kalmaz. */
@@ -21,5 +21,10 @@ export class Depo {
     const gecici = `${yol}.${randomUUID()}` // sunucu ve komut satırı aynı anda yazabilir
     writeFileSync(gecici, JSON.stringify(veri), { mode: 0o600 })
     renameSync(gecici, yol)
+  }
+  sil(ad: string) { rmSync(join(this.kok, ad), { force: true }) }
+  /** Klasördeki kayıtların adları, uzantısız. */
+  liste(klasor: string): string[] {
+    try { return readdirSync(join(this.kok, klasor)).filter((a) => a.endsWith('.json')).map((a) => a.slice(0, -5)) } catch { return [] }
   }
 }

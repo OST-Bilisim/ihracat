@@ -60,7 +60,7 @@ function UrunSil({ id }: { id: UrunId }) {
 
 export function UrunEkle() {
   const { urunler, okunan } = useDurum()
-  const { okuma } = useSunucu()
+  const { okuma, paketGerek } = useSunucu()
   const [secilen, setSecilen] = useState<Urun | null>(null)
   const [hata, setHata] = useState('')
 
@@ -79,7 +79,7 @@ export function UrunEkle() {
   return (
     <>
       <Baslik alt="Kataloğunuzu yükleyin. Ürün bilgileri otomatik doldurulur, siz kontrol edip onaylarsınız.">Hangi ürününüzü yurt dışına satmak istiyorsunuz?</Baslik>
-      {hata && <p className="uyari" role="alert">{hata}</p>}
+      {hata && <p className="uyari" role="alert">{hata}{paketGerek && <> <a href="#paket">Paketleri gör</a></>}</p>}
       {okunan.length > 0 && <><h2>Kataloğunuzdan okunan ürünler</h2><p>Her ürünü açıp kontrol edin, sonra onaylayın. Aynı ürünün modelleri o ürünün içinde tablo olarak durur.</p><ul className="kataloglar">
         {okunan.map((u) => <li key={u.id}><button onClick={() => setSecilen(u)}><Cizim urun={u.id} /><strong>{u.ad}</strong><span>{kunye(u) || u.katalog}</span></button>
           <button className="metin" onClick={() => guncelle((d) => ({ okunan: d.okunan.filter((x) => x.id !== u.id) }))}>Listeden çıkar</button></li>)}

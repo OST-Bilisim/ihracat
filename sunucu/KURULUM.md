@@ -26,6 +26,38 @@ Eski `basic_auth` satırları kaldırılır. Caddy bir konteynerde çalışıyor
 - **Kullanıcı silme:** `docker compose exec uygulama node sunucu.mjs kullanici-sil ost`. `kullanici` komutu var olan adda şifreyi yeniler.
 - **Yedek:** `docker compose cp uygulama:/veri ./yedek`
 
+## Yönetim paneli, e-posta ve ödeme (0.5.0)
+
+Hepsi isteğe bağlıdır; ayar yapılmadan da site açılır, o özellik kapalı kalır. Aşağıdaki satırlar kurulu klasördeki `.env` dosyasına eklenir (örneği `ornek.env`), sonra `docker compose up -d --no-build` çalıştırılır. Bu dosyadaki değerler sohbete ya da depoya yazılmaz.
+
+**1. İlk yönetici.** `docker compose exec uygulama node sunucu.mjs yonetici ADI` şifreyi bir kez gösterir. Panel: `https://ihracatofisim.com/yonetim`. Ekibin geri kalanı panelde Ayarlar sayfasından eklenir. Aynı komut var olan yöneticinin şifresini yeniler.
+
+**2. E-posta.** Doğrulama ve şifre bağlantıları için:
+
+```
+SMTP_SUNUCU=posta sunucusunun adresi
+SMTP_PORT=587
+SMTP_KULLANICI=info@ostbilisim.com
+SMTP_SIFRE=...
+EKIP_EPOSTA=info@ostbilisim.com
+```
+
+Deneme: `docker compose exec uygulama node sunucu.mjs eposta-dene kendi@adresiniz`. Bu ayar yoksa yeni üyeler panelde "Hesabı elle aç" ile onaylanır.
+
+**3. PayTR.** Mağaza panelindeki Bilgi sayfasından üç değer alınır:
+
+```
+PAYTR_MAGAZA_NO=...
+PAYTR_ANAHTAR=...
+PAYTR_TUZ=...
+```
+
+PayTR panelinde Ayarlar altındaki bildirim URL alanına `https://ihracatofisim.com/paytr/bildirim` yazılır. Bir mağazanın tek bildirim adresi vardır: aynı mağaza başka bir sitede kullanılıyorsa adresi değiştirmeyin, o sitenin ödemeleri bozulur. PayTR'den ikinci mağaza isteyin.
+
+Bu haliyle deneme kipindedir: yalnızca panelde "Bizim deneme hesabımız" diye işaretlenen müşteri ödeme sayfasını görür ve karttan para çekilmez. Deneme ödemesi panele "Ödendi" düşünce `.env` dosyasına `PAYTR_CANLI=1` eklenir.
+
+Bu değerlerin hiçbiri için yeni sürüm gerekmez, `docker compose up -d --no-build` yeterlidir.
+
 ## ihracatcim.ostbilisim.com'dan ihracatofisim.com'a geçiş (bir kez)
 
 Uygulamanın adı değişti; klasör, Docker projesi, konteyner ve birim adları `ihracatcim` olarak kalır. Değiştirilirse kayıtlar ve şifreler boş bir birimde açılır.

@@ -10,18 +10,21 @@ import '@fontsource/barlow-semi-condensed/latin-700.css'
 import '@fontsource/barlow-semi-condensed/latin-ext-700.css'
 import logo from '../../marka/logo-arayuz.svg?raw'
 import './stil.css'
+import { PazarAnalizi, RakipAnalizi } from './Analiz'
 import { Cizim } from './Cizim'
 import { FirmaKarnesi } from './FirmaKarnesi'
 import { firmaUyumu, Kesif } from './Kesif'
 import { Baslik } from './ortak'
+import { Paket } from './Paket'
 import { Pazar } from './Pazar'
+import { Rapor } from './Rapor'
 import { Takip } from './Takip'
 import { UrunDuzenle, UrunEkle, Urunler } from './Urunler'
-import { ARAMA_VAR, aramaAnahtari, firmaBul, firmalar, gecerliUlkeler, git, KULLANICI, sifirla, tarihYaz, useDurum } from './durum'
+import { ARAMA_VAR, aramaAnahtari, EKIP, firmaBul, firmalar, gecerliUlkeler, git, KULLANICI, sifirla, tarihYaz, useDurum, UYE, YALNIZ_GORUR } from './durum'
 import { baglan, useSunucu } from './sunucu'
 import { REHBER } from './veri'
 
-const MENU = [['panel', 'Ana panel'], ['urunler', 'Ürünlerim'], ['pazar', 'Pazar keşfi'], ['kesif', 'Firma keşfi'], ['takip', 'Satış takibi'], ['rehber', 'Rehber']] as const
+const MENU = [['panel', 'Ana panel'], ['urunler', 'Ürünlerim'], ['pazar', 'Pazar keşfi'], ['kesif', 'Firma keşfi'], ['takip', 'Satış takibi'], ['analiz', 'Pazar analizi'], ['rakip', 'Rakip ve alıcı'], ['rapor', 'Raporlar'], ['rehber', 'Rehber'], ...(UYE ? [['paket', 'Paketim'] as const] : [])] as const
 
 function Uygulama() {
   const [sayfa, setSayfa] = useState(() => location.hash.slice(1) || 'panel')
@@ -50,13 +53,16 @@ function Uygulama() {
         <div className="ornek">
           <span>Örnek ürünlerin firmaları, sayıları ve kaynakları kurgudur.{KULLANICI && ' Kendi kataloğunuzu yapay zekâ okur, hata yapabilir; PDF ile karşılaştırın.'}{ARAMA_VAR && ' İletişime geçmeden önce firmanın kaynağını kontrol edin.'}</span>
           <div>{!d.okunan.length && !d.urunler.some((u) => u.tanim) && <button className="metin" onClick={() => { sifirla(); git('panel') }}>Baştan başla</button>}
+            {EKIP && <a className="metin dugme" href="/yonetim">Yönetim paneli</a>}
             {KULLANICI && <form method="post" action="/cikis"><button className="metin">Çıkış yap</button></form>}</div>
         </div>
+        {YALNIZ_GORUR && <p className="uyari kayit">Bu hesapta yalnızca görüntüleme yetkiniz var. Yaptığınız değişiklikler kaydedilmez.</p>}
         {kayitHatasi && <p className="uyari kayit" role="alert">Son değişiklikler kaydedilemedi. İnternet bağlantınızı kontrol edin; sayfayı kapatmayın.</p>}
         <main key={sayfa}>
           {sayfa === 'urunler' ? <Urunler /> : sayfa === 'urun-ekle' ? <UrunEkle />
             : sayfa === 'urun-duzenle' && d.secili ? <UrunDuzenle id={d.secili} />
-            : sayfa === 'pazar' ? <Pazar /> : sayfa === 'kesif' ? <Kesif /> : sayfa === 'takip' ? <Takip /> : sayfa === 'rehber' ? <Rehber />
+            : sayfa === 'pazar' ? <Pazar /> : sayfa === 'kesif' ? <Kesif /> : sayfa === 'takip' ? <Takip /> : sayfa === 'rehber' ? <Rehber /> : sayfa === 'paket' && UYE ? <Paket />
+            : sayfa === 'analiz' ? <PazarAnalizi /> : sayfa === 'rakip' ? <RakipAnalizi /> : sayfa === 'rapor' ? <Rapor />
             : sayfa.startsWith('firma-') ? <FirmaKarnesi id={sayfa.slice(6)} />
             : d.urunler.length ? <Panel /> : <UrunEkle />}
         </main>

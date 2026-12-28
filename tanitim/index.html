@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr" data-arastirma="acik">
+<html lang="tr" data-arastirma="acik" data-satis="kapali">
 <head>
 <meta charset="utf-8">
 <title>İhracat Ofisim tanıtım sayfası</title>
-<meta name="claude:search" content="İhracat Ofisim portalının Türkçe ön tanıtım ve satış sayfası. Turuncu gökyüzü altında yük gemisi çizimiyle açılır; portalın nasıl çalıştığını gerçek ekran görüntüleriyle, abonelik paketlerini, sık soruları ve ön kaydı anlatır. Landing page, açılış sayfası.">
+<meta name="claude:search" content="İhracat Ofisim portalının Türkçe ön tanıtım ve satış sayfası. Turuncu gökyüzü altında yük gemisi çizimiyle açılır; portalın nasıl çalıştığını gerçek ekran görüntüleriyle, abonelik paketlerini, sık soruları anlatır, kayda yönlendirir. Landing page, açılış sayfası.">
 <meta name="description" content="Kataloğunuzu yükleyin, ülkeyi seçin. İhracat Ofisim ürününüze uygun yurt dışı alıcı adaylarını nedeniyle birlikte gösterir.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:title" content="İhracat Ofisim: Dijital dış ticaret ofisiniz.">
@@ -44,6 +44,7 @@ nav .dugme { padding: 6px 18px; font-size: 17px } nav .dugme:hover { text-decora
 .adimlar li > div { display: grid; gap: 12px } .adimlar h3 { font-size: clamp(27px, 3vw, 36px) } .adimlar h3::before { content: counter(a) '. ' } .adimlar img { display: block; width: 100%; height: auto; border: 2px solid #191a18; background: #fff }
 .ust-yazi { display: grid; gap: 18px }
 html[data-arastirma=yakinda] .ac, html[data-arastirma=acik] .yk { display: none }
+html[data-satis=kapali] .sa, html[data-satis=acik] .sk { display: none }
 .durum { justify-self: start; font-weight: 600; font-size: 15px; padding: 3px 10px; background: var(--turuncu); color: #191a18 } .durum.yakinda { background: none; border: 2px dashed currentColor; padding: 1px 8px; color: var(--ink) }
 .neler { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(32px, 4vw, 52px) clamp(20px, 3vw, 36px) } .neler li { display: grid; grid-template-rows: auto auto 1fr auto; gap: 12px } .neler p { color: var(--soluk) }
 .ornek { background: #fff; color: #191a18; border: 2px solid #191a18; height: 148px; padding: 16px; display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 8px 10px; font-size: 16px; line-height: 1.3 } .ornek strong { font-weight: 600; font-size: 19px } .ornek small { width: 100%; font-size: 15px; color: #575a54 } .ornek .buyuk { font: 700 46px/1 'Barlow Semi Condensed', sans-serif; margin-right: 6px }
@@ -56,13 +57,13 @@ html[data-arastirma=yakinda] .ac, html[data-arastirma=acik] .yk { display: none 
 .liste li { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 4px 20px; padding: 18px 0; border-top: 1px solid var(--cizgi) } .liste p { color: var(--soluk) } .liste b { justify-self: end; align-self: start; font-weight: 600; font-size: 15px; padding: 4px 10px; border: 2px solid var(--ink); white-space: nowrap } .liste .al b { background: var(--turuncu); border-color: var(--turuncu); color: #191a18 } .liste .yok b { border-style: dashed } .liste .yok h3 { text-decoration: line-through; text-decoration-thickness: 2px }
 
 .paketler { background: var(--turuncu); color: #191a18 } .deneme { border-block: 2px solid #191a18; padding-block: 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px } .deneme > div { display: grid; gap: 6px }
-.paketler .durum { background: #191a18; color: #fff } .fiyat small { display: block; margin-top: 6px; font: 400 16px/1.4 Barlow, sans-serif }
+.paketler .durum { background: #191a18; color: #fff } .paketler .kucuk { max-width: 70ch } .fiyat small { display: block; margin-top: 6px; font: 400 16px/1.4 Barlow, sans-serif }
 #paketler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px }
 .paket { background: #fff; color: #191a18; padding: clamp(24px, 3vw, 40px); display: flex; flex-direction: column; gap: 18px } .paket.koyu { background: #191a18; color: #fff } .paket h3 { font-size: 36px } .fiyat { font: 700 26px/1.1 'Barlow Semi Condensed', sans-serif; padding-block: 14px; border-block: 1px solid currentColor } .paket li { padding: 7px 0 7px 26px; position: relative } .paket li::before { content: ''; position: absolute; left: 0; top: 13px; width: 12px; height: 12px; background: var(--turuncu) } .paket .dugme { margin-top: auto } .paket.koyu .dugme { background: var(--turuncu); border-color: var(--turuncu); color: #191a18 }
 
 details { border-top: 1px solid var(--cizgi) } summary { cursor: pointer; min-height: 56px; padding: 15px 0; font-weight: 600; font-size: 19px } details p { padding-bottom: 20px; color: var(--soluk) } .iki > .sorular { gap: 0 }
 .kayit { background: #191a18; color: #fff } .kayit .ic { justify-items: start; gap: 22px } .kayit h2 { font-size: clamp(36px, 5.4vw, 64px); max-width: 16ch } .kayit .dugme { background: var(--turuncu); border-color: var(--turuncu); color: #191a18 }
-footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer .ic { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px } footer img { display: block; width: 230px; height: auto } footer p { font-size: 15px }
+footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer .ic { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px } footer img { display: block; width: 230px; height: auto } footer p { font-size: 15px } footer .alt-baglar { flex-basis: 100%; max-width: none; display: flex; flex-wrap: wrap; gap: 4px 22px } footer .alt-baglar a { min-height: 32px; display: inline-flex; align-items: center }
 @media (max-width: 1199px) { .soz { min-height: 0; padding: clamp(36px, 5vw, 60px) 0 24px } .soz p, .soz small { max-width: 60ch } .sahne { position: relative; display: block; height: clamp(300px, 38vw, 440px) } .ust { display: flex; flex-direction: column } .ust > .soz { order: -1 } }
 @media (max-width: 1020px) { nav .bolum { display: none } }
 @media (max-width: 960px) { .neler { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
@@ -80,7 +81,7 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
 <nav aria-label="Ana menü">
   <a class="logo" href="#ust"><img src="logo-yalin.svg" alt="İhracat Ofisim" width="210" height="42"></a>
   <a class="bolum" href="#neler">Neler yapıyoruz</a><a class="bolum" href="#nasil">Nasıl yapıyoruz</a><a class="bolum" href="#paket">Paketler</a><a class="bolum" href="#sorular">Sorular</a>
-  <a href="https://ihracatofisim.com/giris">Giriş yap</a><a class="dugme" href="#kayit">Kayıt ol</a>
+  <a href="/giris">Giriş yap</a><a class="dugme" href="/kayit">Kayıt ol</a>
 </nav>
 
 <header class="ust" id="ust">
@@ -102,8 +103,8 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
   <div class="soz">
     <h1>Ürününüz dünyaya hazır.<br>Sıra alıcısını bulmakta.</h1>
     <p>Kataloğunuzu yükleyin, ülkeyi seçin. Ürününüze uygun yurt dışı alıcıları, neden uygun olduklarıyla birlikte tek ekranda toplayalım.</p>
-    <div class="dugmeler"><a class="dugme" href="#kayit">Kayıt ol</a><a class="dugme cizgili" href="#neler">Neler yapıyoruz?</a></div>
-    <small>Kayıtlar yakında açılıyor, şimdi ön kayıt alıyoruz.</small>
+    <div class="dugmeler"><a class="dugme" href="/kayit">Ücretsiz dene</a><a class="dugme cizgili" href="#neler">Neler yapıyoruz?</a></div>
+    <small>1 katalog, 1 ürün, 1 ülke ücretsiz. Kredi kartı istemiyoruz.</small>
   </div>
 </header>
 
@@ -165,41 +166,41 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
 </div></section>
 
 <section class="bant paketler" id="paket"><div class="ic">
-  <div class="ust-yazi"><b class="durum">Ön kayıt açık, satış henüz başlamadı</b><h2>Kendi hızınızda başlayın, büyüdükçe yükseltin</h2><p class="giris-metni">Aşağıdaki özellikler, paketler satışa açıldığında içinde olacak. Her pakette bilginin kaynağı gösterilecek. Aradaki fark araştırma kapasitesi, analiz ve uzman desteği.</p></div>
-  <div class="deneme"><div><h3>Önce ücretsiz deneyin</h3><p>1 katalog, 1 ürün, 1 ülke. Kredi kartı istemeyeceğiz, deneme bitince üyelik kendiliğinden başlamayacak.</p></div><a class="dugme" href="#kayit">Deneme için ön kayıt ol</a></div>
+  <div class="ust-yazi"><b class="durum sk">Ücretsiz deneme açık, paket satışı henüz başlamadı</b><h2>Kendi hızınızda başlayın, büyüdükçe yükseltin</h2><p class="giris-metni">Hangi paketi seçerseniz seçin, bilginin kaynağını görürsünüz. Aradaki fark araştırma kapasitesi, analiz ve uzman desteği.</p></div>
+  <div class="deneme"><div><h3>Önce ücretsiz deneyin</h3><p>1 katalog, 1 ürün, 1 ülke. Kredi kartı istemiyoruz, deneme bitince ücretli üyelik kendiliğinden başlamaz.</p></div><a class="dugme" href="/kayit">Ücretsiz dene</a></div>
   <div id="paketler"></div>
-  <p class="kucuk">Fiyatlara KDV dahil değildir.</p>
+  <p class="kucuk">Fiyatlara KDV dahil değildir. Paketler yalnızca firmalara satılır ve iade edilmez. Kendiliğinden yenilenmez, süre bitince siz yenilersiniz.</p>
 </div></section>
 
 <section class="bant" id="sorular"><div class="ic iki">
   <h2>Aklınıza takılanlar</h2>
   <div class="sorular">
-    <details open><summary>Ne zaman kullanmaya başlayabilirim?</summary><p>Portal şu anda deneme aşamasında. <span class="yk">Katalog okuma deneniyor, firma araştırması üzerinde çalışıyoruz.</span><span class="ac">Katalog okumayı ve firma araştırmasını gerçek ürünlerle deniyoruz.</span> Kayıtlar açılınca önce ön kayıt yaptıranlara haber vereceğiz.</p></details>
+    <details open><summary>Ne zaman kullanmaya başlayabilirim?</summary><p>Hemen. Ücretsiz hesabınızı açın, kataloğunuzu yükleyin. “Denemede” yazan özellikler yeni, sonuçları kullanmadan önce kontrol edin.</p></details>
     <details><summary>Hangi sektörler için uygun?</summary><p>Havalandırma ve iklimlendirme üreticileriyle başlıyoruz: fan, eşanjör, filtre, klima santrali. Sırada diğer sanayi kolları var. Sektörünüzü yazın, sıraya onu da ekleyelim.</p></details>
     <details><summary>İngilizce bilmem gerekiyor mu?</summary><p>Portalı kullanmak için hayır, her ekran Türkçe. Alıcıyla yazışırken onun anlayacağı bir dil gerekir.</p></details>
     <details><summary>Taranmış katalog yükleyebilir miyim?</summary><p>Şimdilik hayır. PDF’inizdeki yazılar fareyle seçilebiliyorsa okunabilir. Fotoğraf ya da tarama olan sayfalar henüz okunmuyor.</p></details>
     <details><summary>Satış garantisi veriyor musunuz?</summary><p>Hayır. Uyumlu görünen firmayı ve nedenini gösteririz. Satışı sizin ürününüz, fiyatınız ve görüşmeniz belirler.</p></details>
+    <details><summary>Deneme bitince ne oluyor?</summary><p>Kartınızı almadığımız için sizden ücret çekilmez. <span class="sk">Devam etmek isterseniz portalda paketinizi seçip bize iletirsiniz, ekibimiz size döner.</span><span class="sa">Devam etmek isterseniz portalda paketinizi seçip kartla ödersiniz. Ödeme PayTR’nin güvenli formunda yapılır, kart bilginiz bize ulaşmaz.</span></p></details>
     <details><summary>Firmalara benim yerime yazıyor mu?</summary><p>Portal kendiliğinden kimseye yazmaz. Kiminle, ne zaman iletişime geçeceğinize siz karar verirsiniz. Premium pakette ekibimiz, yalnızca sizin onayladığınız firmalarla sizin adınıza iletişim kuracak. Toplu e-posta kuralları ülkeye göre değişir, gönderimden önce hukukçunuza danışın.</p></details>
     <details><summary>Kolay İhracat Platformu’ndan farkı ne?</summary><p>Ticaret Bakanlığının platformu ücretsizdir ve pazar bilgisi için onu da kullanmanızı öneririz. İhracat Ofisim, kataloğunuzdaki ürünü firmanın sattığı ürünle karşılaştırmaya ve görüşmelerinizi takip etmeye odaklanır.</p></details>
   </div>
 </div></section>
 
 <section class="bant kayit" id="kayit"><div class="ic">
-  <h2>İlk sıralarda yerinizi alın</h2>
-  <p class="giris-metni">Kayıtlar yakında açılıyor. Firmanızı, ürününüzü ve gözünüzdeki ülkeyi yazın, açılınca önce size haber verelim.</p>
-  <a class="dugme" href="mailto:info@ostbilisim.com,ayca@ostbilisim.com?subject=%C4%B0hracat%20Ofisim%20%C3%B6n%20kay%C4%B1t&amp;body=Firma%3A%0A%C3%9Cr%C3%BCn%3A%0AHedef%20%C3%BClke%3A%0ATelefon%3A%0A">E-postayla ön kayıt ol</a>
-  <p>info@ostbilisim.com ve ayca@ostbilisim.com</p>
-  <p class="kucuk">Yazdığınız bilgileri nasıl kullandığımızı <a href="#kvkk">kişisel veriler için aydınlatma metninde</a> okuyabilirsiniz.</p>
+  <h2>İlk kataloğunuzu bugün yükleyin</h2>
+  <p class="giris-metni">Hesabınızı açın, kendi ürününüzle deneyin. Beğenirseniz paketinizi sonra seçersiniz.</p>
+  <a class="dugme" href="/kayit">Ücretsiz hesap aç</a>
+  <p>Sorunuz mu var? <a href="mailto:info@ostbilisim.com">Bize yazın</a>.</p>
 </div></section>
-<section class="kvkk"><details id="kvkk"><summary>Ön kayıt için kişisel verilerin korunması aydınlatma metni</summary><div>
+<section class="kvkk"><details id="kvkk"><summary>E-postayla yazanlar için kişisel verilerin korunması aydınlatma metni</summary><div>
   <h3>Veri sorumlusu</h3>
   <p>Kişisel verileriniz, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında veri sorumlusu olarak OST Bilişim Danışmanlık Sanayi ve Ticaret Ltd. Şti. tarafından işlenir. İhracat Ofisim, OST Bilişim’in markasıdır.</p>
-  <p>Adres: Ostim OSB Mah. 100. Yıl Bulvarı No:20, Ankara<br>E-posta: <a href="mailto:info@ostbilisim.com">info@ostbilisim.com</a></p>
+  <p>Adres: Ostim OSB Mah. 100. Yıl Bulvarı No:55 A, Daire No:20, Yenimahalle, Ankara<br>E-posta: <a href="mailto:info@ostbilisim.com">info@ostbilisim.com</a></p>
   <h3>Hangi verilerinizi işliyoruz?</h3>
-  <p>Ön kayıt e-postanızda yazdığınız ad ve soyadınızı, e-posta adresinizi, telefon numaranızı, çalıştığınız firmayı, ürününüzü ve hedeflediğiniz ülkeyi işleriz. Sağlık bilgisi veya kimlik numarası gibi bilgiler istemiyoruz, lütfen yazmayın.</p>
+  <p>Ön kayıt, soru veya teklif e-postanızda yazdığınız ad ve soyadınızı, e-posta adresinizi, telefon numaranızı, çalıştığınız firmayı, ürününüzü ve hedeflediğiniz ülkeyi işleriz. Sağlık bilgisi veya kimlik numarası gibi bilgiler istemiyoruz, lütfen yazmayın.</p>
   <h3>Hangi amaçla ve hangi hukuki sebeple işliyoruz?</h3>
   <ul>
-    <li>Ön kaydınızı almak ve kayıtlar açılınca size haber vermek için: sözleşmenin kurulmasıyla doğrudan ilgili olması (KVKK madde 5/2-c).</li>
+    <li>Ön kaydınızı veya teklif isteğinizi almak ve size dönmek için: sözleşmenin kurulmasıyla doğrudan ilgili olması (KVKK madde 5/2-c).</li>
     <li>Sorularınızı yanıtlamak, hangi sektör ve ülkelere öncelik vereceğimizi belirlemek için: meşru menfaatimiz (KVKK madde 5/2-f).</li>
   </ul>
   <h3>Nasıl topluyoruz?</h3>
@@ -207,7 +208,7 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
   <h3>Kimlerle paylaşıyoruz?</h3>
   <p>Verilerinizi satmayız ve reklam amacıyla başkasına vermeyiz. E-postalarınız ofisimizdeki kendi sunucumuzda durur, dışarıdan bir e-posta hizmeti kullanmıyoruz. Yetkili kurumlar kanuna dayanarak isterse paylaşırız.</p>
   <h3>Ne kadar saklıyoruz?</h3>
-  <p>Ön kayıt bilgilerinizi en çok 1 yıl saklarız. Daha önce silinmesini isterseniz bize yazabilirsiniz.</p>
+  <p>Bu bilgileri en çok 1 yıl saklarız. Daha önce silinmesini isterseniz bize yazabilirsiniz.</p>
   <h3>Haklarınız</h3>
   <p>KVKK’nın 11. maddesine göre bize başvurarak şunları isteyebilirsiniz:</p>
   <ul>
@@ -223,32 +224,32 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
   <p>Başvurunuzu info@ostbilisim.com adresine veya yukarıdaki posta adresine gönderebilirsiniz. En geç 30 gün içinde yanıtlarız.</p>
 </div></details></section>
 </main>
-<footer><div class="ic"><img src="logo.svg" alt="İhracat Ofisim. Dijital dış ticaret ofisiniz." width="230" height="46"><p>İhracat Ofisim, bir OST Bilişim markasıdır. <a href="#kvkk">Kişisel veriler</a></p></div></footer>
+<footer><div class="ic"><img src="logo.svg" alt="İhracat Ofisim. Dijital dış ticaret ofisiniz." width="230" height="46"><p>İhracat Ofisim, bir OST Bilişim markasıdır. </p><p class="alt-baglar"><a href="/sozlesme/kullanim">Üyelik koşulları</a><a href="/sozlesme/satis">Satış sözleşmesi</a><a href="/sozlesme/iade">İade koşulları</a><a href="/sozlesme/kvkk">Üyelik için kişisel veriler</a><a href="#kvkk">E-posta için kişisel veriler</a></p></div></footer>
 <script>
 {
   // Aydınlatma metnine giden bağlantı, kapalı duran metni de açsın.
   const kvkkAc = () => { if (location.hash === '#kvkk') { const m = document.getElementById('kvkk'); m.open = true; m.scrollIntoView() } };
   document.querySelectorAll('a[href="#kvkk"]').forEach((a) => a.addEventListener('click', () => setTimeout(kvkkAc)));
   kvkkAc();
-  // Paket içeriği ve fiyatları. Kayıt ve ödeme açılınca "dugme" ve "adres" değerlerini satın alma adımına çevirin.
+  // Paket içeriği ve fiyatları. Düğmeler kayda gider, paket ödemesi portalda yapılır.
   const PAKETLER = [
     {
       ad: 'Basic', soz: 'Kendin keşfet', kime: 'İlk kez yurt dışı alıcı arayan küçük üreticiler için.',
       fiyat: 'Ayda 2.990 TL', ek: 'veya yılda 29.900 TL, 2 ay bedava',
       maddeler: ['Ayda 5 katalog okuma', 'Ayda 10 firma araştırması', 'Ürün, model ve teknik değerlerin kontrolü', 'Kaynağı gösterilen firma karnesi', 'Satış takibi, not ve hatırlatma', 'Listeyi dışa aktarma', 'Tek kullanıcı'],
-      dugme: 'Basic için ön kayıt ol', adres: '#kayit'
+      dugme: 'Basic ile başla', adres: '/kayit?paket=basic'
     },
     {
       ad: 'Plus', soz: 'Pazarını büyüt', kime: 'Düzenli ihracat yapan, birden çok pazara bakan firmalar için.',
       fiyat: 'Ayda 6.990 TL', ek: 'veya yılda 69.900 TL, 2 ay bedava',
-      maddeler: ['Basic’teki her şey', 'Daha geniş araştırma kapasitesi', 'Gelişmiş ülke ve pazar analizi', 'Rakip ve alıcı grubu analizi', 'Gelişmiş raporlama ve dışa aktarma', 'Birden çok kullanıcı ve yetkilendirme'],
-      dugme: 'Plus için ön kayıt ol', adres: '#kayit'
+      maddeler: ['Basic’teki her şey', 'Ayda 20 katalog okuma', 'Ayda 40 firma araştırması', 'Gelişmiş ülke ve pazar analizi', 'Rakip ve alıcı grubu analizi', 'Gelişmiş raporlama ve dışa aktarma', '5 kullanıcı ve yetkilendirme'],
+      dugme: 'Plus ile başla', adres: '/kayit?paket=plus'
     },
     {
       ad: 'Premium', soz: 'Birlikte büyüyelim', kime: 'İhracata ayıracak ekibi olmayan, uzmanla ilerlemek isteyen firmalar için.', koyu: true,
       fiyat: 'Ayda 45.000 TL’den başlar', ek: 'en az 3 aylık anlaşma',
       maddeler: ['Basic’teki her şey, daha geniş araştırma', 'Pazarı ve alıcıyı uzmanla birlikte seçme', 'Firma karnelerinde insan kontrolü', 'Sizin onayınızla firmalarla iletişim ve görüşme düzenleme', 'Düzenli takip ve değerlendirme'],
-      dugme: 'Teklif alın', adres: 'mailto:info@ostbilisim.com,ayca@ostbilisim.com?subject=Premium%20teklif%20iste%C4%9Fi&body=Firma%3A%0A%C3%9Cr%C3%BCn%3A%0AHedef%20%C3%BClke%3A%0ATelefon%3A%0A'
+      dugme: 'Teklif alın', adres: '/kayit?paket=premium'
     }
   ];
   document.getElementById('paketler').innerHTML = PAKETLER.map((p) => `<article class="paket${p.koyu ? ' koyu' : ''}"><h3>${p.ad}</h3><p><strong>${p.soz}.</strong> ${p.kime}</p><div class="fiyat">${p.fiyat}<small>${p.ek}</small></div><ul>${p.maddeler.map((m) => `<li>${m}</li>`).join('')}</ul><a class="dugme" href="${p.adres}">${p.dugme}</a></article>`).join('');
