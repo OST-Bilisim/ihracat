@@ -8,7 +8,7 @@ ihracatofisim.com'a giriş yapmadan gelen kişinin göreceği sayfa.
 - `gorseller/`: LinkedIn görselleri. `node tanitim/gorseller/uret.cjs` ile üretilir; çıkan `onizleme.png` bir üst klasöre taşınır.
 - `logo.svg`, `logo-yalin.svg`, `simge.svg`: `marka/` içindeki `logo.svg`, `logo-arayuz.svg` ve `simge-kutulu.svg` dosyalarının kopyası.
 
-**Paketler:** İçerik ve fiyatlar `index.html` sonundaki `PAKETLER` listesindedir. Düğmeler `/kayit?paket=basic` ve `/kayit?paket=plus` adreslerine, Premium `/kayit?paket=premium` adresine gider.
+**Paketler:** İçerik ve fiyatlar `index.html` sonundaki `PAKETLER` listesindedir. Düğmeler `/kayit?paket=basic`, `plus` ve `premium` adreslerine, oradan kartla ödemeye gider.
 
 **Satış durumu:** `<html data-satis="kapali">` iken paketlerin başında satışın henüz başlamadığı yazar. Sunucu, ödeme açıksa sayfayı gönderirken bu değeri `acik` yapar; etiket kalkar, ödeme cümlesi değişir.
 

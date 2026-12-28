@@ -166,7 +166,7 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
 </div></section>
 
 <section class="bant paketler" id="paket"><div class="ic">
-  <div class="ust-yazi"><b class="durum sk">Ücretsiz deneme açık, paket satışı henüz başlamadı</b><h2>Kendi hızınızda başlayın, büyüdükçe yükseltin</h2><p class="giris-metni">Hangi paketi seçerseniz seçin, bilginin kaynağını görürsünüz. Aradaki fark araştırma kapasitesi, analiz ve uzman desteği.</p></div>
+  <div class="ust-yazi"><b class="durum sk">Ücretsiz deneme açık, paket satışı henüz başlamadı</b><h2>Kendi hızınızda başlayın, büyüdükçe yükseltin</h2><p class="giris-metni">Hangi paketi seçerseniz seçin, bilginin kaynağını görürsünüz. Aradaki fark araştırma kapasitesi, analiz ve uzman desteği.<span class="sa"> Paketinizi seçin, kısa kaydı doldurun, kartla ödeyin. Ödeme onaylanınca paketiniz hemen açılır.</span></p></div>
   <div class="deneme"><div><h3>Önce ücretsiz deneyin</h3><p>1 katalog, 1 ürün, 1 ülke. Kredi kartı istemiyoruz, deneme bitince ücretli üyelik kendiliğinden başlamaz.</p></div><a class="dugme" href="/kayit">Ücretsiz dene</a></div>
   <div id="paketler"></div>
   <p class="kucuk">Fiyatlara KDV dahil değildir. Paketler yalnızca firmalara satılır ve iade edilmez. Kendiliğinden yenilenmez, süre bitince siz yenilersiniz.</p>
@@ -180,7 +180,7 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
     <details><summary>İngilizce bilmem gerekiyor mu?</summary><p>Portalı kullanmak için hayır, her ekran Türkçe. Alıcıyla yazışırken onun anlayacağı bir dil gerekir.</p></details>
     <details><summary>Taranmış katalog yükleyebilir miyim?</summary><p>Şimdilik hayır. PDF’inizdeki yazılar fareyle seçilebiliyorsa okunabilir. Fotoğraf ya da tarama olan sayfalar henüz okunmuyor.</p></details>
     <details><summary>Satış garantisi veriyor musunuz?</summary><p>Hayır. Uyumlu görünen firmayı ve nedenini gösteririz. Satışı sizin ürününüz, fiyatınız ve görüşmeniz belirler.</p></details>
-    <details><summary>Deneme bitince ne oluyor?</summary><p>Kartınızı almadığımız için sizden ücret çekilmez. <span class="sk">Devam etmek isterseniz portalda paketinizi seçip bize iletirsiniz, ekibimiz size döner.</span><span class="sa">Devam etmek isterseniz portalda paketinizi seçip kartla ödersiniz. Ödeme PayTR’nin güvenli formunda yapılır, kart bilginiz bize ulaşmaz.</span></p></details>
+    <details><summary>Deneme bitince ne oluyor?</summary><p>Kartınızı almadığımız için sizden ücret çekilmez. <span class="sk">Devam etmek isterseniz kartla satış açıldığında paketinizi portaldan alırsınız.</span><span class="sa">Devam etmek isterseniz portalda paketinizi seçip kartla ödersiniz. Ödeme PayTR’nin güvenli formunda yapılır, kart bilginiz bize ulaşmaz.</span></p></details>
     <details><summary>Firmalara benim yerime yazıyor mu?</summary><p>Portal kendiliğinden kimseye yazmaz. Kiminle, ne zaman iletişime geçeceğinize siz karar verirsiniz. Premium pakette ekibimiz, yalnızca sizin onayladığınız firmalarla sizin adınıza iletişim kuracak. Toplu e-posta kuralları ülkeye göre değişir, gönderimden önce hukukçunuza danışın.</p></details>
     <details><summary>Kolay İhracat Platformu’ndan farkı ne?</summary><p>Ticaret Bakanlığının platformu ücretsizdir ve pazar bilgisi için onu da kullanmanızı öneririz. İhracat Ofisim, kataloğunuzdaki ürünü firmanın sattığı ürünle karşılaştırmaya ve görüşmelerinizi takip etmeye odaklanır.</p></details>
   </div>
@@ -231,25 +231,25 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
   const kvkkAc = () => { if (location.hash === '#kvkk') { const m = document.getElementById('kvkk'); m.open = true; m.scrollIntoView() } };
   document.querySelectorAll('a[href="#kvkk"]').forEach((a) => a.addEventListener('click', () => setTimeout(kvkkAc)));
   kvkkAc();
-  // Paket içeriği ve fiyatları. Düğmeler kayda gider, paket ödemesi portalda yapılır.
+  // Paket içeriği ve fiyatları. Düğmeler kayda, oradan kartla ödemeye gider.
   const PAKETLER = [
     {
       ad: 'Basic', soz: 'Kendin keşfet', kime: 'İlk kez yurt dışı alıcı arayan küçük üreticiler için.',
       fiyat: 'Ayda 2.990 TL', ek: 'veya yılda 29.900 TL, 2 ay bedava',
       maddeler: ['Ayda 5 katalog okuma', 'Ayda 10 firma araştırması', 'Ürün, model ve teknik değerlerin kontrolü', 'Kaynağı gösterilen firma karnesi', 'Satış takibi, not ve hatırlatma', 'Listeyi dışa aktarma', 'Tek kullanıcı'],
-      dugme: 'Basic ile başla', adres: '/kayit?paket=basic'
+      dugme: '<span class="sk">Basic ile başla</span><span class="sa">Basic’i satın al</span>', adres: '/kayit?paket=basic'
     },
     {
       ad: 'Plus', soz: 'Pazarını büyüt', kime: 'Düzenli ihracat yapan, birden çok pazara bakan firmalar için.',
       fiyat: 'Ayda 6.990 TL', ek: 'veya yılda 69.900 TL, 2 ay bedava',
       maddeler: ['Basic’teki her şey', 'Ayda 20 katalog okuma', 'Ayda 40 firma araştırması', 'Gelişmiş ülke ve pazar analizi', 'Rakip ve alıcı grubu analizi', 'Gelişmiş raporlama ve dışa aktarma', '5 kullanıcı ve yetkilendirme'],
-      dugme: 'Plus ile başla', adres: '/kayit?paket=plus'
+      dugme: '<span class="sk">Plus ile başla</span><span class="sa">Plus’ı satın al</span>', adres: '/kayit?paket=plus'
     },
     {
       ad: 'Premium', soz: 'Birlikte büyüyelim', kime: 'İhracata ayıracak ekibi olmayan, uzmanla ilerlemek isteyen firmalar için.', koyu: true,
-      fiyat: 'Ayda 45.000 TL’den başlar', ek: 'en az 3 aylık anlaşma',
-      maddeler: ['Basic’teki her şey, daha geniş araştırma', 'Pazarı ve alıcıyı uzmanla birlikte seçme', 'Firma karnelerinde insan kontrolü', 'Sizin onayınızla firmalarla iletişim ve görüşme düzenleme', 'Düzenli takip ve değerlendirme'],
-      dugme: 'Teklif alın', adres: '/kayit?paket=premium'
+      fiyat: 'Ayda 45.000 TL', ek: 'aylık, istediğiniz kadar yenilersiniz',
+      maddeler: ['Plus’taki her şey', 'Ayda 50 katalog okuma', 'Ayda 100 firma araştırması', 'Pazarı ve alıcıyı uzmanla birlikte seçme', 'Firma karnelerinde insan kontrolü', 'Sizin onayınızla firmalarla iletişim ve görüşme düzenleme', 'Düzenli takip ve değerlendirme', '10 kullanıcı'],
+      dugme: '<span class="sk">Premium ile başla</span><span class="sa">Premium’u satın al</span>', adres: '/kayit?paket=premium'
     }
   ];
   document.getElementById('paketler').innerHTML = PAKETLER.map((p) => `<article class="paket${p.koyu ? ' koyu' : ''}"><h3>${p.ad}</h3><p><strong>${p.soz}.</strong> ${p.kime}</p><div class="fiyat">${p.fiyat}<small>${p.ek}</small></div><ul>${p.maddeler.map((m) => `<li>${m}</li>`).join('')}</ul><a class="dugme" href="${p.adres}">${p.dugme}</a></article>`).join('');
