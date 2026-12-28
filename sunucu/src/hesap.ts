@@ -14,18 +14,16 @@ const DESTEK = 'info@ostbilisim.com'
 
 export function hesapYollari({ uyelik, oturum, odemeler, posta, site, ekibe, goster }: HesapBagi) {
   // Var olan hesaplarda giriş kilidi yoktur (kullanıcı kararı). Kendi şifresini seçen üyelerde ağ adresi başına yanlış deneme sınırı vardır; hesabı kilitlemez.
-  const yanlis = new Hiz(30, 15), kayitHizi = new Hiz(10, 60), postaHizi = new Hiz(4, 60)
+  const yanlis = new Hiz(30, 15), kayitHizi = new Hiz(10, 60), gunlukKayit = new Hiz(20, 1440), postaHizi = new Hiz(4, 60)
 
   function postala(u: Uye, tur: 'dogrula' | 'sifre') {
     if (!posta.acik || postaHizi.dolu(u.eposta)) return
     postaHizi.say(u.eposta)
     const k = uyelik.belirtecVer(u.id, tur, tur === 'dogrula' ? 72 : 2)
     void posta.gonder(tur === 'dogrula'
-      ? { kime: u.eposta, konu: 'E-postanızı doğrulayın', metin: `Merhaba ${u.ad},\n\nİhracat Ofisim hesabınızı açmak için bağlantıya basın:\n${site}/dogrula?k=${k}\n\nBağlantı 3 gün geçerlidir. Kaydı siz yapmadıysanız bu e-postayı silebilirsiniz.` }
+      ? { kime: u.eposta, konu: 'E-postanızı doğrulayın', metin: `Merhaba ${u.ad},\n\nİhracat Ofisim hesabınız açıldı. E-posta adresinizi doğrulamak için bağlantıya basın:\n${site}/dogrula?k=${k}\n\nBağlantı 3 gün geçerlidir. Kaydı siz yapmadıysanız bu e-postayı silebilirsiniz.` }
       : { kime: u.eposta, konu: 'Şifrenizi yenileyin', metin: `Merhaba ${u.ad},\n\nYeni şifre belirlemek için bağlantıya basın:\n${site}/sifre-yenile?k=${k}\n\nBağlantı 2 saat geçerlidir. İsteği siz yapmadıysanız bu e-postayı silebilirsiniz, şifreniz değişmez.` })
   }
-  const kayitAlindi = (e: string) => posta.acik ? s.bilgi('E-postanıza bakın', `${e} adresine bir bağlantı gönderdik. Hesabınızı açmak için bağlantıya basın. Gelmediyse istenmeyen klasörüne bakın.`)
-    : s.bilgi('Kaydınızı aldık', `Ekibimiz hesabınızı açıp size haber verecek. Sorularınız için ${DESTEK} adresine yazabilirsiniz.`)
   const degerler = (f: URLSearchParams) => Object.fromEntries([...f].filter(([k]) => k !== 'sifre').map(([k, v]) => [k, v.trim().slice(0, 200)]))
   const sifreHatasi = (x: string) => (x.length < 10 ? 'Şifre en az 10 karakter olmalı.' : x.length > 200 ? 'Şifre çok uzun.' : '')
 
@@ -36,29 +34,33 @@ export function hesapYollari({ uyelik, oturum, odemeler, posta, site, ekibe, gos
     // Kopyalanan şifrenin kenarındaki boşluk da sayılmaz.
     const sifre = f.get('sifre') ?? ''
     if (!(await oturum.sifreDogru(ad, sifre)) && !(await oturum.sifreDogru(ad, sifre.trim()))) { yanlis.say(adres); return goster(y, s.giris('E-posta, kullanıcı adı veya şifre yanlış.', d), 401) }
-    if (uye && !uye.dogrulandi) return goster(y, posta.acik ? s.dogrulanmadi(uye.eposta) : kayitAlindi(uye.eposta), 403)
+    iceriAl(y, ad, d.sonra === 'paket')
+  }
+  function iceriAl(y: ServerResponse, ad: string, pakete: boolean) {
     uyelik.girisYapti(ad)
-    yonlendir(y, uyelik.rol(ad) ? '/yonetim' : d.sonra === 'paket' ? '/#paket' : '/', oturum.cerez(ad))
+    yonlendir(y, uyelik.rol(ad) ? '/yonetim' : pakete ? '/#paket' : '/', oturum.cerez(ad))
   }
 
+  /** Hesap hemen açılır ve kişi portala girer (kullanıcı kararı); e-posta doğrulaması girişe engel değildir. */
   async function kaydol(istek: IncomingMessage, y: ServerResponse) {
     const f = await form(istek), d = degerler(f), sifre = f.get('sifre') ?? '', e = epostaDuzelt(d.eposta ?? '')
     const hata = !d.ad || d.ad.length > 60 ? 'Adınızı ve soyadınızı yazın.' : !d.firma || d.firma.length > 120 ? 'Firmanızın adını yazın.' : !epostaMi(e) ? 'E-posta adresini kontrol edin. Türkçe harf içeremez.'
       : !/^\+?[\d ()-]{10,20}$/.test(d.telefon ?? '') ? 'Telefon numarasını kontrol edin.' : sifreHatasi(sifre) || (d.kosul ? '' : 'Devam etmek için kullanım koşullarını kabul edin.')
     if (hata) return goster(y, s.kayit(hata, d), 400)
     const adres = ip(istek)
-    if (kayitHizi.dolu(adres)) return goster(y, s.kayit(`Bu bağlantıdan çok fazla kayıt yapıldı. Bir saat sonra deneyin ya da ${DESTEK} adresine yazın.`, d), 429)
-    kayitHizi.say(adres)
-    const ilgi = paketMi(d.paket) && d.paket !== 'deneme' ? d.paket : null, yeniMi = !uyelik.epostadan(e)
+    if (kayitHizi.dolu(adres) || gunlukKayit.dolu(adres)) return goster(y, s.kayit(`Bu bağlantıdan çok fazla kayıt yapıldı. Daha sonra deneyin ya da ${DESTEK} adresine yazın.`, d), 429)
+    kayitHizi.say(adres); gunlukKayit.say(adres)
+    const ilgi = paketMi(d.paket) && d.paket !== 'deneme' ? d.paket : null
     const u = await uyelik.kaydet({ ad: d.ad, firma: d.firma, eposta: e, telefon: d.telefon, sifre, surum: METINLER.kullanim.surum, ticari: Boolean(d.ticari), ilgi })
     if (u) {
       postala(u, 'dogrula')
-      if (yeniMi) ekibe(`Yeni kayıt: ${u.ad}`, `${d.firma}\n${u.ad}, ${u.telefon}, ${u.eposta}\n\n${site}/yonetim#musteri-${u.hesap}`)
-    } else if (posta.acik && !postaHizi.dolu(e)) {
-      postaHizi.say(e)
-      void posta.gonder({ kime: e, konu: 'Zaten bir hesabınız var', metin: `Merhaba,\n\nBu adresle yeniden kayıt olunmak istendi. Hesabınız zaten açık:\n${site}/giris\n\nŞifrenizi unuttuysanız: ${site}/sifremi-unuttum` })
+      ekibe(`Yeni kayıt: ${u.ad}`, `${d.firma}\n${u.ad}, ${u.telefon}, ${u.eposta}\n\n${site}/yonetim#musteri-${u.hesap}`)
+      return iceriAl(y, u.id, Boolean(ilgi))
     }
-    goster(y, kayitAlindi(e)) // adresin kayıtlı olup olmadığı söylenmez
+    // Var olan hesaba kayıt formuyla dokunulmaz; kendi şifresini yazan doğrudan girer.
+    const onceki = uyelik.epostadan(e)
+    if (onceki && await oturum.sifreDogru(onceki.id, sifre)) return iceriAl(y, onceki.id, Boolean(ilgi))
+    goster(y, s.giris('Bu e-posta adresiyle açılmış bir hesap var. Şifrenizle giriş yapın ya da şifrenizi yenileyin.', { kullanici: e, sonra: ilgi ? 'paket' : '' }), 409)
   }
 
   /** Yol tanınırsa true döner. */
@@ -77,13 +79,9 @@ export function hesapYollari({ uyelik, oturum, odemeler, posta, site, ekibe, gos
       else {
         const u = uyelik.belirtec('dogrula', (await form(istek)).get('k') ?? '')
         if (u) uyelik.dogrula(u.id)
-        // Doğrudan giriş yapılmaz: kaydı başkası yapmışsa şifreyi bilen odur.
-        if (u) goster(y, s.giris('', { kullanici: u.eposta, sonra: uyelik.hesap(u.hesap)?.ilgi ? 'paket' : '' }, 'E-postanız doğrulandı. Şimdi giriş yapın.')); else eskimis('Giriş yap', '/giris')
+        // Doğrulama oturum açmaz: kaydı başkası yapmışsa şifreyi bilen odur.
+        if (!u) eskimis('Giriş yap', '/giris'); else if (kim === u.id) yonlendir(y, '/'); else goster(y, s.giris('', { kullanici: u.eposta }, 'E-postanız doğrulandı. Şimdi giriş yapın.'))
       }
-    } else if (yol === '/dogrula-yeniden' && post) {
-      const e = epostaDuzelt((await form(istek)).get('eposta') ?? ''), u = uyelik.epostadan(e)
-      if (u && !u.dogrulandi) postala(u, 'dogrula')
-      goster(y, kayitAlindi(e))
     } else if (yol === '/sifremi-unuttum') {
       if (!post) goster(y, posta.acik ? s.unuttum() : s.bilgi('Şifrenizi mi unuttunuz?', `${DESTEK} adresine kayıtlı e-postanızdan yazın, yeni şifre bağlantınızı gönderelim.`, ['Girişe dön', '/giris']))
       else {
@@ -117,7 +115,7 @@ export function hesapYollari({ uyelik, oturum, odemeler, posta, site, ekibe, gos
       const o = odemeler.bildirim(await form(istek, 20_000))
       y.writeHead(200, { 'content-type': 'text/plain' }).end('OK') // PayTR yalnızca bu yanıtı kabul eder
       if (o) {
-        ekibe(o.durum === 'odendi' ? `Ödeme alındı: ${o.firma}` : `Ödeme incelenmeli: ${o.firma}`, `${urunAdi(o)}, KDV dahil ${tl(o.toplam)}${o.test ? ' (deneme ödemesi)' : ''}\n${o.durum === 'odendi' ? 'Fatura kesilecek.' : o.sonuc}\n\n${site}/yonetim#odemeler`)
+        ekibe(o.durum === 'odendi' ? `${o.paket === 'premium' ? 'PREMIUM SATILDI, müşteriyi arayın' : 'Ödeme alındı'}: ${o.firma}` : `Ödeme incelenmeli: ${o.firma}`, `${urunAdi(o)}, KDV dahil ${tl(o.toplam)}${o.test ? ' (deneme ödemesi)' : ''}\n${o.telefon}, ${o.eposta}\n${o.durum === 'odendi' ? 'Fatura kesilecek.' : o.sonuc}\n\n${site}/yonetim#odemeler`)
         if (o.durum === 'odendi') void posta.gonder({ kime: o.eposta, konu: 'Ödemeniz alındı', metin: `Merhaba,\n\n${urunAdi(o)} paketiniz açıldı. Ödenen tutar KDV dahil ${tl(o.toplam)}.\nFaturanız ayrıca gönderilecek. Paket kendiliğinden yenilenmez; süre bitmeden size haber veririz.\n\nSatış sözleşmesi: ${site}/sozlesme/satis\nPortal: ${site}` })
       }
     } else if (yol.startsWith('/odeme/') && !post) {

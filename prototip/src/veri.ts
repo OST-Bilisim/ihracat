@@ -74,7 +74,9 @@ export const PAZAR: Record<UrunId, Record<string, PazarVerisi>> = {
 export type Tur = 'Distribütör' | 'Proje firması' | 'Makine üreticisi (OEM)' | 'Toptancı' | 'Perakendeci' | 'Rakip üretici' | 'Türü belirsiz'
 export type Teknik = 'uyar' | 'kismen'
 export interface Kanit { iddia: string; tur: 'Firma sitesi' | 'Resmî sicil' | 'Sektör rehberi' | 'İhale ilanı'; tarih: string; url?: string }
-export interface UrunUyumu { puan: Rubrik; neden: string; teknik?: Record<string, [string, Teknik]> }
+export interface UrunUyumu { puan: Rubrik; neden: string; teknik?: Record<string, [string, Teknik]>; olcutler?: Olcut[] }
+/** Uygunluğun dökümü; 0.5.3'ten önce bulunan firmalarda yoktur. */
+export interface Olcut { ad: string; durum: 'var' | 'kismen' | 'yok'; aciklama: string }
 export interface Firma {
   id: string; ad: string; ulke: string; sehir: string; tur: Tur; rolPuan: Rubrik; ozet: string
   guven: 'Yüksek' | 'Orta' | 'Düşük'

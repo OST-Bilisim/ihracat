@@ -30,7 +30,7 @@ const baglanti = (konu: RegExp) => new URL(kutu.findLast((p) => konu.test(p.konu
 const girisYap = async (kullanici: string, sifre: string) => { const y = await form('/giris', { kullanici, sifre }); assert.equal(y.status, 303, await y.text()); return y.headers.get('set-cookie')!.split(';')[0] }
 const KAYIT = { ad: 'Ali Veli', firma: 'Fan <A.Ş.>', telefon: '0532 111 22 33', sifre: 'uzun-bir-sifre', kosul: '1', paket: 'basic' }
 async function uyeAc(eposta: string) {
-  assert.equal((await form('/kayit', { ...KAYIT, eposta })).status, 200)
+  assert.equal((await form('/kayit', { ...KAYIT, paket: '', eposta })).status, 303)
   assert.equal((await form('/dogrula', { k: baglanti(/doğrulayın/).searchParams.get('k')! })).status, 200)
   return { cerez: await girisYap(eposta, KAYIT.sifre), id: uyelik.epostadan(eposta)!.id }
 }
@@ -68,14 +68,25 @@ test('kayıt, doğrulama ve giriş', async () => {
   assert.equal((await form('/kayit', { ...KAYIT, eposta: 'a@fan.com', sifre: 'kisa' })).status, 400)
   assert.equal((await form('/kayit', { ...KAYIT, eposta: 'a@fan.com', kosul: '' })).status, 400)
   const hatali = await (await form('/kayit', { ...KAYIT, eposta: 'bozuk' })).text(); assert.ok(!hatali.includes('<A.Ş.>') && !hatali.includes(KAYIT.sifre))
-  await form('/kayit', { ...KAYIT, eposta: 'A@fan.com', sifre: 'saldirganin-sifresi' }); const eski = baglanti(/doğrulayın/).searchParams.get('k')!
-  assert.ok(kutu.some((p) => p.kime === 'ekip@ornek.test'))
-  assert.equal((await form('/giris', { kullanici: 'a@fan.com', sifre: 'saldirganin-sifresi' })).status, 403)
-  const u = await uyeAc('a@fan.com')
-  assert.equal((await form('/dogrula', { k: eski })).status, 410); assert.equal((await form('/giris', { kullanici: 'a@fan.com', sifre: 'saldirganin-sifresi' })).status, 401)
-  assert.equal(uyelik.hesap(u.id)!.ilgi, 'basic')
-  kutu = []; const y = await form('/kayit', { ...KAYIT, eposta: 'a@fan.com', sifre: 'ele-gecirme-denemesi' })
-  assert.match(await y.text(), /E-postanıza bakın/); assert.match(kutu[0].konu, /Zaten/); await girisYap('a@fan.com', KAYIT.sifre)
+  // Kayıt olan beklemeden girer; doğrulama e-postası ayrıca gider.
+  const y = await form('/kayit', { ...KAYIT, eposta: 'A@fan.com' }); assert.equal(y.status, 303); assert.equal(y.headers.get('location'), '/#paket')
+  const cerez = y.headers.get('set-cookie')!.split(';')[0], u = uyelik.epostadan('a@fan.com')!
+  assert.equal((await api(cerez, '/api/durum')).s, 200); assert.equal(u.dogrulandi, null); assert.ok(kutu.some((p) => p.kime === 'ekip@ornek.test')); assert.equal(uyelik.hesap(u.id)!.ilgi, 'basic')
+  // Doğrulanmamış hesap da kullanımdadır: aynı adresle kayıt şifresini değiştirmez.
+  const ele = await form('/kayit', { ...KAYIT, eposta: 'a@fan.com', sifre: 'ele-gecirme-denemesi' }); assert.equal(ele.status, 409); assert.equal(ele.headers.get('set-cookie'), null)
+  assert.equal((await form('/giris', { kullanici: 'a@fan.com', sifre: 'ele-gecirme-denemesi' })).status, 401); await girisYap('a@fan.com', KAYIT.sifre)
+  assert.equal((await form('/kayit', { ...KAYIT, eposta: 'a@fan.com' })).status, 303); assert.equal(uyelik.hesapUyeleri(u.id).length, 1)
+  const k = baglanti(/doğrulayın/).searchParams.get('k')!
+  assert.equal((await form('/dogrula', { k }, cerez)).headers.get('location'), '/'); assert.ok(uyelik.uye(u.id)!.dogrulandi); assert.equal((await form('/dogrula', { k })).status, 410)
+})
+test('önceki sürümde beklemede kalan kayıt kendi şifresiyle girer', async () => {
+  const u = (await uyelik.kaydet({ ad: 'B', firma: 'Bekleyen', eposta: 'bekleyen@fan.com', telefon: '1', sifre: KAYIT.sifre, surum: 'x', ticari: false, ilgi: null }))!
+  assert.equal(neden(uyelik.hesap(u.id)!, uyelik.haklar(u.id), Date.now() + 2 * 3600_000), 'Kayıt oldu, portala hiç girmedi')
+  const c = await girisYap('bekleyen@fan.com', KAYIT.sifre); assert.equal((await api(c, '/api/durum')).s, 200); assert.equal(neden(uyelik.hesap(u.id)!, uyelik.haklar(u.id), Date.now() + 2 * 3600_000), '')
+})
+test('aynı bağlantıdan saatte en çok 10 kayıt yapılır', async () => {
+  for (let i = 0; i < 10; i++) assert.equal((await form('/kayit', { ...KAYIT, eposta: `cok${i}@fan.com` })).status, 303)
+  assert.equal((await form('/kayit', { ...KAYIT, eposta: 'cok10@fan.com' })).status, 429)
 })
 test('şifre yenileme bağlantısı bir kez çalışır ve eski oturumu kapatır', async () => {
   const u = await uyeAc('sifre@fan.com')
@@ -109,7 +120,7 @@ test('her ülke bir haktır; hak yetmiyorsa hiçbir ülke başlamaz', async () =
 test('satın alma: tutar sunucuda belirlenir, paket yalnızca imzalı bildirimle bir kez açılır', async () => {
   const { cerez, id } = await uyeAc('odeme@fan.com'), g = { paket: 'basic', donem: 'ay', ...FATURA }
   assert.equal((await api(cerez, '/api/satin-al', g)).s, 503, 'deneme kipi gerçek müşteriye kapalı'); uyelik.hesapYaz(id, () => ({ test: true }))
-  assert.equal((await api(cerez, '/api/satin-al', { ...g, satis: false })).s, 400); assert.equal((await api(cerez, '/api/satin-al', { ...g, vergiNo: '12' })).s, 400); assert.equal((await api(cerez, '/api/satin-al', { ...g, paket: 'premium' })).s, 400)
+  assert.equal((await api(cerez, '/api/satin-al', { ...g, satis: false })).s, 400); assert.equal((await api(cerez, '/api/satin-al', { ...g, vergiNo: '12' })).s, 400)
   const { v } = await api(cerez, '/api/satin-al', { ...g, toplam: 1 }), no = v.adres.slice(7)
   assert.equal(paytrIstegi!.get('payment_amount'), '358800'); assert.equal(paytrIstegi!.get('merchant_oid'), no); assert.match(no, /^[A-Za-z0-9]+$/); assert.equal(paytrIstegi!.get('user_ip'), `10.0.0.${ipNo}`)
   const s = await istek(v.adres, { cerez }); assert.match(await s.text(), /paytr\.com\/odeme\/guvenli\/abc123/); assert.match(s.headers.get('content-security-policy')!, /frame-src https:\/\/www\.paytr\.com/)
@@ -161,9 +172,9 @@ test('yönetim paneli yalnızca ekibe açıktır, yetkiler ayrıdır', async () 
   await assert.rejects(uyelik.calisanEkle((await uyeAc('q@fan.com')).id, 'x', 'ekip'))
 })
 test('ilgilenme nedeni gelişmeyle gelir, ekip işlem yapınca düşer', async () => {
-  const { cerez, id } = await uyeAc('neden@fan.com'), n = (simdi = Date.now()) => neden(uyelik.hesap(id)!, uyelik.haklar(id), simdi)
+  const { id } = await uyeAc('neden@fan.com'), n = (simdi = Date.now()) => neden(uyelik.hesap(id)!, uyelik.haklar(id), simdi)
   assert.equal(n(), ''); assert.equal(n(Date.now() + 2 * GUN), 'Katalog yüklemedi')
-  await api(cerez, '/api/talep', { paket: 'premium', telefon: '05321112233', mesaj: 'İtalya' }); assert.equal(n(), 'Sizden dönüş bekliyor'); assert.ok(kutu.some((p) => /Premium talebi/.test(p.konu)))
+  uyelik.paketAc(id, 'sistem', 'premium', 1); uyelik.olay(id, id, 'odeme-tamam', ''); assert.match(n(), /Premium satın aldı/)
   await new Promise((c) => setTimeout(c, 5)); uyelik.hesapYaz(id, (h) => ({ takip: { ...h.takip, asama: 'Görüşüldü', sonIslem: Date.now() } })); assert.equal(n(), '')
   uyelik.hesapYaz(id, (h) => ({ takip: { ...h.takip, hatirlat: '2020-01-01' } })); assert.equal(n(), 'Bugün aranacak')
 })
@@ -176,7 +187,20 @@ test('süre hatırlatması bir kez gider, 2 yıllık hareketler silinir', async 
 })
 test('sözleşmeler girişsiz açılır, satılmayan paket alınamaz', async () => {
   for (const ad of Object.keys(METINLER)) { const y = await istek(`/sozlesme/${ad}`); assert.equal(y.status, 200); assert.ok((await y.text()).length > 500, ad) }
-  assert.equal(PAKETLER.premium.satista, false); assert.equal((await istek('/kayit?paket=constructor')).status, 200)
+  assert.equal(PAKETLER.deneme.satista, false); assert.equal((await istek('/kayit?paket=constructor')).status, 200)
+})
+test('paket seçerek kayıt olan, ödeyene ya da denemeyi başlatana kadar iş başlatamaz', async () => {
+  const ac = async (eposta: string, paket: string) => { const y = await form('/kayit', { ...KAYIT, eposta, paket }); return { cerez: y.headers.get('set-cookie')!.split(';')[0], id: uyelik.epostadan(eposta)!.id } }
+  const ara = { urunId: 'u1', ulkeler: ['IT'], bilinen: {}, urun: { ad: 'Fan', kullanim: '', hs: '8414.59', ozellikler: [] } }
+  const a = await ac('bekle@fan.com', 'plus'); assert.match(await (await istek('/', { cerez: a.cerez })).text(), /data-odeme="bekliyor"/); assert.equal((await api(a.cerez, '/api/hesap')).v.bekleyen, 'plus')
+  const r = await api(a.cerez, '/api/arama', ara); assert.deepEqual([r.s, r.v.kod], [402, 'paket']); assert.throws(() => uyelik.ayir(a.id, a.id, 'katalog'), /ödemesi tamamlanmadı/)
+  assert.equal(neden(uyelik.hesap(a.id)!, uyelik.haklar(a.id), Date.now() + 2 * 3600_000), 'Plus seçti, ödeme yapmadı')
+  assert.equal((await api(a.cerez, '/api/deneme', {})).s, 200); assert.equal(uyelik.bekleyen(a.id), null); uyelik.ayir(a.id, a.id, 'katalog').birak()
+  const b = await ac('premium@fan.com', 'premium'); uyelik.hesapYaz(b.id, () => ({ test: true }))
+  const o = await api(b.cerez, '/api/satin-al', { paket: 'premium', donem: 'yil', ...FATURA }); assert.equal(o.s, 200); const no = o.v.adres.slice(7), k = depo.oku<any>(`odeme/${no}.json`, null)
+  assert.equal(k.toplam, 5400000); assert.equal(k.donem, 'ay', 'Premium yalnızca aylık satılır')
+  await bildir(no, 'success', '5400000'); assert.equal(uyelik.haklar(b.id).paket, 'premium'); assert.equal(uyelik.bekleyen(b.id), null); assert.doesNotMatch(await (await istek('/', { cerez: b.cerez })).text(), /data-odeme/)
+  assert.ok(kutu.some((p) => /PREMIUM SATILDI/.test(p.konu)))
 })
 test('PayTR ve e-posta ayarı panelden girilir, gizli değerler geri dönmez', async () => {
   const y = await girisYap('patron', await uyelik.calisanEkle('patron', 'Patron', 'yonetici')), e = await girisYap('ekipten', await uyelik.calisanEkle('ekipten', 'Ekip', 'ekip'))

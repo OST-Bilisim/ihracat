@@ -6,9 +6,9 @@ type PaketId = 'basic' | 'plus' | 'premium'
 type Donem = 'ay' | 'yil'
 interface Tutar { net: number; kdv: number; toplam: number }
 interface Hesap {
-  uye: { id: string; ad: string; eposta: string; telefon: string } | null; firma: string; yetki: 'sahip' | 'duzenler' | 'gorur'
+  uye: { id: string; ad: string; eposta: string; telefon: string } | null; firma: string; bekleyen: PaketId | null; yetki: 'sahip' | 'duzenler' | 'gorur'
   hak: { paket: PaketId | 'deneme'; ad: string; sinirsiz: boolean; bitis: number | null; suresiDoldu: boolean; sinir: { katalog: number; arastirma: number; kisi: number }; kullanilan: { katalog: number; arastirma: number }; yenilenme: number | null }
-  paketler: { id: PaketId; ad: string; soz: string; ay: number; satista: boolean; maddeler: string[]; sinir: { katalog: number; arastirma: number; kisi: number }; alinabilir: boolean; tutar: { ay: Tutar; yil: Tutar } | null }[]
+  paketler: { id: PaketId; ad: string; soz: string; ay: number; maddeler: string[]; sinir: { katalog: number; arastirma: number; kisi: number }; alinabilir: boolean; tutar: { ay: Tutar; yil: Tutar | null } }[]
   indirim: { yuzde: number; bitis: number } | null; odemeAcik: boolean; fatura: { unvan: string; vergiDairesi: string; vergiNo: string; adres: string } | null
   ekip: { id: string; ad: string; eposta: string; yetki: 'sahip' | 'duzenler' | 'gorur' }[]; davetler: { id: string; eposta: string; yetki: string }[]
   odemeler: { no: string; t: number; paket: PaketId; donem: Donem; toplam: number; durum: string; faturaNo: string }[]
@@ -22,38 +22,45 @@ export function Paket() {
   const [h, setH] = useState<Hesap | null>(null)
   const [hata, setHata] = useState('')
   const [donem, setDonem] = useState<Donem>('ay')
-  const [secim, setSecim] = useState<{ id: PaketId; tur: 'satin-al' | 'talep' } | null>(null)
-  const yukle = () => cagir<Hesap>('/api/hesap').then(setH, (e: Error) => setHata(e.message))
+  const [secim, setSecim] = useState<PaketId | null>(null), [bekliyor, setBekliyor] = useState(false)
+  const yukle = () => cagir<Hesap>('/api/hesap').then((x) => { setH(x); if (x.bekleyen) setSecim((s) => s ?? x.bekleyen) }, (e: Error) => setHata(e.message))
   useEffect(() => { yukle(); olayBildir('paket-inceledi') }, [])
-  useEffect(() => { if (secim) document.getElementById('satin-al')?.scrollIntoView({ behavior: 'smooth' }) }, [secim])
+  useEffect(() => { if (secim && !h?.bekleyen) document.getElementById('satin-al')?.scrollIntoView({ behavior: 'smooth' }) }, [secim])
   if (!h) return <><Baslik>Paketim</Baslik>{hata ? <p className="uyari" role="alert">{hata}</p> : <p>Yükleniyor…</p>}</>
-  const { hak } = h, sahip = h.yetki === 'sahip', secilen = h.paketler.find((p) => p.id === secim?.id)
+  const { hak } = h, sahip = h.yetki === 'sahip', secilen = h.paketler.find((p) => p.id === secim), bekleyen = h.bekleyen
+  const donemSecimi = <div className="secenekler" role="group" aria-label="Ödeme dönemi">
+    {([['ay', 'Aylık'], ['yil', 'Yıllık, 2 ay bedava']] as const).map(([k, ad]) => <label key={k} htmlFor={`donem-${k}`}><input type="radio" name="donem" id={`donem-${k}`} checked={donem === k} onChange={() => setDonem(k)} />{ad}</label>)}
+  </div>
+  const form = secilen && h.uye && h.odemeAcik && <div id="satin-al" key={secim}>{bekleyen && secilen.tutar.yil && donemSecimi}<SatinAl h={h} p={secilen} donem={secilen.tutar[donem] ? donem : 'ay'} /></div>
+  async function denemeBaslat() { setBekliyor(true); setHata(''); try { await gonder('/api/deneme', {}); location.href = '/' } catch (e) { setHata((e as Error).message); setBekliyor(false) } }
 
   return (
     <>
-      <Baslik alt={hak.sinirsiz ? 'Bu hesapta sınır yok.' : hak.suresiDoldu ? 'Paketinizin süresi doldu. Kayıtlarınız duruyor.' : hak.bitis ? `${hak.ad} paketiniz ${tarih(hak.bitis)} tarihine kadar geçerli. Kendiliğinden yenilenmez.` : 'Ücretsiz denemedesiniz. Kart bilgisi istemiyoruz.'}>Paketim</Baslik>
-      {!hak.sinirsiz && <dl className="sayilar">
+      <Baslik alt={hak.sinirsiz ? 'Bu hesapta sınır yok.' : hak.suresiDoldu ? 'Paketinizin süresi doldu. Kayıtlarınız duruyor.' : hak.bitis ? `${hak.ad} paketiniz ${tarih(hak.bitis)} tarihine kadar geçerli. Kendiliğinden yenilenmez.` : bekleyen ? h.odemeAcik ? 'Fatura bilgilerinizi yazıp kartla ödeyin. Paketiniz ödeme onaylanınca hemen açılır.' : 'Paketler aşağıda, ödeme açılınca buradan alabilirsiniz.' : 'Ücretsiz denemedesiniz. Kart bilgisi istemiyoruz.'}>{!bekleyen ? 'Paketim' : h.odemeAcik ? `${secilen?.ad} paketini alın` : 'Hesabınız açıldı'}</Baslik>
+      {hata && <p className="uyari" role="alert">{hata}</p>}
+      {!h.odemeAcik && h.uye && <p className="uyari">Kartla ödeme şu an kapalı.{bekleyen && ' Beklemeden ücretsiz denemeyle başlayabilirsiniz.'}</p>}
+      {bekleyen && <>{form}
+        <section className="kutu"><h2>Önce denemek ister misiniz?</h2><p>1 katalog okutun, 1 ülkede alıcı araştırın. Kart istemiyoruz, paketi sonra da alabilirsiniz.</p><button className="ikincil" disabled={bekliyor} onClick={denemeBaslat}>Ücretsiz denemeyi başlat</button></section></>}
+      {!hak.sinirsiz && !bekleyen && <dl className="sayilar">
         <div><dt>Katalog okuma{hak.paket !== 'deneme' && ', bu ay'}</dt><dd>{hak.kullanilan.katalog}<small> / {hak.sinir.katalog}</small></dd></div>
         <div><dt>Firma araştırması{hak.paket !== 'deneme' && ', bu ay'}</dt><dd>{hak.kullanilan.arastirma}<small> / {hak.sinir.arastirma}</small></dd></div>
         <div><dt>Kullanıcı</dt><dd>{h.ekip.length}<small> / {hak.sinir.kisi}</small></dd></div>
       </dl>}
-      <p className="ipucu">Hata veren ya da sonuç bulamayan işlem hakkınızdan düşmez.{hak.yenilenme && ` Aylık haklar ${tarih(hak.yenilenme)} tarihinde yenilenir.`}</p>
+      {!bekleyen && <p className="ipucu">Hata veren ya da sonuç bulamayan işlem hakkınızdan düşmez.{hak.yenilenme && ` Aylık haklar ${tarih(hak.yenilenme)} tarihinde yenilenir.`}</p>}
 
       <section>
-        <h2>Paketler</h2>
-        <div className="secenekler" role="group" aria-label="Ödeme dönemi">
-          {([['ay', 'Aylık'], ['yil', 'Yıllık, 2 ay bedava']] as const).map(([k, ad]) => <label key={k} htmlFor={`donem-${k}`}><input type="radio" name="donem" id={`donem-${k}`} checked={donem === k} onChange={() => setDonem(k)} />{ad}</label>)}
-        </div>
+        <h2>{bekleyen && h.odemeAcik ? 'Paketi değiştirin' : 'Paketler'}</h2>
+        {!(bekleyen && form) && donemSecimi}
         {h.indirim && <p className="oneri">Size özel: {tarih(h.indirim.bitis)} tarihine kadar aylık alımda %{h.indirim.yuzde} indirim.</p>}
         <ul className="paketler">
           {h.paketler.map((p) => {
-            const online = p.satista && h.odemeAcik, simdiki = hak.paket === p.id && !hak.sinirsiz
+            const d = p.tutar[donem] ? donem : 'ay', simdiki = hak.paket === p.id && !hak.sinirsiz
             return (
               <li key={p.id} className={simdiki ? 'simdiki' : ''}>
                 <h3>{p.ad}</h3><p className="yer">{simdiki ? 'Şu anki paketiniz' : p.soz}</p>
-                <p className="fiyat">{p.tutar ? <><b>{tl(p.tutar[donem].net)}</b> + KDV / {donem === 'ay' ? 'ay' : 'yıl'}</> : <><b>{p.ay.toLocaleString('tr-TR')} TL</b>’den + KDV / ay</>}</p>
+                <p className="fiyat"><b>{tl(p.tutar[d]!.net)}</b> + KDV / {d === 'ay' ? 'ay' : 'yıl'}</p>
                 <ul><li>Ayda {p.sinir.katalog} katalog okuma</li><li>Ayda {p.sinir.arastirma} firma araştırması</li><li>{p.sinir.kisi === 1 ? 'Tek kullanıcı' : `${p.sinir.kisi} kullanıcı`}</li>{p.maddeler.map((m) => <li key={m}>{m}</li>)}</ul>
-                {sahip && h.uye && (p.alinabilir ? <button className={simdiki ? 'ikincil' : ''} onClick={() => setSecim({ id: p.id, tur: online ? 'satin-al' : 'talep' })}>{!p.tutar ? 'Teklif alın' : !online ? 'Beni arayın' : simdiki ? 'Süreyi uzat' : 'Satın al'}</button> : <p className="kucuk">Süren paketiniz bundan geniş.</p>)}
+                {sahip && h.uye && (p.alinabilir ? h.odemeAcik && <button className={simdiki ? 'ikincil' : ''} onClick={() => { setSecim(p.id); if (bekleyen) scrollTo({ top: 0, behavior: 'smooth' }) }}>{simdiki ? 'Süreyi uzat' : 'Satın al'}</button> : <p className="kucuk">Süren paketiniz bundan geniş.</p>)}
               </li>
             )
           })}
@@ -61,36 +68,18 @@ export function Paket() {
         {!sahip && <p className="ipucu">Paketi yalnızca hesabın sahibi değiştirebilir.</p>}
       </section>
 
-      {secilen && h.uye && <div id="satin-al" key={secim!.id + secim!.tur}>{secim!.tur === 'talep' ? <Talep h={h} p={secilen} /> : <SatinAl h={h} p={secilen} donem={donem} />}</div>}
-      {sahip && h.uye && <Ekip h={h} yenile={yukle} />}
+      {!bekleyen && form}
+      {!bekleyen && sahip && h.uye && <Ekip h={h} yenile={yukle} />}
       {h.odemeler.length > 0 && <section><h2>Ödemelerim</h2><div className="kaydir genislik"><table><thead><tr><th>Tarih</th><th>Paket</th><th>Tutar</th><th>Fatura</th></tr></thead>
         <tbody>{h.odemeler.map((o) => <tr key={o.no}><td>{tarih(o.t)}</td><td>{h.paketler.find((p) => p.id === o.paket)?.ad}, {o.donem === 'ay' ? '1 ay' : '1 yıl'}</td><td>{tl(o.toplam)}</td><td>{o.durum === 'incele' ? 'İnceleniyor' : o.durum === 'iade' ? 'Geri verildi' : o.faturaNo || 'Hazırlanıyor'}</td></tr>)}</tbody></table></div></section>}
     </>
   )
 }
 
-function Talep({ h, p }: { h: Hesap; p: Hesap['paketler'][number] }) {
-  const [telefon, setTelefon] = useState(h.uye!.telefon), [mesaj, setMesaj] = useState(''), [durum, setDurum] = useState<'' | 'gidiyor' | 'tamam'>(''), [hata, setHata] = useState('')
-  async function yolla(e: FormEvent) {
-    e.preventDefault(); setDurum('gidiyor'); setHata('')
-    try { await gonder('/api/talep', { paket: p.id, telefon, mesaj }); setDurum('tamam') } catch (x) { setHata((x as Error).message); setDurum('') }
-  }
-  if (durum === 'tamam') return <section className="bos" role="status"><h2>İsteğinizi aldık</h2><p>Ekibimiz {telefon} numarasından sizi arayacak.</p></section>
-  return (
-    <form className="form kutu" onSubmit={yolla}>
-      <h2>{p.ad} için sizi arayalım</h2>
-      <label htmlFor="t-telefon">Telefon<input id="t-telefon" type="tel" required maxLength={20} value={telefon} onChange={(e) => setTelefon(e.target.value)} /></label>
-      <label htmlFor="t-mesaj">Neye ihtiyacınız var?<textarea id="t-mesaj" rows={3} maxLength={1000} value={mesaj} onChange={(e) => setMesaj(e.target.value)} placeholder="Ürününüz, hedef ülkeniz" /></label>
-      {hata && <p className="uyari" role="alert">{hata}</p>}
-      <button disabled={durum === 'gidiyor'}>Gönder</button>
-    </form>
-  )
-}
-
 function SatinAl({ h, p, donem }: { h: Hesap; p: Hesap['paketler'][number]; donem: Donem }) {
   const [f, setF] = useState({ unvan: h.fatura?.unvan ?? h.firma, vergiDairesi: h.fatura?.vergiDairesi ?? '', vergiNo: h.fatura?.vergiNo ?? '', adres: h.fatura?.adres ?? '', telefon: h.uye!.telefon, ticari: false, satis: false })
   const [bekliyor, setBekliyor] = useState(false), [hata, setHata] = useState('')
-  const t = p.tutar![donem], yaz = (k: string) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
+  const t = p.tutar[donem]!, yaz = (k: string) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   async function ode(e: FormEvent) {
     e.preventDefault(); setBekliyor(true); setHata('')
     try { location.href = (await gonder<{ adres: string }>('/api/satin-al', { ...f, paket: p.id, donem })).adres } catch (x) { setHata((x as Error).message); setBekliyor(false) }

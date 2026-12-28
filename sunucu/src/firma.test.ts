@@ -5,12 +5,16 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { gzipSync } from 'node:zlib'
 import { aramaTuru } from './bilgi.ts'
-import { genelEposta, sabitHat, ucretsizAra } from './firma.ts'
+import { kokListesi } from './faaliyet.ts'
+import { elendi, genelEposta, sabitHat, ucretsizAra } from './firma.ts'
 import { icAdres, yasaklar } from './getir.ts'
-import { dilSayisi, duz, TERIM_ANAHTARLARI, terimler, ULKE_DILI } from './terim.ts'
+import { bosCiftler, dilSayisi, duz, TERIM_ANAHTARLARI, terimler, ULKE_DILI } from './terim.ts'
 
 test('her ürün türünün sekiz dilde karşılığı var ve kalıplar kurulabiliyor', () => {
   for (const a of TERIM_ANAHTARLARI) { assert.equal(dilSayisi(a), 8, a); for (const u of Object.keys(ULKE_DILI)) terimler(a, u) }
+})
+test('iki anlamlı adlar terim listesinde var, sektör kökleri aransa bulunur', () => {
+  assert.deepEqual(bosCiftler(), []); assert.deepEqual(kokListesi().filter(([a]) => /[A-ZğışçöüəĞİŞ]/.test(a)), [])
 })
 test('terimler çekimli, aksansız ve bileşik yazımı bulur', () => {
   const var_ = (a: string, u: string, m: string) => { const t = terimler(a, u).asil; t.lastIndex = 0; return t.test(duz(m)) }
@@ -63,4 +67,48 @@ test('ücretsiz araştırma siteleri açar, rakibi ayırır, uydurmaz', async ()
   const r = f.find((x) => x.ad === 'Uretici Valvole')!; assert.equal(r.tur, 'Rakip üretici'); assert.equal(r.rolPuani, 0)
   const i = f.find((x) => x.ad === 'Idraulica Ilgisiz')!; assert.equal(i.guven, 'Düşük'); assert.equal(i.urunPuani, 50); assert.match(i.urunNedeni, /görülmedi/); assert.equal(i.sehir, null)
   assert.ok(!acilan.some((u) => u.includes('pizza'))); assert.deepEqual(await ara(), [])
+})
+
+// Kullanıcının canlı denemesindeki yanlış örnekler ve benzerleri. [ad, faaliyet grubu, sayfa başlığı, tanıtım, menü, yazı]
+type Sahte = [string, string, string, string, string[], string]
+async function dene(ulke: string, ad: string, sahte: Record<string, Sahte>, ek: { kullanim?: string; ozellikler?: { ad: string; deger: string }[]; yeniden?: string[] } = {}) {
+  const k = mkdtempSync(join(tmpdir(), 'firma-'))
+  writeFileSync(join(k, 'surum.json'), '{"tarih":"2026-12-16"}')
+  writeFileSync(join(k, `${ulke}.tsv.gz`), gzipSync(Object.entries(sahte).map(([s, x]) => `${x[1]}\t${x[0]}\t\thttps://${s}.test`).join('\n')))
+  const f = await ucretsizAra(k, { ulke, bilinen: [], yeniden: ek.yeniden, urun: { ad, hs: '', kullanim: ek.kullanim ?? '', ozellikler: ek.ozellikler ?? [] } }, { ulkeKodu: ulke, atla: new Set() }, '2026-12-28', () => {}, async (u) => {
+    const x = sahte[new URL(u).hostname.replace('.test', '')]
+    return x && new URL(u).pathname === '/' ? { url: u, html: `<title>${x[2]}</title><meta name="description" content="${x[3]}">${x[4].map((m, i) => `<a href="/s${i}">${m}</a>`).join('')}<p>${x[5]} ${'Bizimlə əlaqə saxlayın. '.repeat(12)}</p><a href="mailto:info@${new URL(u).hostname}">e</a>` } : null
+  })
+  return Object.fromEntries(f.map((x) => [new URL(x.site).hostname.replace('.test', ''), x]))
+}
+/** Arayüzdeki "Yüksek uyum" eşiği (prototip/src/puan.ts) */
+const yuksek = (f: { urunPuani: number | null; rolPuani: number | null }) => f.urunPuani! >= 50 && f.rolPuani! >= 50 && 0.65 * f.urunPuani! + 0.35 * f.rolPuani! >= 80
+
+const VINC: Sahte = ['Kran Servis Baku', 'm', 'Kran icarəsi və satışı - rəsmi diler', 'Avtokran, qüllə kran və ekskavator satışı. XCMG rəsmi dileri', ['Kranlar', 'Avtokran', 'Ekskavator', 'Buldozer', 'Əlaqə'], 'Kran 25 ton, kran 50 ton, kran 100 ton. Kran icarəsi, kran satışı, kran servisi. Xüsusi texnika. Su nasosu olan ekskavator. Kran kran kran kran.']
+const DEMIR: Sahte = ['Baku Armatur Zavodu', 'm', 'İnşaat armaturu istehsalı', 'Azərbaycanda A500C polad armatur istehsalçısı və topdan satışı', ['Armatur', 'Katanka', 'Şveller', 'Əlaqə'], 'Armatur Ø10 mm, armatur Ø12 mm, armatur A500C, armatur A400. Metal prokat, boru, profil. Armatur topdan satış.']
+const LAZER: Sahte = ['Lazer Klapan Estetik', 'z', 'Lazer epilyasiya aparatlarının satışı', 'Kosmetoloji avadanlıq və lazer epilyasiya cihazlarının rəsmi distribütoru', ['Lazer aparatları', 'Kosmetologiya', 'Klinikalar üçün'], 'Lazer epilyasiya cihazı, soyutma sistemi, su filtri, ventil və klapan ehtiyat hissələri. Lazer aparatı, gözəllik salonları.']
+const VANACI: Sahte = ['Santex Boru', 'h', 'Santexnika və boru sistemləri', 'Kran, klapan, siyirtmə və fitinqlərin rəsmi distribütoru', ['Kranlar', 'Klapanlar', 'Siyirtmələr', 'Boru və fitinqlər', 'Əlaqə'], 'Su təchizatı və kanalizasiya üçün kranlar. Küreli kran PN 16, DN 50, paslanmayan AISI 316. Sənaye müəssisələri və zavodlar üçün.']
+test('Azerbaycan: vana araştırmasında vinç, inşaat demiri ve lazer epilasyon satıcısı aday olmaz', async () => {
+  const f = await dene('AZ', 'Küresel vana', { vinc: VINC, demir: DEMIR, lazer: LAZER, vanaci: VANACI, bosluk: ['Kran MMC', 'z', 'Kran MMC', 'Kran satışı', ['Kran'], 'Kran kran kran kran kran kran.'] }, { ozellikler: [{ ad: 'Basınç', deger: 'PN 16' }] })
+  for (const k of ['vinc', 'demir', 'lazer']) assert.ok(!f[k] || elendi(f[k]), `${k}: ${f[k]?.urunNedeni}`)
+  assert.match(f.vinc.urunNedeni, /vinç ve iş makinesi.*[Kk]ran/); assert.ok(!f.bosluk || !yuksek(f.bosluk))
+  assert.ok(yuksek(f.vanaci), JSON.stringify(f.vanaci)); assert.equal(f.vanaci.tur, 'Distribütör')
+  assert.deepEqual(f.vanaci.olcutler!.map((o) => [o.ad, o.durum]), [['Ürün kategorisi', 'var'], ['Teknik özellikler', 'var'], ['Kullanım alanı', 'var'], ['Ticari rol', 'var'], ['Satın alma profili', 'var']])
+})
+test('anlam ürüne göre değişir: vinç araştırmasında vinççi uygun, vanacı değildir', async () => {
+  const f = await dene('AZ', 'Köprülü vinç', { vinc: [...VINC.slice(0, 4), ['Körpülü kranlar', 'Avtokran'], VINC[5] + ' Körpülü kran və kran-balka, zavodlar üçün.'] as Sahte, vanaci: VANACI }, { kullanim: 'Fabrika ve atölyeler' })
+  assert.ok(!elendi(f.vinc) && f.vinc.urunPuani! >= 75, f.vinc.urunNedeni); assert.ok(!f.vanaci || elendi(f.vanaci))
+})
+test('başka dil ve ürünlerdeki iki anlamlı adlar', async () => {
+  const it = await dene('IT', 'Santrifüj pompa', { cenaze: ['Pompe Funebri Rossi', 's', 'Pompe funebri Rossi', 'Onoranze funebri, pompe funebri e cremazioni', ['Pompe funebri', 'Servizi'], 'Pompe funebri a Roma. Pompe funebri 24 ore. Assicurazioni.'], pompaci: ['Idro Pompe', 's', 'Pompe centrifughe ed elettropompe', 'Distributore di elettropompe e pompe per irrigazione', ['Pompe', 'Elettropompe', 'Valvole'], 'Pompe per acquedotti, irrigazione, trattamento acque e industria. Tubazioni e raccordi.'] })
+  assert.ok(!it.cenaze || elendi(it.cenaze), it.cenaze?.urunNedeni); assert.ok(yuksek(it.pompaci), JSON.stringify(it.pompaci))
+  const pl = await dene('PL', 'Radyatör', { oto: ['Auto Radiator', 'q', 'Grzejnik i radiatory samochodowe', 'Hurtownia części samochodowych', ['Części samochodowe', 'Opony', 'Warsztat samochodowy'], 'Grzejnik samochodowy, pompy, opony, autoserwis.'], isi: ['Termo Hurt', 'p', 'Grzejniki i kotły', 'Hurtownia ogrzewania i instalacji sanitarnych', ['Grzejniki', 'Kotły', 'Rury'], 'Grzejniki stalowe do budynków, ogrzewanie, hydraulika.'] })
+  assert.ok(!pl.oto || elendi(pl.oto), pl.oto?.urunNedeni); assert.ok(yuksek(pl.isi), JSON.stringify(pl.isi))
+  const ru = await dene('UZ', 'Endüstriyel mikser', { santex: ['Смеситель Сантех', 'p', 'Смесители для ванной', 'Сантехника: смесители и унитазы оптом', ['Смесители', 'Унитазы'], 'Смеситель для кухни, сантехника, трубы, душ.'] })
+  assert.ok(!ru.santex || !yuksek(ru.santex), ru.santex?.urunNedeni)
+})
+test('eski yöntemle bulunan firmaya rehber sırası ne olursa olsun yeniden bakılır', async () => {
+  const eski: Sahte = [...VINC]; eski[0] = 'Mərkəz MMC'; eski[1] = 'l'
+  assert.equal((await dene('AZ', 'Küresel vana', { eski, vanaci: VANACI })).eski, undefined)
+  assert.ok(elendi((await dene('AZ', 'Küresel vana', { eski, vanaci: VANACI }, { yeniden: ['https://eski.test'] })).eski))
 })

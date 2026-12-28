@@ -23,7 +23,8 @@ ANTHROPIC_BASE_URL=http://127.0.0.1:8099 ANTHROPIC_API_KEY=x node dist/sunucu.mj
 - **Paketler:** Fiyatlar `paketler.ts` içindedir ve ön sitede ayrıca yazar, ikisi birlikte değişmelidir. Sınırlar panelden değişir. Hak iş başlarken ayrılır; hata veren ya da sonuç bulamayan işte geri verilir.
 - **Ödeme:** PayTR iFrame API (`paytr.ts`, `odeme.ts`). Paketi yalnızca imzası doğru bildirim açar, müşterinin döndüğü sayfa açmaz. Kart saklanmaz, otomatik yenileme yoktur: PayTR bunun için mağazaya ayrıca Non3D yetkisi vermek zorundadır.
 - **Ayarlar:** PayTR ve e-posta bilgileri panelden girilir (`ayarlar.ts`), kayıt `.env` değerlerinin önüne geçer ve yeniden başlatma istemez.
-- **Canlı satış şartı:** Panelde canlı kip (ya da `PAYTR_CANLI=1`) ve `metinler.ts` içindeki şirket bilgilerinin dolu olması. Aksi halde satın alma düğmesi "Beni arayın" isteğine döner.
+- **Canlı satış şartı:** Panelde canlı kip (ya da `PAYTR_CANLI=1`) ve `metinler.ts` içindeki şirket bilgilerinin dolu olması. Aksi halde satın alma düğmesi görünmez, portal ve panel satışın kapalı olduğunu yazar.
+- **Kayıt:** Hesap hemen açılır, e-posta doğrulaması girişe engel değildir. Kayıtta paket seçen (`Hesap.secim`), ödeyene ya da kendisi denemeyi başlatana kadar yalnızca paket sayfasını görür.
 - **Panel:** `/yonetim`, arayüzü `../prototip/src/yonetim.tsx`. İlgilenilecekler listesinin kuralı `yonetim.ts` içindeki `neden` işlevidir.
 
 ## Plus analizleri

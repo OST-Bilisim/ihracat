@@ -8,6 +8,7 @@ export interface AramaIstegi {
   urun: { ad: string; kullanim: string; hs: string; ozellikler: { ad: string; deger: string }[] }
   ulke: string
   bilinen: string[]
+  yeniden?: string[] // ölçütlere göre değerlendirilmemiş eski kayıtların siteleri; önce bunlara yeniden bakılır
 }
 export interface Ilerleme { arama: number; sayfa: number; son: string }
 
