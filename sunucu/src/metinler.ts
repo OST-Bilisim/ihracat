@@ -89,7 +89,7 @@ const kullanim = `
 <h2>Taraflar ve konu</h2>
 <p>Bu koşullar, ${UNVAN} (“İhracat Ofisim”) ile portala üye olan firma veya kişi (“üye”) arasındadır. Üye olurken bu koşulları kabul edersiniz. Paket satın alırsanız <a href="/sozlesme/satis">satış sözleşmesi</a> de geçerli olur.</p>
 <h2>Portal kimler için?</h2>
-<p>İhracat Ofisim, ticari veya mesleki amaçla kullanılan bir iş aracıdır. Firma adına üye oluyorsanız, o firma adına işlem yapmaya yetkili olduğunuzu kabul edersiniz.</p>
+<p>İhracat Ofisim yalnızca firmalara ve mesleki faaliyeti için kullanan kişilere sunulur, bireysel tüketicilere satılmaz. Firma adına üye oluyorsanız, o firma adına işlem yapmaya yetkili olduğunuzu kabul edersiniz.</p>
 <h2>Hesabınız</h2>
 ${liste(
   'Kayıt bilgilerinizi doğru ve güncel tutmak sizin sorumluluğunuzdadır.',
@@ -121,9 +121,9 @@ ${liste(
 <h2>Sorumluluk</h2>
 <p>Portaldaki bilgilere dayanarak aldığınız ticari kararlar size aittir. Kastımız veya ağır kusurumuz dışında, sorumluluğumuz son 12 ayda bize ödediğiniz ücretle sınırlıdır.</p>
 <h2>Üyeliğin sona ermesi</h2>
-<p>Üyeliğinizi istediğiniz zaman silebilirsiniz. Kalan paket süresi için <a href="/sozlesme/iade">iade koşulları</a> geçerlidir. Verilerinizin ne olacağı <a href="/sozlesme/kvkk">kişisel veriler metninde</a> yazar.</p>
+<p>Üyeliğinizi istediğiniz zaman silebilirsiniz. Kalan paket süresi için ücret <a href="/sozlesme/iade">iade edilmez</a>. Verilerinizin ne olacağı <a href="/sozlesme/kvkk">kişisel veriler metninde</a> yazar.</p>
 <h2>Koşulların değişmesi</h2>
-<p>Bu koşulları değiştirirsek yürürlüğe girmeden en az 15 gün önce e-postayla haber veririz. Kabul etmezseniz üyeliğinizi sonlandırabilirsiniz. Bu durumda kullanmadığınız günlerin ücretini iade ederiz.</p>
+<p>Bu koşulları değiştirirsek yürürlüğe girmeden en az 15 gün önce e-postayla haber veririz. Satın aldığınız dönem bitene kadar, aleyhinize olan değişiklikler size uygulanmaz.</p>
 <h2>Uyuşmazlık ve iletişim</h2>
 <p>Türk hukuku uygulanır. Ticari uyuşmazlıklarda Ankara mahkemeleri ve icra daireleri yetkilidir. Sorularınız için: ${EPOSTA}</p>
 `
@@ -132,7 +132,7 @@ const satis = `
 <h2>Satıcı</h2>
 ${SIRKET}
 <h2>Alıcı</h2>
-<p>Alıcı, satın alma sırasında fatura bilgilerini yazan firma veya kişidir. İhracat Ofisim ticari veya mesleki amaçla kullanılan bir hizmettir ve alıcı, hizmeti bu amaçla satın aldığını kabul eder.</p>
+<p>Alıcı, satın alma sırasında fatura bilgilerini yazan firma veya şahıs işletmesidir. İhracat Ofisim yalnızca ticari veya mesleki amaçla kullanım için satılır, bireysel tüketicilere satılmaz. Alıcı, hizmeti ticari veya mesleki faaliyeti için satın aldığını beyan eder.</p>
 <h2>Ne satın alıyorsunuz?</h2>
 <p>İhracat Ofisim portalını, seçtiğiniz paketin kapsamı ve sınırlarıyla, seçtiğiniz süre boyunca kullanma hakkını satın alırsınız. Paket adı, süresi, içeriği ve sınırları ödeme sayfasında gösterilir ve bu sözleşmenin parçasıdır.</p>
 <p>Portal internet bağlantısı ve güncel bir tarayıcıyla çalışır. Yazısı seçilemeyen, taranmış PDF’ler okunamaz.</p>
@@ -144,35 +144,33 @@ ${liste(
 )}
 <h2>Hizmet ne zaman başlar ve biter?</h2>
 <p>Paketiniz ödeme onaylanınca açılır ve satın aldığınız sürenin sonunda biter. Kendiliğinden yenilenmez, kartınızdan yeniden para çekilmez. Devam etmek isterseniz paketi yeniden satın alırsınız.</p>
-<h2>İade ve cayma</h2>
-<p>Satın aldıktan sonra 14 gün içinde, paketin katalog okuma ve firma araştırması haklarını hiç kullanmadıysanız gerekçe göstermeden vazgeçebilir, ödediğiniz tutarın tamamını geri alabilirsiniz. Bu hakları kullandığınızda hizmet sizin onayınızla başlamış olur ve bu nedenle vazgeçme hakkı sona erer. Ayrıntılar <a href="/sozlesme/iade">iade koşullarında</a> yazar.</p>
+<h2>İade yoktur</h2>
+<p>Satın alınan paketin ücreti iade edilmez. Satış ticari amaçla yapıldığı için tüketicilere tanınan 14 günlük cayma hakkı uygulanmaz. Karar vermeden önce portalı ücretsiz deneyebilirsiniz. Kanun gereği saklı kalan durumlar <a href="/sozlesme/iade">iade koşullarında</a> yazar.</p>
 <h2>Hizmette sorun olursa</h2>
-<p>Hizmet anlatıldığı gibi çalışmazsa ${EPOSTA} adresine yazın. Sorunu makul sürede gideremezsek kullanamadığınız günlerin ücretini iade ederiz.</p>
+<p>Hizmet anlatıldığı gibi çalışmazsa ${EPOSTA} adresine yazın. Sorunu gideririz, kullanamadığınız günleri paketinizin süresine ekleriz.</p>
 <h2>Uyuşmazlık</h2>
-<p>Türk hukuku uygulanır. Ticari alımlarda Ankara mahkemeleri ve icra daireleri yetkilidir. Kanunen tüketici sayılan alıcıların 6502 sayılı Kanun’dan doğan hakları saklıdır; parasal sınırlara göre tüketici hakem heyetine, arabuluculuk şartını yerine getirerek tüketici mahkemesine başvurabilirler.</p>
+<p>Türk hukuku uygulanır. Ticari alımlarda Ankara mahkemeleri ve icra daireleri yetkilidir. Kanunun değiştirilmesine izin vermediği haklar saklıdır.</p>
 <h2>Onay</h2>
 <p>Ödeme adımında bu metni onayladığınızda, yukarıdaki bilgileri ödemeden önce okuduğunuzu ve sözleşmeyi kabul ettiğinizi bildirirsiniz. Onayladığınız sürüm ve tarih kaydedilir. <a href="/sozlesme/kullanim">Üyelik koşulları</a> bu sözleşmeyi tamamlar.</p>
 `
 
 const iade = `
-<h2>İlk 14 gün</h2>
-<p>Satın aldığınız günden itibaren 14 gün içinde, paketin katalog okuma ve firma araştırması haklarını hiç kullanmadıysanız ödediğiniz tutarın tamamını iade ederiz. Gerekçe istemeyiz.</p>
-<h2>Paketi kullandıysanız veya 14 gün geçtiyse</h2>
-<p>Aylık ve yıllık paketlerde kural olarak iade yapılmaz, paketiniz sürenin sonuna kadar açık kalır. Şu durumlarda kullanamadığınız günlerin ücretini iade ederiz:</p>
-${liste(
-  'Hizmet bizden kaynaklanan bir nedenle çalışmadıysa ve makul sürede gideremediysek',
-  'Üyelik koşullarını değiştirdiysek ve yeni koşulları kabul etmediyseniz',
-  'Hizmeti biz sonlandırdıysak'
-)}
-<p>Yanlışlıkla iki kez ödeme alındıysa fazla tutarın tamamı iade edilir.</p>
+<h2>İade yoktur</h2>
+<p>İhracat Ofisim paketleri yalnızca ticari veya mesleki amaçla satılır. Satın alınan aylık ve yıllık paketlerin ücreti, paket kullanılmasa veya üyelik erken sonlandırılsa da iade edilmez. Paketiniz sürenin sonuna kadar açık kalır.</p>
+<h2>Önce ücretsiz deneyin</h2>
+<p>Satın almadan önce portalı kendi kataloğunuzla, kredi kartı vermeden deneyebilirsiniz.</p>
 <h2>Kendiliğinden yenileme yok</h2>
 <p>Paketler süre bitince kapanır, kartınızdan yeniden para çekilmez. Bu yüzden ayrıca iptal etmeniz gerekmez.</p>
-<h2>Nasıl istenir?</h2>
-<p>Üyelikte kullandığınız e-posta adresinden ${EPOSTA} adresine yazın. Firma adınızı ve ödeme tarihini eklemeniz yeterli.</p>
-<h2>Ne zaman ve nasıl ödenir?</h2>
-<p>İadeyi, talebiniz bize ulaştıktan sonra en geç 14 gün içinde, ödemeyi yaptığınız karta PayTR üzerinden tek seferde yaparız. Tutarın kartınıza yansıması bankanıza göre birkaç gün sürebilir. Fatura kesildiyse iade için muhasebenizin düzenlemesi gereken bir belge olabilir, size yazarız.</p>
+<h2>Saklı kalan durumlar</h2>
+${liste(
+  'Aynı paket için yanlışlıkla birden fazla ödeme alındıysa fazla tutar, ödemenin yapıldığı karta geri verilir.',
+  'Hizmet bizden kaynaklanan bir nedenle çalışmazsa kullanamadığınız günler paketinizin süresine eklenir.',
+  'Hizmeti hiç veremez hale gelirsek ve diğer durumlarda, kanunun değiştirilmesine izin vermediği haklarınız saklıdır.'
+)}
+<h2>Bize yazın</h2>
+<p>Ödemenizle ilgili bir sorun varsa üyelikte kullandığınız e-posta adresinden ${EPOSTA} adresine yazın. Firma adınızı ve ödeme tarihini eklemeniz yeterli.</p>
 <h2>Premium</h2>
-<p>Premium hizmetin süresi, sona ermesi ve iadesi müşteriyle yapılan ayrı sözleşmede yazar.</p>
+<p>Premium hizmetin süresi ve sona ermesi müşteriyle yapılan ayrı sözleşmede yazar.</p>
 `
 
 export const METINLER: Record<MetinAdi, Metin> = {
