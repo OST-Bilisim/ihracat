@@ -59,6 +59,10 @@ fi
 # Dosyaları klasörde duran kurulumlarda elle yapılacak bir derleme eski sürüme dönmesin.
 if [ -f "$KLASOR/sunucu.mjs" ]; then cp -r sunucu/dist/{sunucu.mjs,index.html,giris.html,yonetim.html,tanitim.html,onizleme.png,pazar.dat,pazar.json,firma-verisi,Dockerfile} "$KLASOR/"; fi
 echo "Site $SURUM sürümünde çalışıyor. Önceki imaj: $YEDEK"
+if ! docker exec "$(konteyner)" test -f /veri/calisanlar.json 2>/dev/null; then
+  yaz "Yönetim paneli için ilk yöneticiyi açın (şifre bir kez görünür)"
+  echo "docker exec $(docker inspect -f '{{.Name}}' "$(konteyner)" | tr -d /) node sunucu.mjs yonetici KULLANICI_ADI"
+fi
 
 yaz "Firma araştırması için internet erişimi deneniyor"
 ERISIM=$(docker exec "$(konteyner)" node -e 'Promise.any(["https://www.wikipedia.org","https://www.google.com","https://ihracatofisim.com"].map(a=>fetch(a,{signal:AbortSignal.timeout(10000)}))).then(()=>console.log("var"),()=>console.log("yok"))' 2>/dev/null || echo yok)
@@ -89,8 +93,4 @@ for i in $(seq 360); do
 done
 [ "$DURUM" = hazir ] || { docker logs --tail 20 "$OKUYUCU"; okuyucusuz "Okuyucu 30 dakikada hazır olmadı."; }
 
-if ! docker exec "$(konteyner)" test -f /veri/calisanlar.json 2>/dev/null; then
-  yaz "Yönetim paneli için ilk yöneticiyi açın (şifre bir kez görünür)"
-  echo "docker exec $(docker inspect -f '{{.Name}}' "$(konteyner)" | tr -d /) node sunucu.mjs yonetici KULLANICI_ADI"
-fi
 yaz "BİTTİ: sürüm $SURUM yüklendi, katalog okuyucu hazır. Şifreniz aynı."

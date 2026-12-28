@@ -54,7 +54,14 @@ PAYTR_TUZ=...
 
 PayTR panelinde Ayarlar altındaki bildirim URL alanına `https://ihracatofisim.com/paytr/bildirim` yazılır. Bir mağazanın tek bildirim adresi vardır: aynı mağaza başka bir sitede kullanılıyorsa adresi değiştirmeyin, o sitenin ödemeleri bozulur. PayTR'den ikinci mağaza isteyin.
 
-Bu haliyle deneme kipindedir: yalnızca panelde "Bizim deneme hesabımız" diye işaretlenen müşteri ödeme sayfasını görür ve karttan para çekilmez. Deneme ödemesi panele "Ödendi" düşünce `.env` dosyasına `PAYTR_CANLI=1` eklenir. Şirket telefonu ve vergi numarası sözleşmeye (`src/metinler.ts`) yazılmadan canlı satış açılmaz.
+Bu haliyle deneme kipindedir: yalnızca panelde "Bizim deneme hesabımız" diye işaretlenen müşteri ödeme sayfasını görür ve karttan para çekilmez. Deneme ödemesi panele "Ödendi" düşünce `.env` dosyasına `PAYTR_CANLI=1` eklenir. Aynı dosyaya sözleşmede görünecek şirket bilgileri de yazılır; bunlar boşken canlı satış açılmaz:
+
+```
+SIRKET_TELEFON=...
+SIRKET_VERGI_NO=vergi kimlik ya da MERSİS numarası
+```
+
+Bu değerlerin hiçbiri için yeni sürüm gerekmez, `docker compose up -d --no-build` yeterlidir.
 
 ## ihracatcim.ostbilisim.com'dan ihracatofisim.com'a geçiş (bir kez)
 

@@ -2,6 +2,8 @@
 // Metin değişince SURUM da değişmeli, çünkü müşterinin onayladığı sürüm kaydedilir.
 // html yalnızca h2, p, ul, li ve a içerir.
 
+import { kacis } from './http.ts'
+
 export type MetinAdi = 'kvkk' | 'kullanim' | 'satis' | 'iade'
 export type Metin = { baslik: string; surum: string; html: string }
 
@@ -11,9 +13,9 @@ const UNVAN = 'OST Bilişim Danışmanlık Sanayi ve Ticaret Ltd. Şti.'
 const ADRES = 'Ostim OSB Mah. 100. Yıl Bulvarı No:20, Ankara'
 const EPOSTA = '<a href="mailto:info@ostbilisim.com">info@ostbilisim.com</a>'
 
-// Ön bilgilendirmede bulunması gereken iki bilgi. Kullanıcıdan gelince doldurulacak.
-const TELEFON = ''
-const VERGI_NO = '' // Vergi kimlik numarası ya da MERSİS numarası
+// Ön bilgilendirmede bulunması gereken iki bilgi. Sunucudaki .env dosyasından gelir, girmek için yeni sürüm gerekmez.
+const TELEFON = kacis(process.env.SIRKET_TELEFON?.trim() ?? '')
+const VERGI_NO = kacis(process.env.SIRKET_VERGI_NO?.trim() ?? '') // Vergi kimlik numarası ya da MERSİS numarası
 
 /** Satış açılmadan önce doldurulması gereken bilgiler. Boş liste, eksik yok demektir. */
 export const EKSIK_BILGILER: string[] = [
