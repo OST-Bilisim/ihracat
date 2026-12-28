@@ -67,6 +67,7 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
     return `default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src ${betikler || "'none'"}; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`
   }
   const girisKurali = kural(girisSayfasi), tanitimKurali = kural(tanitimSayfasi.toString('utf8')), yonetimKurali = kural(yonetimSayfasi.toString('utf8')).replace('form-action', "connect-src 'self'; form-action")
+  const satisAcik = tanitimSayfasi.toString('utf8').replace('data-satis="kapali"', 'data-satis="acik"')
   const isler = new Map<string, Is>()
   const okumalar = new Map<string, Okuma>()
   const mesgul = new Set<string>()
@@ -209,7 +210,7 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, ge
       if (yol === '/onizleme.png') return y.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' }).end(onizleme)
       if (yol === '/tanitim' || (yol === '/' && !kim)) {
         if (yol === '/') y.removeHeader('x-robots-tag') // tanıtım sayfası arama motorlarına açıktır, portal kapalıdır
-        return y.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': tanitimKurali }).end(tanitimSayfasi)
+        return y.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': tanitimKurali }).end(odemeler.canli ? satisAcik : tanitimSayfasi)
       }
       if (!kim) return yol.startsWith('/api/') ? json(y, 401, { hata: 'Oturumunuz kapandı. Yeniden giriş yapın.' }) : yonlendir(y, '/giris')
       if (yol === '/api/yonetim' || yol.startsWith('/api/yonetim/')) return await yonetimYolu(istek, y, yol, kim)

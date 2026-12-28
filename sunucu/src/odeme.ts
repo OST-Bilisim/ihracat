@@ -20,8 +20,10 @@ export class Odemeler {
   private depo: Depo; private uyelik: Uyelik; readonly paytr: PaytrAyar | null; private site: string
   constructor(depo: Depo, uyelik: Uyelik, paytr: PaytrAyar | null, site: string) { this.depo = depo; this.uyelik = uyelik; this.paytr = paytr; this.site = site }
 
-  /** Deneme kipinde sahte kartla ödenebilir; bu yüzden yalnızca panelde deneme hesabı diye işaretlenen firmalara açıktır. Canlı satış, sözleşmedeki şirket bilgileri tamamlanmadan açılmaz. */
-  acik(hesap: string) { return Boolean(this.paytr && (this.paytr.test ? this.uyelik.hesap(hesap)?.test : !EKSIK_BILGILER.length)) }
+  /** Canlı satış, sözleşmedeki şirket bilgileri tamamlanmadan açılmaz. */
+  get canli() { return Boolean(this.paytr && !this.paytr.test && !EKSIK_BILGILER.length) }
+  /** Deneme kipinde sahte kartla ödenebilir; bu yüzden yalnızca panelde deneme hesabı diye işaretlenen firmalara açıktır. */
+  acik(hesap: string) { return this.canli || Boolean(this.paytr?.test && this.uyelik.hesap(hesap)?.test) }
   oku(no: string) { return /^IO[0-9a-f]{20}$/.test(no) ? this.depo.oku<Odeme | null>(`odeme/${no}.json`, null) : null }
   yaz(no: string, degisim: Partial<Odeme>) { const o = this.oku(no); if (!o) throw new Red(404, 'Ödeme bulunamadı.'); const y = { ...o, ...degisim }; this.depo.yaz(`odeme/${no}.json`, y); return y }
   hepsi() { return this.depo.liste('odeme').map((no) => this.oku(no)).filter((o) => o !== null).sort((a, b) => b.t - a.t) }
