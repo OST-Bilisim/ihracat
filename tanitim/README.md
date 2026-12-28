@@ -8,7 +8,7 @@ ihracatofisim.com'a giriş yapmadan gelen kişinin göreceği sayfa.
 - `gorseller/`: LinkedIn görselleri. `node tanitim/gorseller/uret.cjs` ile üretilir; çıkan `onizleme.png` bir üst klasöre taşınır.
 - `logo.svg`, `logo-yalin.svg`, `simge.svg`: `marka/` içindeki `logo.svg`, `logo-arayuz.svg` ve `simge-kutulu.svg` dosyalarının kopyası.
 
-**Paketler:** Şimdilik "Paketler yakında" yazar. Kesinleşince `index.html` sonundaki `PAKETLER` listesi doldurulur, başlık ve metin değiştirilir.
+**Paketler:** İçerik ve fiyatlar `index.html` sonundaki `PAKETLER` listesindedir. Üyelik ve ödeme açılınca oradaki `dugme` ve `adres` değerleri satın alma adımına, "Paketler, kayıtlarla birlikte satışa açılacak" cümlesi de güncel duruma çevrilir.
 
 **Firma araştırması:** Uygulamada kendi ürünü için araştırma açılınca `index.html` ilk satırlarındaki `data-arastirma="yakinda"` değerini `"acik"` yapın. Araştırma, karne ve takip bölümlerindeki etiketler ve cümleler birlikte değişir.
 

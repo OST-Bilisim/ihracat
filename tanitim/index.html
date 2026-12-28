@@ -55,7 +55,8 @@ html[data-arastirma=yakinda] .ac, html[data-arastirma=acik] .yk { display: none 
 .iki { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(24px, 5vw, 72px); align-items: start } .iki > div { display: grid; gap: 16px }
 .liste li { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 4px 20px; padding: 18px 0; border-top: 1px solid var(--cizgi) } .liste p { color: var(--soluk) } .liste b { justify-self: end; align-self: start; font-weight: 600; font-size: 15px; padding: 4px 10px; border: 2px solid var(--ink); white-space: nowrap } .liste .al b { background: var(--turuncu); border-color: var(--turuncu); color: #191a18 } .liste .yok b { border-style: dashed } .liste .yok h3 { text-decoration: line-through; text-decoration-thickness: 2px }
 
-.paketler { background: var(--turuncu); color: #191a18 } .paketler .ic > .dugme { justify-self: start } #paketler:empty { display: none }
+.paketler { background: var(--turuncu); color: #191a18 } .deneme { border-block: 2px solid #191a18; padding-block: 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px } .deneme > div { display: grid; gap: 6px }
+.paket-bas { display: flex; align-items: center; justify-content: space-between; gap: 12px } .paket .durum.yakinda { color: inherit } .fiyat small { display: block; margin-top: 6px; font: 400 16px/1.4 Barlow, sans-serif }
 #paketler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px }
 .paket { background: #fff; color: #191a18; padding: clamp(24px, 3vw, 40px); display: flex; flex-direction: column; gap: 18px } .paket.koyu { background: #191a18; color: #fff } .paket h3 { font-size: 36px } .fiyat { font: 700 26px/1.1 'Barlow Semi Condensed', sans-serif; padding-block: 14px; border-block: 1px solid currentColor } .paket li { padding: 7px 0 7px 26px; position: relative } .paket li::before { content: ''; position: absolute; left: 0; top: 13px; width: 12px; height: 12px; background: var(--turuncu) } .paket .dugme { margin-top: auto } .paket.koyu .dugme { background: var(--turuncu); border-color: var(--turuncu); color: #191a18 }
 
@@ -143,7 +144,7 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
     <li><div><h3>Kataloğunuzu yükleyin</h3><p>PDF’inizi bırakın. Sistem sayfalardaki tabloları okur, debi, basınç, motor gücü gibi değerleri ilgili alana yazar.</p><p>Her değerin yanında hangi sayfadan alındığı görünür. Yanlış varsa düzeltirsiniz, siz onaylamadan sonraki adıma geçilmez.</p><b class="durum">Denemede</b></div><img src="ekran/urun.jpg" width="1253" height="944" loading="lazy" alt="Portalda katalogdan çıkarılan ürün bilgileri ekranı"></li>
     <li><div><h3>Ülkeyi seçin</h3><p>Nerede satmak istediğinizi söyleyin. <span class="yk">Sistem o ülkede ürününüzle ilgili distribütörleri, proje firmalarını ve makine üreticilerini arayacak.</span><span class="ac">Sistem o ülkede ürününüzle ilgili distribütörleri, proje firmalarını ve makine üreticilerini arar.</span></p><p><span class="yk">Rakip üreticiler ve ürününüzle ilgisi olmayanlar ayrılacak, kalanlar uyumuna göre sıralanacak.</span><span class="ac">Rakip üreticiler ve ürününüzle ilgisi olmayanlar ayrılır, kalanlar uyumuna göre sıralanır.</span></p><b class="durum yakinda yk">Yakında</b><b class="durum ac">Denemede</b></div><img src="ekran/kesif.jpg" width="1253" height="944" loading="lazy" alt="Portalda İtalya için örnek aday firma listesi"></li>
     <li><div><h3>Firmayı tanıyın</h3><p><span class="yk">Karneyi açınca ilk gördüğünüz şey “Neden önerildi?” sorusunun cevabı olacak. Altında teknik karşılaştırma ve kaynaklar yer alacak.</span><span class="ac">Karneyi açınca ilk gördüğünüz şey “Neden önerildi?” sorusunun cevabıdır. Altında teknik karşılaştırma ve kaynaklar yer alır.</span></p><p>Bulunamayan bilgi boş geçilmez, “bilinmiyor” diye yazılır. Görüşmede neyi soracağınızı da böylece bilirsiniz.</p><b class="durum yakinda yk">Yakında</b><b class="durum ac">Denemede</b></div><img src="ekran/karne.jpg" width="1253" height="944" loading="lazy" alt="Portalda örnek bir firma karnesi: neden önerildi, veri güveni, teknik karşılaştırma"></li>
-    <li><div><h3>Görüşün, takip edin</h3><p>Beğendiğiniz firmayı takibe alın. Aşamasını değiştirin, not düşün, arayacağınız günü işaretleyin.</p><p>Listeyi dışarı aktarıp ekibinizle paylaşabilirsiniz. Firmayla teması her zaman siz kurarsınız.</p><b class="durum yakinda yk">Yakında</b><b class="durum ac">Denemede</b></div><img src="ekran/takip.jpg" width="1253" height="944" loading="lazy" alt="Portalda satış takibi ekranı: aşama, not ve hatırlatma"></li>
+    <li><div><h3>Görüşün, takip edin</h3><p>Beğendiğiniz firmayı takibe alın. Aşamasını değiştirin, not düşün, arayacağınız günü işaretleyin.</p><p>Listeyi dışarı aktarıp ekibinizle paylaşabilirsiniz. Firmayla ne zaman görüşeceğinize siz karar verirsiniz.</p><b class="durum yakinda yk">Yakında</b><b class="durum ac">Denemede</b></div><img src="ekran/takip.jpg" width="1253" height="944" loading="lazy" alt="Portalda satış takibi ekranı: aşama, not ve hatırlatma"></li>
   </ol>
   <p class="not">Görüntüler portalın kendisinden alındı. İçlerindeki firmalar ve sayılar kurgusal örnektir.</p>
 </div></section>
@@ -164,9 +165,10 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
 </div></section>
 
 <section class="bant paketler" id="paket"><div class="ic">
-  <div class="ust-yazi"><h2>Paketler yakında</h2><p class="giris-metni">İhracat Ofisim abonelikle çalışacak. Paketleri ve fiyatları hazırlıyoruz, netleşince burada göreceksiniz. Ön kayıt yaptıranlara önce biz haber vereceğiz.</p></div>
+  <div class="ust-yazi"><h2>Kendi hızınızda başlayın, büyüdükçe yükseltin</h2><p class="giris-metni">Paketler, kayıtlarla birlikte satışa açılacak. Her pakette aynı özenle seçilmiş, kaynağı gösterilen bilgi alırsınız. Aradaki fark araştırma kapasitesi ve uzman desteğidir.</p></div>
+  <div class="deneme"><div><h3>Önce ücretsiz deneyin</h3><p>1 katalog, 1 ürün, 1 ülke. Kredi kartı istemeyeceğiz, deneme bitince üyelik kendiliğinden başlamayacak.</p></div><a class="dugme" href="#kayit">Deneme için ön kayıt ol</a></div>
   <div id="paketler"></div>
-  <a class="dugme" href="#kayit">Ön kayıt ol</a>
+  <p class="kucuk">Fiyatlara KDV dahil değildir.</p>
 </div></section>
 
 <section class="bant" id="sorular"><div class="ic iki">
@@ -177,7 +179,7 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
     <details><summary>İngilizce bilmem gerekiyor mu?</summary><p>Portalı kullanmak için hayır, her ekran Türkçe. Alıcıyla yazışırken onun anlayacağı bir dil gerekir.</p></details>
     <details><summary>Taranmış katalog yükleyebilir miyim?</summary><p>Şimdilik hayır. PDF’inizdeki yazılar fareyle seçilebiliyorsa okunabilir. Fotoğraf ya da tarama olan sayfalar henüz okunmuyor.</p></details>
     <details><summary>Satış garantisi veriyor musunuz?</summary><p>Hayır. Uyumlu görünen firmayı ve nedenini gösteririz. Satışı sizin ürününüz, fiyatınız ve görüşmeniz belirler.</p></details>
-    <details><summary>Firmalara benim yerime yazıyor mu?</summary><p>Hayır. Kiminle, ne zaman iletişime geçeceğinize siz karar verirsiniz. Toplu e-posta kuralları ülkeye göre değişir, gönderimden önce hukukçunuza danışın.</p></details>
+    <details><summary>Firmalara benim yerime yazıyor mu?</summary><p>Portal kendiliğinden kimseye yazmaz. Kiminle, ne zaman iletişime geçeceğinize siz karar verirsiniz. Premium pakette ekibimiz, yalnızca sizin onayladığınız firmalarla sizin adınıza iletişim kuracak. Toplu e-posta kuralları ülkeye göre değişir, gönderimden önce hukukçunuza danışın.</p></details>
     <details><summary>Kolay İhracat Platformu’ndan farkı ne?</summary><p>Ticaret Bakanlığının platformu ücretsizdir ve pazar bilgisi için onu da kullanmanızı öneririz. İhracat Ofisim, kataloğunuzdaki ürünü firmanın sattığı ürünle karşılaştırmaya ve görüşmelerinizi takip etmeye odaklanır.</p></details>
   </div>
 </div></section>
@@ -228,10 +230,28 @@ footer { background: #fff; color: #191a18; padding: 28px max(5vw, 16px) } footer
   const kvkkAc = () => { if (location.hash === '#kvkk') { const m = document.getElementById('kvkk'); m.open = true; m.scrollIntoView() } };
   document.querySelectorAll('a[href="#kvkk"]').forEach((a) => a.addEventListener('click', () => setTimeout(kvkkAc)));
   kvkkAc();
-  // Paketler kesinleşince bu listeye ekleyin ve yukarıdaki "Paketler yakında" başlığını ve metnini değiştirin. Örnek:
-  // { ad: 'Paket adı', kime: 'Kimin için olduğu', fiyat: 'Aylık ücret', maddeler: ['Birinci madde', 'İkinci madde'], koyu: true }
-  const PAKETLER = [];
-  document.getElementById('paketler').innerHTML = PAKETLER.map((p) => `<article class="paket${p.koyu ? ' koyu' : ''}"><h3>${p.ad}</h3><p>${p.kime}</p><p class="fiyat">${p.fiyat}</p><ul>${p.maddeler.map((m) => `<li>${m}</li>`).join('')}</ul><a class="dugme" href="#kayit">Ön kayıt ol</a></article>`).join('');
+  // Paket içeriği ve fiyatları. Kayıt ve ödeme açılınca "dugme" ve "adres" değerlerini satın alma adımına çevirin.
+  const PAKETLER = [
+    {
+      ad: 'Basic', soz: 'Kendin keşfet', kime: 'İlk kez yurt dışı alıcı arayan küçük üreticiler için.',
+      fiyat: 'Ayda 2.990 TL', ek: 'veya yılda 29.900 TL, 2 ay bedava',
+      maddeler: ['Ayda 5 katalog okuma', 'Ayda 10 firma araştırması', 'Ürün, model ve teknik değerlerin kontrolü', 'Kaynağı gösterilen firma karnesi', 'Satış takibi, not ve hatırlatma', 'Listeyi dışa aktarma', 'Tek kullanıcı'],
+      dugme: 'Basic için ön kayıt ol', adres: '#kayit'
+    },
+    {
+      ad: 'Plus', soz: 'Pazarını büyüt', kime: 'Düzenli ihracat yapan, birden çok pazara bakan firmalar için.', yakinda: true,
+      fiyat: 'Ayda 6.990 TL', ek: 'Basic’ten sonra açılacak',
+      maddeler: ['Basic’teki her şey', 'Daha geniş araştırma kapasitesi', 'Gelişmiş ülke ve pazar analizi', 'Rakip ve alıcı grubu analizi', 'Gelişmiş raporlama ve dışa aktarma', 'Birden çok kullanıcı ve yetkilendirme'],
+      dugme: 'Açılınca haber ver', adres: '#kayit'
+    },
+    {
+      ad: 'Premium', soz: 'Birlikte büyüyelim', kime: 'İhracata ayıracak ekibi olmayan, uzmanla ilerlemek isteyen firmalar için.', koyu: true,
+      fiyat: 'Ayda 45.000 TL’den başlar', ek: 'en az 3 aylık anlaşma',
+      maddeler: ['Basic’teki her şey, daha geniş araştırma', 'Pazarı ve alıcıyı uzmanla birlikte seçme', 'Firma karnelerinde insan kontrolü', 'Sizin onayınızla firmalarla iletişim ve görüşme düzenleme', 'Düzenli takip ve değerlendirme'],
+      dugme: 'Teklif alın', adres: 'mailto:info@ostbilisim.com,ayca@ostbilisim.com?subject=Premium%20teklif%20iste%C4%9Fi&body=Firma%3A%0A%C3%9Cr%C3%BCn%3A%0AHedef%20%C3%BClke%3A%0ATelefon%3A%0A'
+    }
+  ];
+  document.getElementById('paketler').innerHTML = PAKETLER.map((p) => `<article class="paket${p.koyu ? ' koyu' : ''}"><div class="paket-bas"><h3>${p.ad}</h3>${p.yakinda ? '<b class="durum yakinda">Yakında</b>' : ''}</div><p><strong>${p.soz}.</strong> ${p.kime}</p><div class="fiyat">${p.fiyat}<small>${p.ek}</small></div><ul>${p.maddeler.map((m) => `<li>${m}</li>`).join('')}</ul><a class="dugme" href="${p.adres}">${p.dugme}</a></article>`).join('');
 }
 </script>
 </body>
