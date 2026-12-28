@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import type { Depo } from './depo.ts'
 import { Red } from './http.ts'
+import { EKSIK_BILGILER } from './metinler.ts'
 import { PAKETLER, tutar, type Donem, type PaketId } from './paketler.ts'
 import { bildirimGecerli, formAl, type PaytrAyar } from './paytr.ts'
 import { DONEM_AY, type Fatura, type Uye, type Uyelik } from './uyelik.ts'
@@ -8,7 +9,7 @@ import { DONEM_AY, type Fatura, type Uye, type Uyelik } from './uyelik.ts'
 export interface Odeme {
   no: string; hesap: string; firma: string; kim: string; eposta: string; t: number
   paket: PaketId; donem: Donem; net: number; kdv: number; toplam: number; indirim: number
-  fatura: Fatura; telefon: string; onay: string // kabul edilen satış metninin sürümü
+  fatura: Fatura; telefon: string; onay: string; kosul: Uye['onay'] // ödemeden önce onaylanan satış metninin ve ticari amaç beyanının sürümü, kayıttaki kullanım koşulu onayı; üyelik silinse de ödemeyle kalır
   test: boolean; durum: 'bekliyor' | 'odendi' | 'basarisiz' | 'incele' | 'iade'
   form?: string; sonuc?: string; odendi?: number; faturaNo?: string
 }
@@ -19,8 +20,8 @@ export class Odemeler {
   private depo: Depo; private uyelik: Uyelik; readonly paytr: PaytrAyar | null; private site: string
   constructor(depo: Depo, uyelik: Uyelik, paytr: PaytrAyar | null, site: string) { this.depo = depo; this.uyelik = uyelik; this.paytr = paytr; this.site = site }
 
-  /** Deneme kipinde sahte kartla ödenebilir; bu yüzden yalnızca panelde deneme hesabı diye işaretlenen firmalara açıktır. */
-  acik(hesap: string) { return Boolean(this.paytr && (!this.paytr.test || this.uyelik.hesap(hesap)?.test)) }
+  /** Deneme kipinde sahte kartla ödenebilir; bu yüzden yalnızca panelde deneme hesabı diye işaretlenen firmalara açıktır. Canlı satış, sözleşmedeki şirket bilgileri tamamlanmadan açılmaz. */
+  acik(hesap: string) { return Boolean(this.paytr && (this.paytr.test ? this.uyelik.hesap(hesap)?.test : !EKSIK_BILGILER.length)) }
   oku(no: string) { return /^IO[0-9a-f]{20}$/.test(no) ? this.depo.oku<Odeme | null>(`odeme/${no}.json`, null) : null }
   yaz(no: string, degisim: Partial<Odeme>) { const o = this.oku(no); if (!o) throw new Red(404, 'Ödeme bulunamadı.'); const y = { ...o, ...degisim }; this.depo.yaz(`odeme/${no}.json`, y); return y }
   hepsi() { return this.depo.liste('odeme').map((no) => this.oku(no)).filter((o) => o !== null).sort((a, b) => b.t - a.t) }
@@ -28,7 +29,7 @@ export class Odemeler {
   async baslat(uye: Uye, g: { paket: PaketId; donem: Donem; fatura: Fatura; telefon: string; onay: string }, ip: string): Promise<Odeme> {
     if (!this.paytr || !this.acik(uye.hesap)) throw new Red(503, 'Online ödeme şu an kapalı.')
     const indirim = g.donem === 'ay' ? this.uyelik.fiyatIndirimi(uye.hesap) : 0
-    const o: Odeme = { no: `IO${randomBytes(10).toString('hex')}`, hesap: uye.hesap, firma: this.uyelik.hesap(uye.hesap)!.firma, kim: uye.id, eposta: uye.eposta, t: Date.now(), ...g, ...tutar(g.paket, g.donem, indirim), indirim, test: this.paytr.test, durum: 'bekliyor' }
+    const o: Odeme = { no: `IO${randomBytes(10).toString('hex')}`, hesap: uye.hesap, firma: this.uyelik.hesap(uye.hesap)!.firma, kim: uye.id, eposta: uye.eposta, t: Date.now(), ...g, ...tutar(g.paket, g.donem, indirim), indirim, kosul: uye.onay, test: this.paytr.test, durum: 'bekliyor' }
     this.depo.yaz(`odeme/${o.no}.json`, o) // önce kaydedilir: bildirim gelirse karşılığı bulunur
     try {
       const form = await formAl(this.paytr, { oid: o.no, ip, eposta: o.eposta, toplam: o.toplam, urun: urunAdi(o), ad: uye.ad, adres: g.fatura.adres, telefon: g.telefon, tamam: `${this.site}/odeme/${o.no}/sonuc`, hata: `${this.site}/odeme/${o.no}/sonuc` })

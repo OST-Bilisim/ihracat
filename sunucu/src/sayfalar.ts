@@ -52,7 +52,7 @@ export function odemeSonucu(o: Odeme): Sayfa {
   if (o.durum === 'odendi') return bilgi('Ödemeniz alındı', `${urunAdi(o)} paketiniz açıldı. Faturanız ${o.eposta} adresine gönderilecek.`, ['Portala git', '/'])
   if (o.durum === 'basarisiz') return bilgi('Ödeme tamamlanmadı', `${o.sonuc ? `${o.sonuc.replace(/\.$/, '')}. ` : ''}Paketiniz değişmedi.`, ['Yeniden dene', '/#paket'])
   if (o.durum === 'incele') return bilgi('Ödemenizi kontrol ediyoruz', 'Ekibimiz ödemeyi inceleyip paketinizi açacak. Yeniden ödeme yapmayın. Sorularınız için info@ostbilisim.com adresine yazın.', ['Portala git', '/'])
-  if (o.durum === 'iade') return bilgi('Ödeme iade edildi', 'Bu ödemenin iadesi yapıldı.', ['Portala git', '/'])
+  if (o.durum === 'iade') return bilgi('Ödeme geri verildi', 'Bu ödeme karta geri gönderildi.', ['Portala git', '/'])
   if (Date.now() - o.t > 40 * 60_000) return bilgi('Ödeme sonucu gelmedi', 'Kartınızdan para çekildiyse yeniden ödemeyin, info@ostbilisim.com adresine yazın. Çekilmediyse paketlere dönüp yeniden deneyebilirsiniz.', ['Paketlere dön', '/#paket'])
   return { ...bilgi('Ödeme sonucu bekleniyor', 'Bankadan yanıt gelince bu sayfa kendiliğinden yenilenir. Sayfayı kapatırsanız da paketiniz açılır.'), yenile: 4 }
 }

@@ -187,6 +187,15 @@ export class Uyelik {
     this.depo.yaz(`olay/${hesap}.json`, [...liste, { t, tur, detay: detay.slice(0, 200), kim }].slice(-500))
     this.hesapYaz(hesap, (h) => ({ ilk: { ...h.ilk, [tur]: h.ilk[tur] ?? t }, son: { ...h.son, [tur]: t }, ...(kim !== 'sistem' && !this.rol(kim) && { sonHareket: t }) }))
   }
+  /** Hareketler ve notlar en çok 2 yıl saklanır (aydınlatma metnindeki süre). */
+  eskileriSil(simdi = Date.now()) {
+    const sinir = ayEkle(simdi, -24)
+    for (const h of Object.values(this.hesaplar())) {
+      const l = this.olaylar(h.id)
+      if (l.some((o) => o.t < sinir)) this.depo.yaz(`olay/${h.id}.json`, l.filter((o) => o.t >= sinir))
+      if (h.notlar.some((n) => n.t < sinir)) this.hesapYaz(h.id, (e) => ({ notlar: e.notlar.filter((n) => n.t >= sinir) }))
+    }
+  }
   /** Kaydedilen duruma bakarak ürün onayı ve takibe almayı işler; tarayıcının ayrıca bildirmesi gerekmez. */
   durumDegisti(hesap: string, kim: string, eski: unknown, yeni: unknown) {
     const dizi = (d: unknown, ad: string) => { const l = (d as Record<string, unknown> | null)?.[ad]; return Array.isArray(l) ? l.filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === 'object') : [] }

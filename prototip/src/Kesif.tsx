@@ -116,7 +116,7 @@ const AramaKapali = () => (
 
 function GercekArama({ urun }: { urun: KayitliUrun }) {
   const { ulkeler, is, firmalar: bulunan, aranan } = useDurum()
-  const { ilerleme, hata, kullanim, basliyor } = useSunucu()
+  const { ilerleme, hata, kullanim, basliyor, paketGerek } = useSunucu()
   const kod = ulkeler[0] ?? ''
   const ulke = ULKELER.find((u) => u.kod === kod)
   const varOlan = bulunan.filter((f) => f.ulke === kod && f.urun[urun.id]).length
@@ -131,7 +131,7 @@ function GercekArama({ urun }: { urun: KayitliUrun }) {
         </label>
         <button disabled={!kod || Boolean(is) || basliyor} onClick={() => arastir(urun, kod)}>{varOlan ? 'Daha fazla firma ara' : 'Firmaları araştır'}</button>
       </div>
-      {hata && <p className="uyari" role="alert">{hata}</p>}
+      {hata && <p className="uyari" role="alert">{hata}{paketGerek && <> <a href="#paket">Paketleri gör</a></>}</p>}
       {is && (
         <section className="bekle" role="status">
           <h2>{ULKELER.find((u) => u.kod === is.ulke)!.ad} araştırılıyor</h2>
@@ -140,7 +140,7 @@ function GercekArama({ urun }: { urun: KayitliUrun }) {
         </section>
       )}
       {bosDondu && <p className="ipucu">{ulke!.ad} için bu aramada uygun firma bulunamadı. Ürün adını daha genel yazıp (örneğin “küresel vana”) ya da başka bir ülke seçip yeniden deneyebilirsiniz.</p>}
-      {!is && !ARAMA_UCRETLI && <p className="ipucu">Araştırma ücretsizdir. Aday firmalar <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer">Overture Maps</a> açık firma rehberinden seçilir, her firmanın kendi sitesi düğmeye bastığınız anda açılıp ürününüz orada aranır. Her aramada 90’a kadar siteye bakılır.</p>}
+      {!is && !ARAMA_UCRETLI && <p className="ipucu">Aday firmalar <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer">Overture Maps</a> açık firma rehberinden seçilir, her firmanın kendi sitesi düğmeye bastığınız anda açılıp ürününüz orada aranır. Her aramada 90’a kadar siteye bakılır.</p>}
       {!is && ARAMA_UCRETLI && <p className="ipucu">Her araştırma Claude API hesabınızdan ücret düşer. Bu ay {kullanim.harcanan.toLocaleString('tr', { maximumFractionDigits: 2 })} $ kullanıldı, sınır {kullanim.sinir.toLocaleString('tr')} $.</p>}
     </>
   )

@@ -7,6 +7,11 @@ export const KULLANICI = kok.kullanici
 export const ARAMA_VAR = kok.arama === 'var' || kok.arama === 'ucretli'
 export const ARAMA_UCRETLI = kok.arama === 'ucretli' // Claude API anahtarı tanımlıysa
 
+export const PLUS_VAR = !KULLANICI || kok.plus === 'var' // Plus ve Premium özellikleri
+export const UYE = kok.uye === 'var' // kendi e-postasıyla kayıt olmuş müşteri
+export const YALNIZ_GORUR = kok.yetki === 'gorur'
+export const EKIP = kok.ekip === 'var' // İhracat Ofisim çalışanı
+
 export interface KayitliUrun { id: UrunId; ad: string; hsOnay: boolean; kullanim: string; alici?: string; degerler: Record<string, string>; tanim?: Urun } // tanim: kullanıcının kendi kataloğundan okunan ürün; örnek ürünlerde yoktur
 export interface Takip { firma: string; urun: UrunId; asama: Asama; notlar: { metin: string; tarih: string }[]; hatirlat: string }
 export interface OkumaIsi { id: string; ad: string; sayfa: number; basladi: number }
@@ -19,7 +24,7 @@ export interface Durum {
   okumaIsi: OkumaIsi | null // sunucuda süren katalog okuması; sayfa kapanıp açılsa da izlenir
 }
 
-const BOS: Durum = { urunler: [], secili: null, ulkeler: [], aranan: null, takip: [], elenen: [], okunan: [], firmalar: [], is: null, okumaIsi: null }
+export const BOS: Durum = { urunler: [], secili: null, ulkeler: [], aranan: null, takip: [], elenen: [], okunan: [], firmalar: [], is: null, okumaIsi: null }
 const ANAHTAR = 'ihracat-prototip-1'
 
 function oku(): Durum {
@@ -36,6 +41,10 @@ export function sunucudanBaslat(ilk: Partial<Durum> | null, kaydedici: typeof ka
   kaydet = kaydedici
   if (!ilk && durum.urunler.length) { kaydet(durum); try { localStorage.removeItem(ANAHTAR) } catch { /* kayıt kapalı */ } }
 }
+
+export const durumAl = () => durum
+/** Sunucudan gelen yeni kaydı gösterir; yeniden kaydetmez. */
+export function uzaktanYaz(d: Partial<Durum> | null) { durum = { ...BOS, ...d }; dinleyen.forEach((f) => f()) }
 
 export function guncelle(degisim: Partial<Durum> | ((d: Durum) => Partial<Durum>)) {
   durum = { ...durum, ...(typeof degisim === 'function' ? degisim(durum) : degisim) }
