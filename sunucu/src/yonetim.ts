@@ -1,7 +1,8 @@
 // İhracat Ofisim ekibinin baktığı panelin verisi. Yalnızca çalışan hesapları girer.
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { Ayarlar } from './ayarlar.ts'
 import type { Postaci } from './eposta.ts'
-import { json, jsonGovde, Red } from './http.ts'
+import { ip, json, jsonGovde, Red } from './http.ts'
 import { EKSIK_BILGILER } from './metinler.ts'
 import { type Odeme, type Odemeler } from './odeme.ts'
 import { AD_KURALI } from './oturum.ts'
@@ -34,7 +35,8 @@ export function neden(h: Hesap, hak: { paket: PaketId; suresiDoldu: boolean }, s
   return !h.ilk['katalog-bitti'] ? 'Katalog yüklemedi' : !h.ilk.urun ? 'Ürününü onaylamadı' : 'Araştırma yapmadı'
 }
 
-export function yonetimYollari({ uyelik, odemeler, posta, site }: { uyelik: Uyelik; odemeler: Odemeler; posta: Postaci; site: string }) {
+export function yonetimYollari({ uyelik, odemeler, ayarlar, site, ekipEposta }: { uyelik: Uyelik; odemeler: Odemeler; ayarlar: Ayarlar; site: string; ekipEposta: string[] }) {
+  const { posta } = ayarlar
   const odemeOzeti = ({ form: _, ...o }: Odeme) => o
   function ozet(h: Hesap) {
     const s = uyelik.sahip(h.id), hak = uyelik.haklar(h.id)
@@ -57,6 +59,8 @@ export function yonetimYollari({ uyelik, odemeler, posta, site }: { uyelik: Uyel
       odemeler: odemeler.hepsi().map(odemeOzeti),
       ekip: Object.entries(uyelik.calisanlar()).map(([k, c]) => ({ id: k, ...c })),
       kurulum: { eposta: posta.acik, odeme: !odemeler.paytr ? 'yok' : odemeler.paytr.test ? 'deneme' : 'canli', eksik: EKSIK_BILGILER },
+      // Ödeme ve e-posta ayarını yalnızca yönetici görür; gizli değerler ona da gönderilmez.
+      ...(rol === 'yonetici' && { ayar: { ...ayarlar.ozet(), bildirim: `${site}/paytr/bildirim`, denendi: odemeler.hepsi().some((o) => o.test && o.durum === 'odendi') } }),
     })
     if (bolum === 'musteri' && id && oku) {
       const h = uyelik.hesap(id); if (!h) throw new Red(404, 'Müşteri bulunamadı.')
@@ -120,6 +124,17 @@ export function yonetimYollari({ uyelik, odemeler, posta, site }: { uyelik: Uyel
       yonetici(); if (!paketMi(g.paket)) throw new Red(400, 'Paket seçin.')
       uyelik.sinirYaz(g.paket, { katalog: sayi(g.katalog, 0, 1000), arastirma: sayi(g.arastirma, 0, 1000), kisi: sayi(g.kisi, 1, 100) })
       return json(y, 200, {})
+    }
+    if (bolum === 'ayar') {
+      yonetici()
+      if (g.islem === 'paytr') { ayarlar.paytrYaz(g); return json(y, 200, { sorun: await odemeler.dene(ip(istek)) }) }
+      if (g.islem === 'paytr-kip') { ayarlar.kip(g.canli === true); return json(y, 200, {}) }
+      if (g.islem === 'posta') {
+        ayarlar.postaYaz(g)
+        const kime = ekipEposta[0], gitti = await posta.gonder({ kime, konu: 'İhracat Ofisim deneme e-postası', metin: 'E-posta gönderimi çalışıyor.' })
+        return json(y, 200, { kime, sorun: gitti ? '' : posta.hata || 'Gönderilemedi' })
+      }
+      throw new Red(400, 'Geçersiz işlem.')
     }
     throw new Red(404, 'Bulunamadı.')
   }

@@ -15,7 +15,8 @@ import { Baslik } from './ortak'
 interface Musteri { id: string; firma: string; ad: string; eposta: string; telefon: string; kayit: number; ilgi: string | null; adim: number; sonHareket: number; dogrulandi: boolean; ticari: boolean; test: boolean; paket: string; suresiDoldu: boolean; bitis: number | null; takip: { asama: string; sorumlu: string; hatirlat: string }; neden: string }
 interface Odeme { no: string; hesap: string; firma: string; eposta: string; t: number; paket: string; donem: 'ay' | 'yil'; net: number; kdv: number; toplam: number; indirim: number; fatura: { unvan: string; vergiDairesi: string; vergiNo: string; adres: string }; test: boolean; durum: 'bekliyor' | 'odendi' | 'basarisiz' | 'incele' | 'iade'; sonuc?: string; faturaNo?: string }
 interface Sinir { katalog: number; arastirma: number; kisi: number }
-interface Veri { ben: string; rol: 'yonetici' | 'ekip'; adimlar: string[]; asamalar: string[]; bugun: string; paketler: Record<string, string>; sinirlar: Record<string, Sinir>; musteriler: Musteri[]; odemeler: Odeme[]; ekip: { id: string; ad: string; rol: string }[]; kurulum: { eposta: boolean; odeme: 'yok' | 'deneme' | 'canli'; eksik: string[] } }
+interface Veri { ben: string; rol: 'yonetici' | 'ekip'; adimlar: string[]; asamalar: string[]; bugun: string; paketler: Record<string, string>; sinirlar: Record<string, Sinir>; musteriler: Musteri[]; odemeler: Odeme[]; ekip: { id: string; ad: string; rol: string }[]; kurulum: { eposta: boolean; odeme: 'yok' | 'deneme' | 'canli'; eksik: string[] }; ayar?: Ayar }
+interface Ayar { bildirim: string; denendi: boolean; paytr: { kayitli: boolean; sunucudan: boolean; canli: boolean }; posta: { sunucu: string; port: number; kullanici: string; gonderen: string; yerel: boolean } | null }
 interface Detay extends Musteri { hak: { ad: string; sinir: Sinir; kullanilan: { katalog: number; arastirma: number } }; fatura: Odeme['fatura'] | null; indirim: { yuzde: number; bitis: number } | null; adlar: Record<string, string>; notlar: { t: number; kim: string; metin: string }[]; olaylar: { t: number; tur: string; detay: string; kim: string }[]; uyeler: { id: string; ad: string; eposta: string; yetki: string; sonGiris: number | null }[]; odemeler: Odeme[] }
 
 const OLAY: Record<string, string> = {
@@ -204,8 +205,9 @@ function Ayarlar({ v, yenile }: { v: Veri; yenile: () => void }) {
       <Baslik>Ayarlar</Baslik>{Hata}
       <section><h2>Kurulum</h2><ul>
         <li className={k.eposta ? 'durum-iyi' : 'durum-kotu'}>{k.eposta ? 'E-posta gönderimi açık.' : 'E-posta sunucusu tanımlı değil. Yeni kayıtları müşteri sayfasından elle açmanız gerekir.'}</li>
-        <li className={k.odeme === 'canli' && !k.eksik.length ? 'durum-iyi' : 'durum-kotu'}>{k.odeme === 'yok' ? 'PayTR tanımlı değil. Satın almak isteyenler size talep olarak düşer.' : k.odeme === 'deneme' ? 'PayTR deneme kipinde. Yalnızca deneme hesabı diye işaretlediğiniz müşteriler ödeme sayfasını görür.' : k.eksik.length ? 'PayTR hazır, ama sözleşme bilgileri eksik olduğu için satış kapalı.' : 'PayTR ile canlı satış açık.'}</li>
+        <li className={k.odeme === 'canli' && !k.eksik.length ? 'durum-iyi' : 'durum-kotu'}>{k.odeme === 'yok' ? 'PayTR bilgileri girilmedi. Satın almak isteyenler size talep olarak düşer.' : k.odeme === 'deneme' ? 'PayTR deneme kipinde. Yalnızca deneme hesabı diye işaretlediğiniz müşteriler ödeme sayfasını görür.' : k.eksik.length ? 'PayTR hazır, ama sözleşme bilgileri eksik olduğu için satış kapalı.' : 'PayTR ile canlı satış açık.'}</li>
         {k.eksik.length > 0 && <li className="durum-kotu">Satış sözleşmesinde eksik: {k.eksik.join(', ')}.</li>}</ul></section>
+      {v.ayar && <><PaytrAyari a={v.ayar} yenile={yenile} /><PostaAyari a={v.ayar} acik={k.eposta} yenile={yenile} /></>}
       <section><h2>Paket sınırları</h2><p>Denemede toplam, diğer paketlerde aylık sayıdır. Değişiklik hemen geçerli olur. Ön sitedeki paket yazısı ayrıdır, onu da güncelletin.</p>
         <div className="tablo"><table><thead><tr><th>Paket</th><th>Katalog</th><th>Araştırma</th><th>Kullanıcı</th><th /></tr></thead><tbody>{Object.entries(v.sinirlar).map(([p, s]) => <SinirSatiri key={p} p={p} ad={v.paketler[p]} s={s} acik={yonetici} yap={yap} />)}</tbody></table></div></section>
       <section><h2>Panele girenler</h2>
@@ -214,8 +216,52 @@ function Ayarlar({ v, yenile }: { v: Veri; yenile: () => void }) {
           <label htmlFor="y-ad">Adı<input id="y-ad" required maxLength={60} value={yeni.ad} onChange={(e) => setYeni({ ...yeni, ad: e.target.value })} /></label><label htmlFor="y-id">Kullanıcı adı<input id="y-id" required maxLength={32} autoCapitalize="none" value={yeni.id} onChange={(e) => setYeni({ ...yeni, id: e.target.value })} /></label>
           <label htmlFor="y-rol">Yetki<select id="y-rol" value={yeni.rol} onChange={(e) => setYeni({ ...yeni, rol: e.target.value })}><option value="ekip">Ekip</option><option value="yonetici">Yönetici</option></select></label><button>Ekle</button></form>}
         {sifre && <p className="uyari" role="status">{sifre}. Bu şifre bir daha gösterilmez, şimdi iletin.</p>}
-        <p className="kucuk">Ekip müşterileri izler, not girer ve paket açar. Yönetici ayrıca sınırları, panele girenleri ve müşteri silmeyi yönetir.</p></section>
+        <p className="kucuk">Ekip müşterileri izler, not girer ve paket açar. Yönetici ayrıca PayTR ve e-posta ayarlarını, sınırları, panele girenleri ve müşteri silmeyi yönetir.</p></section>
     </>
+  )
+}
+function PaytrAyari({ a, yenile }: { a: Ayar; yenile: () => void }) {
+  const bos = { no: '', anahtar: '', tuz: '' }, { yap, suruyor, Hata } = useIslem(yenile), [f, setF] = useState(bos), [ac, setAc] = useState(false), [sonuc, setSonuc] = useState(''), { kayitli, canli } = a.paytr
+  async function kaydet(e: FormEvent) {
+    e.preventDefault(); setSonuc(''); const c = await yap<{ sorun: string }>('/ayar', { islem: 'paytr', ...f }); if (!c) return
+    setF(bos); setAc(false); setSonuc(c.sorun ? `Kaydedildi, ama deneme olmadı. ${c.sorun}` : 'Kaydedildi. PayTR bilgileri kabul etti, şimdi deneme ödemesi yapabilirsiniz.')
+  }
+  const gizli = (ad: 'anahtar' | 'tuz', etiket: string) => <label htmlFor={`p-${ad}`}>{etiket}<input id={`p-${ad}`} type="password" autoComplete="new-password" required maxLength={200} value={f[ad]} onChange={(e) => setF({ ...f, [ad]: e.target.value })} /></label>
+  return (
+    <section><h2>PayTR</h2>{Hata}{sonuc && <p className="uyari" role="status">{sonuc}</p>}
+      {kayitli && !ac ? <>
+        <p>Mağaza bilgileri kayıtlı, güvenlik için burada gösterilmez. {canli ? 'Müşteriler kartla satın alabilir.' : 'Deneme kipinde, karttan para çekilmez.'}</p>
+        <div className="dugmeler">{canli ? <Eminmi key="d" soru="Müşteriler satın alamayacak. Emin misiniz?" onay={() => yap('/ayar', { islem: 'paytr-kip', canli: false })}>Deneme kipine dön</Eminmi>
+          : <Eminmi key="c" soru={a.denendi ? 'Kartlardan gerçek para çekilecek. Emin misiniz?' : 'Henüz başarılı bir deneme ödemesi yok. Yine de açılsın mı?'} onay={() => yap('/ayar', { islem: 'paytr-kip', canli: true })}>Canlı satışı aç</Eminmi>}
+          <button className="metin" onClick={() => { setAc(true); setSonuc('') }}>Bilgileri değiştir</button></div>
+      </> : <form className="form kutu" autoComplete="off" onSubmit={kaydet}>
+        <p>Üç değer de PayTR mağaza panelinde Bilgi sayfasındadır.</p>
+        <label htmlFor="p-no">Mağaza no<input id="p-no" required inputMode="numeric" maxLength={20} value={f.no} onChange={(e) => setF({ ...f, no: e.target.value })} /></label>{gizli('anahtar', 'Mağaza parolası (merchant key)')}{gizli('tuz', 'Mağaza gizli anahtarı (merchant salt)')}
+        <div className="dugmeler"><button disabled={suruyor}>{suruyor ? 'Deneniyor…' : 'Kaydet ve dene'}</button>{ac && <button type="button" className="metin" onClick={() => setAc(false)}>Vazgeç</button>}</div></form>}
+      <label className="bildirim" htmlFor="p-bildirim">PayTR panelinde Ayarlar altındaki Bildirim URL alanına yazılacak adres<input id="p-bildirim" readOnly value={a.bildirim} onFocus={(e) => e.target.select()} /></label>
+      <p className="kucuk">Bu mağaza başka bir sitede de kullanılıyorsa bildirim adresini değiştirmeyin, o sitenin ödemeleri bozulur. PayTR’den ikinci mağaza isteyin.</p>
+      {!canli && <p className="kucuk">Deneme ödemesi: portalda bir üyelik açın, Müşteriler sayfasında onu “Bizim deneme hesabımız” diye işaretleyin, sonra o üyelikle bir paket satın alın. Ödemeler sayfasında “Ödendi (deneme)” görünce canlı satışı açın.</p>}
+    </section>
+  )
+}
+function PostaAyari({ a, acik, yenile }: { a: Ayar; acik: boolean; yenile: () => void }) {
+  const { yap, suruyor, Hata } = useIslem(yenile), [f, setF] = useState({ sunucu: '', port: 587, kullanici: 'info@ostbilisim.com', gonderen: 'info@ostbilisim.com', yerel: false, ...a.posta, sifre: '' }), [ac, setAc] = useState(!acik), [sonuc, setSonuc] = useState('')
+  async function kaydet(e: FormEvent) {
+    e.preventDefault(); setSonuc(''); const c = await yap<{ kime: string; sorun: string }>('/ayar', { islem: 'posta', ...f }); if (!c) return
+    setF({ ...f, sifre: '' }); setAc(Boolean(c.sorun)); setSonuc(c.sorun ? `Kaydedildi, ama deneme e-postası gönderilemedi: ${c.sorun}` : `${c.kime} adresine deneme e-postası gönderildi. Gelmediyse istenmeyen klasörüne bakın.`)
+  }
+  return (
+    <section><h2>E-posta gönderimi</h2>{Hata}{sonuc && <p className="uyari" role="status">{sonuc}</p>}
+      <p>Üyelik onayı, şifre yenileme ve süre hatırlatma e-postaları bu hesaptan gider.</p>
+      {!ac ? <button className="metin" onClick={() => setAc(true)}>Bilgileri değiştir</button> : <form className="form kutu" autoComplete="off" onSubmit={kaydet}>
+        <div className="yanyana"><label htmlFor="e-sunucu">Giden posta sunucusu (SMTP)<input id="e-sunucu" required maxLength={200} placeholder="mail.firma.com" value={f.sunucu} onChange={(e) => setF({ ...f, sunucu: e.target.value })} /></label>
+          <label htmlFor="e-port">Port<input id="e-port" type="number" required min={1} max={65535} value={Number.isNaN(f.port) ? '' : f.port} onChange={(e) => setF({ ...f, port: e.target.valueAsNumber })} /></label></div>
+        <label htmlFor="e-kullanici">Kullanıcı adı<input id="e-kullanici" maxLength={200} autoComplete="off" value={f.kullanici} onChange={(e) => setF({ ...f, kullanici: e.target.value })} /></label>
+        <label htmlFor="e-sifre">Şifre<input id="e-sifre" type="password" autoComplete="new-password" maxLength={200} placeholder={a.posta ? 'Aynı kalacaksa boş bırakın' : ''} value={f.sifre} onChange={(e) => setF({ ...f, sifre: e.target.value })} /></label>
+        <label htmlFor="e-gonderen">Gönderen adresi<input id="e-gonderen" type="email" required maxLength={200} value={f.gonderen} onChange={(e) => setF({ ...f, gonderen: e.target.value })} /></label>
+        <label className="onay satir-onay" htmlFor="e-yerel"><input id="e-yerel" type="checkbox" checked={f.yerel} onChange={(e) => setF({ ...f, yerel: e.target.checked })} /><span>Sunucu bizim, sertifika hatasını yok say</span></label>
+        <div className="dugmeler"><button disabled={suruyor}>{suruyor ? 'Deneniyor…' : 'Kaydet ve dene'}</button>{acik && <button type="button" className="metin" onClick={() => setAc(false)}>Vazgeç</button>}</div></form>}
+    </section>
   )
 }
 function SinirSatiri({ p, ad, s, acik, yap }: { p: string; ad: string; s: Sinir; acik: boolean; yap: (yol: string, v: object) => Promise<unknown> }) {
