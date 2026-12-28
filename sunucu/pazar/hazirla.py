@@ -13,6 +13,7 @@ from pathlib import Path
 import duckdb
 
 YIL_SAYISI, ULKE_SAYISI, TEDARIKCI = 6, 100, 8
+ALTSINIR = 1000  # bin $; arayüzün puan vermediği küçük pazarlar yalnızca ilk 20 içindeyse tutulur
 HER_ZAMAN = ['IT', 'AZ', 'DE', 'PL', 'RO', 'AE', 'UZ']  # arayüzdeki ülkeler, sıralamada geride kalsa da tutulur
 
 
@@ -24,7 +25,8 @@ def hazirla(klasor: Path, surum: str, cikti: Path):
     db = duckdb.connect()
     db.execute("SET preserve_insertion_order=false")
     kodlar = next(klasor.glob('country_codes*.csv'))
-    db.execute("CREATE TABLE ulke AS SELECT CAST(country_code AS INT) kod, country_iso2 iso FROM read_csv(?, header=true, all_varchar=true)", [str(kodlar)])
+    db.execute("CREATE TABLE ulke AS SELECT CAST(country_code AS INT) kod, CASE WHEN country_iso3='NAM' THEN 'NA' ELSE country_iso2 END iso FROM read_csv(?, header=true, all_varchar=true)", [str(kodlar)])
+    # BACI 202601'de Namibya'nın iki harfli kodu ("NA") boş yazılmış; yukarıda elle verilir.
     # Ülke kodu olmayan bölge toplamları (ör. "Other Asia") iki harfli koda çevrilmez, "?" altında toplanır.
     db.execute(f"""CREATE TABLE akis AS SELECT t, k, coalesce(CASE WHEN regexp_matches(a.iso,'^[A-Z]{{2}}$') THEN a.iso END,'?') i,
         coalesce(CASE WHEN regexp_matches(b.iso,'^[A-Z]{{2}}$') THEN b.iso END,'?') j, sum(v) v, sum(q) q, sum(v) FILTER (q > 0) vq
@@ -36,7 +38,7 @@ def hazirla(klasor: Path, surum: str, cikti: Path):
         sum(vq) FILTER (t={son} AND i='TR')/nullif(sum(q) FILTER (t={son} AND i='TR'),0) tf
       FROM akis WHERE j<>'?' AND j<>'TR' GROUP BY k, j""")
     db.execute(f"""DELETE FROM pazar WHERE v IS NULL OR (k,j) NOT IN
-      (SELECT (k,j) FROM pazar WHERE v IS NOT NULL QUALIFY row_number() OVER (PARTITION BY k ORDER BY v DESC)<={ULKE_SAYISI} OR j IN ({','.join(f"'{u}'" for u in HER_ZAMAN)}))""")
+      (SELECT (k,j) FROM pazar WHERE v IS NOT NULL QUALIFY row_number() OVER (PARTITION BY k ORDER BY v DESC)<=CASE WHEN v>={ALTSINIR} THEN {ULKE_SAYISI} ELSE 20 END OR j IN ({','.join(f"'{u}'" for u in HER_ZAMAN)}))""")
     kayit = {}
     fiyat = lambda x: None if x is None else float(f'{x:.4g}')
     for k, t, v, tr in db.execute("SELECT k, t, sum(v), coalesce(sum(v) FILTER (i='TR'),0) FROM akis GROUP BY k, t").fetchall():
