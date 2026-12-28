@@ -71,7 +71,7 @@ export const PAZAR: Record<UrunId, Record<string, PazarVerisi>> = {
   filtre: { IT: p(610, 7, 2), AZ: p(21, 9, 27), DE: p(1420, 4, 2), PL: p(380, 9, 3), RO: p(130, 12, 8), AE: p(240, 8, 4), UZ: p(33, null, 12) },
 }
 
-export type Tur = 'Distribütör' | 'Proje firması' | 'Makine üreticisi (OEM)' | 'Toptancı' | 'Perakendeci' | 'Rakip üretici'
+export type Tur = 'Distribütör' | 'Proje firması' | 'Makine üreticisi (OEM)' | 'Toptancı' | 'Perakendeci' | 'Rakip üretici' | 'Türü belirsiz'
 export type Teknik = 'uyar' | 'kismen'
 export interface Kanit { iddia: string; tur: 'Firma sitesi' | 'Resmî sicil' | 'Sektör rehberi' | 'İhale ilanı'; tarih: string; url?: string }
 export interface UrunUyumu { puan: Rubrik; neden: string; teknik?: Record<string, [string, Teknik]> }

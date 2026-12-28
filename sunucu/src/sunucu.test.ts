@@ -140,21 +140,27 @@ before(async () => {
   const veri = klasor(), statik = klasor()
   writeFileSync(join(statik, 'index.html'), '<html lang="tr">UYGULAMA')
   writeFileSync(join(statik, 'giris.html'), '<p>{{hata}}</p><input value="{{kullanici}}"><script>1</script>')
+  writeFileSync(join(statik, 'tanitim.html'), '<h1>TANITIM</h1><script>2</script>'); writeFileSync(join(statik, 'onizleme.png'), 'png')
   sifre = await new Oturum(new Depo(veri)).sifreVer('ost')
   const taklit = taklitClaude().listen(0); await once(taklit, 'listening')
   const okuyucu = taklitOkuyucu().listen(0); await once(okuyucu, 'listening')
   const claude = new Claude(new Anthropic({ apiKey: 'test', baseURL: `http://127.0.0.1:${(taklit.address() as AddressInfo).port}` }), 'claude-opus-5-6')
-  const s = uygulama({ veri, statik, claude, sinir: 20, okuyucu: `http://127.0.0.1:${(okuyucu.address() as AddressInfo).port}` }).listen(0); await once(s, 'listening')
+  const s = uygulama({ veri, statik, claude, sinir: 20, okuyucu: `http://127.0.0.1:${(okuyucu.address() as AddressInfo).port}`, firmaVerisi: 'yok' }).listen(0); await once(s, 'listening')
   taban = `http://127.0.0.1:${(s.address() as AddressInfo).port}`; cerez = ''
   kapat = () => { s.close(); taklit.close(); okuyucu.close() }
 })
 after(() => kapat())
 
 test('girişsiz hiçbir şey açılmaz', async () => {
-  for (const y of ['/', '/index.html', '/yok']) { const r = await istek(y); assert.equal(r.status, 303); assert.equal(r.headers.get('location'), '/giris') }
+  for (const y of ['/index.html', '/yok']) { const r = await istek(y); assert.equal(r.status, 303); assert.equal(r.headers.get('location'), '/giris') }
   assert.equal((await istek('/api/durum')).status, 401)
   assert.equal((await istek('/api/arama', { method: 'POST', body: '{}' })).status, 401)
   assert.equal((await istek('/giris', { method: 'POST', body: 'x', baslik: { 'sec-fetch-site': 'same-site' } })).status, 403)
+})
+test('tanıtım sayfası girişsiz açılır', async () => {
+  const r = await istek('/')
+  assert.equal(r.status, 200); assert.match(await r.text(), /TANITIM/); assert.equal(r.headers.get('x-robots-tag'), null); assert.match(r.headers.get('content-security-policy')!, /script-src 'sha256-/)
+  assert.equal((await istek('/onizleme.png')).headers.get('content-type'), 'image/png')
 })
 test('yanlış şifre kaçışlı ileti verir, çok deneme girişi kilitlemez', async () => {
   const dene = (kullanici: string, s: string) => istek('/giris', { method: 'POST', body: new URLSearchParams({ kullanici, sifre: s }) })
@@ -166,7 +172,7 @@ test('yanlış şifre kaçışlı ileti verir, çok deneme girişi kilitlemez', 
 test('giriş, katalog, araştırma ve kayıt', async () => {
   const g = await istek('/giris', { method: 'POST', body: new URLSearchParams({ kullanici: ' OST ', sifre }) })
   assert.equal(g.status, 303); cerez = g.headers.get('set-cookie')!.split(';')[0]
-  assert.match(await (await istek('/')).text(), /data-kullanici="ost" data-arama="var"/)
+  assert.match(await (await istek('/')).text(), /data-kullanici="ost" data-arama="ucretli"/)
   assert.equal((await istek('/api/katalog', { method: 'POST', body: 'metin' })).status, 415)
   const { id: kid, sayfa } = await json(await istek('/api/katalog', { method: 'POST', body: readFileSync(ORNEK('santrifuj-fan-katalogu')) }))
   assert.equal(sayfa, 6)

@@ -9,6 +9,8 @@ import { Butce, ButceDoldu, MODELLER } from './butce.ts'
 import { ARAMA_PAYI, Claude, type Ilerleme } from './claude.ts'
 import { Depo } from './depo.ts'
 import type { Firma } from './dogrula.ts'
+import { alanAdi, ucretsizAra } from './firma.ts'
+import type { Getir } from './getir.ts'
 import { Bildirim } from './hata.ts'
 import { katalogOku, type KatalogSonucu } from './katalog.ts'
 import { Oturum } from './oturum.ts'
@@ -49,17 +51,22 @@ function hataMetni(e: unknown): [number, string] {
   return [500, 'Beklenmeyen bir hata oluştu. Yeniden deneyin.']
 }
 
-export interface Ayar { veri: string; statik: string; claude: Claude | null; sinir: number; okuyucu: string }
+export interface Ayar { veri: string; statik: string; claude: Claude | null; sinir: number; okuyucu: string; firmaVerisi: string; getir?: Getir }
 
-export function uygulama({ veri, statik, claude, sinir, okuyucu }: Ayar) {
+export function uygulama({ veri, statik, claude, sinir, okuyucu, firmaVerisi, getir }: Ayar) {
   const depo = new Depo(veri), oturum = new Oturum(depo), butce = new Butce(depo, sinir)
   const uygulamaSayfasi = readFileSync(join(statik, 'index.html'), 'utf8')
   const girisSayfasi = readFileSync(join(statik, 'giris.html'), 'utf8')
-  const betikler = [...girisSayfasi.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`).join(' ')
-  const girisKurali = `default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src ${betikler || "'none'"}; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`
+  const tanitimSayfasi = readFileSync(join(statik, 'tanitim.html')), onizleme = readFileSync(join(statik, 'onizleme.png'))
+  const kural = (sayfa: string) => {
+    const betikler = [...sayfa.matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`).join(' ')
+    return `default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src ${betikler || "'none'"}; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`
+  }
+  const girisKurali = kural(girisSayfasi), tanitimKurali = kural(tanitimSayfasi.toString('utf8'))
   const isler = new Map<string, Is>()
   const okumalar = new Map<string, Okuma>()
   const mesgul = new Set<string>()
+  const bakilan = new Map<string, Set<string>>() // ürün ve ülke başına açılmış siteler; "daha fazla ara" devamından başlar
 
   const json = (y: ServerResponse, kod: number, v: unknown) => y.writeHead(kod, { 'content-type': 'application/json; charset=utf-8' }).end(JSON.stringify(v))
   const yonlendir = (y: ServerResponse, yer: string, cerez?: string) => y.writeHead(303, { location: yer, ...(cerez && { 'set-cookie': cerez }) }).end()
@@ -124,12 +131,20 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu }: Ayar) {
       if (!o || o.kim !== kim) throw new Red(404, 'Katalog okuması yarıda kaldı. Dosyayı yeniden yükleyin.')
       return json(y, 200, o)
     }
-    if (!claude) throw new Red(503, 'Kendi ürünleriniz için firma araştırması bu sürümde kapalı.')
     if (is === 'POST /api/arama') {
       const g = AramaGovdesi.safeParse(JSON.parse((await govde(istek, 100_000)).toString('utf8')))
       if (!g.success) throw new Red(400, 'Ürün bilgileri geçersiz.')
       const a: Is = { id: randomUUID(), kim, urunId: g.data.urunId, ulke: g.data.ulke, durum: 'suruyor', ilerleme: { arama: 0, sayfa: 0, son: '' }, firmalar: [] }
-      const sonuc = calistir(kim, ARAMA_PAYI, (harca) => claude.firmaAra({ ...g.data, ulke: ULKELER[g.data.ulke] }, new Date().toISOString().slice(0, 10), harca, (i) => { a.ilerleme = i }))
+      const aranan = { ...g.data, ulke: ULKELER[g.data.ulke] }, tarih = new Date().toISOString().slice(0, 10), ilerle = (i: Ilerleme) => { a.ilerleme = i }
+      const ucretsiz = async () => {
+        const anahtar = [kim, a.urunId, a.ulke, aranan.urun.ad, aranan.urun.hs].join('|'), atla = bakilan.get(anahtar) ?? new Set<string>()
+        for (const b of aranan.bilinen) { const u = /\((https?:\/\/[^)]+)\)$/.exec(b)?.[1]; if (u && URL.canParse(u)) atla.add(alanAdi(u)) }
+        const firmalar = await ucretsizAra(firmaVerisi, aranan, { ulkeKodu: a.ulke, atla }, tarih, ilerle, getir)
+        bakilan.set(anahtar, atla)
+        return firmalar
+      }
+      if (mesgul.has(kim)) throw new Red(409, 'Süren bir işlem var. Bitmesini bekleyin.')
+      const sonuc = claude ? calistir(kim, ARAMA_PAYI, (harca) => claude.firmaAra(aranan, tarih, harca, ilerle)) : (mesgul.add(kim), ucretsiz().finally(() => mesgul.delete(kim)))
       isler.set(a.id, a)
       const bitir = (degisim: Partial<Is>) => { Object.assign(a, degisim); depo.yaz(`arama/${a.id}.json`, a); isler.delete(a.id) }
       sonuc.then((firmalar) => bitir({ durum: 'bitti', firmalar }), (e) => bitir({ durum: 'hata', hata: hataMetni(e)[1] })).catch(console.error)
@@ -156,11 +171,16 @@ export function uygulama({ veri, statik, claude, sinir, okuyucu }: Ayar) {
       if (yol === '/giris' && istek.method === 'POST') return await girisYap(istek, y)
       if (yol === '/cikis' && istek.method === 'POST') return yonlendir(y, '/giris', Oturum.cikis)
       if (yol === '/giris') return kim ? yonlendir(y, '/') : giris(y)
+      if (yol === '/onizleme.png') return y.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' }).end(onizleme)
+      if (yol === '/tanitim' || (yol === '/' && !kim)) {
+        if (yol === '/') y.removeHeader('x-robots-tag') // tanıtım sayfası arama motorlarına açıktır, portal kapalıdır
+        return y.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': tanitimKurali }).end(tanitimSayfasi)
+      }
       if (!kim) return yol.startsWith('/api/') ? json(y, 401, { hata: 'Oturumunuz kapandı. Yeniden giriş yapın.' }) : yonlendir(y, '/giris')
       if (yol.startsWith('/api/')) return await api(istek, y, yol, kim)
       if (yol !== '/') return yonlendir(y, '/')
       y.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "frame-ancestors 'none'; base-uri 'none'; form-action 'self'" })
-        .end(uygulamaSayfasi.replace('<html lang="tr"', `<html lang="tr" data-kullanici="${kim}" data-arama="${claude ? 'var' : 'yok'}"`))
+        .end(uygulamaSayfasi.replace('<html lang="tr"', `<html lang="tr" data-kullanici="${kim}" data-arama="${claude ? 'ucretli' : 'var'}"`))
     } catch (e) {
       const [kod, hata] = e instanceof SyntaxError ? [400, 'Geçersiz istek.'] as const : hataMetni(e)
       if (!y.headersSent) json(y, kod, { hata }); else y.end()
@@ -183,6 +203,6 @@ async function ana() {
   if (!(sinir >= 0)) throw new Error('AYLIK_SINIR_USD bir sayı olmalı.')
   const claude = process.env.ANTHROPIC_API_KEY ? new Claude(new Anthropic(), model) : null
   const port = Number(process.env.PORT || 8080)
-  uygulama({ veri, statik: process.env.STATIK ?? import.meta.dirname, claude, sinir, okuyucu: process.env.OKUYUCU_ADRES ?? 'http://ihracatcim-okuyucu:8081' }).listen(port, () => console.log(`İhracat Ofisim ${port} portunda. ${claude ? `Firma araştırması açık (${model}, ayda en çok ${sinir} $).` : 'API anahtarı yok: firma araştırması kapalı.'}`))
+  uygulama({ veri, statik: process.env.STATIK ?? import.meta.dirname, claude, sinir, okuyucu: process.env.OKUYUCU_ADRES ?? 'http://ihracatcim-okuyucu:8081', firmaVerisi: process.env.FIRMA_VERISI ?? join(import.meta.dirname, 'firma-verisi') }).listen(port, () => console.log(`İhracat Ofisim ${port} portunda. Firma araştırması: ${claude ? `Claude (${model}, ayda en çok ${sinir} $)` : 'açık firma rehberi ve firma siteleri (ücretsiz)'}.`))
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await ana()

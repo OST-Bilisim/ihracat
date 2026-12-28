@@ -4,7 +4,8 @@ import { FIRMALAR, ULKELER, URUNLER, type Asama, type Firma, type Urun, type Uru
 /** Sunucu, sayfayı verirken giriş yapan kullanıcıyı ve firma araştırmasının açık olup olmadığını yazar. Tek başına açılan dosyada ikisi de yoktur. */
 const kok = typeof document !== 'undefined' ? document.documentElement.dataset : {}
 export const KULLANICI = kok.kullanici
-export const ARAMA_VAR = kok.arama === 'var'
+export const ARAMA_VAR = kok.arama === 'var' || kok.arama === 'ucretli'
+export const ARAMA_UCRETLI = kok.arama === 'ucretli' // Claude API anahtarı tanımlıysa
 
 export interface KayitliUrun { id: UrunId; ad: string; hsOnay: boolean; kullanim: string; alici?: string; degerler: Record<string, string>; tanim?: Urun } // tanim: kullanıcının kendi kataloğundan okunan ürün; örnek ürünlerde yoktur
 export interface Takip { firma: string; urun: UrunId; asama: Asama; notlar: { metin: string; tarih: string }[]; hatirlat: string }

@@ -1,0 +1,7 @@
+/* Barlow ve Barlow Semi Condensed, SIL Open Font License (fontlar/OFL.txt) */
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fontlar/barlow-latin-400-normal.woff2) format('woff2') }
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fontlar/barlow-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0 }
+@font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(fontlar/barlow-latin-600-normal.woff2) format('woff2') }
+@font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(fontlar/barlow-latin-ext-600-normal.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0 }
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 700; font-display: swap; src: url(fontlar/barlow-semi-condensed-latin-700-normal.woff2) format('woff2') }
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 700; font-display: swap; src: url(fontlar/barlow-semi-condensed-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0 }
