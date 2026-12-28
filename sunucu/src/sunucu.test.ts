@@ -1,0 +1,149 @@
+import Anthropic from '@anthropic-ai/sdk'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, test } from 'node:test'
+import { Butce, ButceDoldu, ucret } from './butce.ts'
+import { Claude } from './claude.ts'
+import { Depo } from './depo.ts'
+import { anahtar, dogrula, kisisel, type HamFirma } from './dogrula.ts'
+import { basliktanAd, birimEkle, coz, dayanakli, kullanimCumlesi, sayfaBul, sayfaSec } from './katalog.ts'
+import { Oturum } from './oturum.ts'
+import { uygulama } from './sunucu.ts'
+import { pdfMetni } from './pdf.ts'
+import { aileler } from './tablo.ts'
+import { taklitClaude, taklitOkuyucu } from './taklit.ts'
+
+const klasor = () => mkdtempSync(join(tmpdir(), 'ihr-'))
+const ham = (d: Partial<HamFirma> = {}): HamFirma => ({
+  ad: 'Acme', sehir: null, tur: 'Distribütör', site: 'https://www.acme.it/', ozet: '', urunPuani: 100, urunNedeni: '', rolPuani: 100, teknik: [], sinyal: null, olcek: null,
+  eposta: 'info@acme.it', telefon: '+39 051 123 4567', iletisimSayfasi: 'https://acme.it/contatti', kanit: [{ iddia: 'x', url: 'https://acme.it/contatti/', tur: 'Firma sitesi' }], ...d,
+})
+const gorulen = { adresler: new Set(['acme.it', 'acme.it/contatti']), sayfalar: new Map([['acme.it/contatti', 'Tel. 051 1234567 Email: Info@Acme.it mario.rossi@acme.it']]) }
+
+test('sayfada görülen iletişim bilgisi kalır, görülmeyen silinir', () => {
+  const [f] = dogrula([ham()], gorulen, '2026-12-27')
+  assert.equal(f.eposta, 'info@acme.it'); assert.equal(f.telefon, '+39 051 123 4567'); assert.equal(f.guven, 'Orta')
+  const [g] = dogrula([ham({ eposta: 'sales@acme.it', telefon: '+39 051 999 9999', iletisimSayfasi: 'https://acme.it/yok' })], gorulen, '2026-12-27')
+  assert.deepEqual([g.eposta, g.telefon, g.iletisimSayfasi], [null, null, null])
+})
+test('kişisel adres, açılmayan kaynak ve uydurma site elenir', () => {
+  assert.equal(dogrula([ham({ eposta: 'mario.rossi@acme.it' })], gorulen, '')[0].eposta, null)
+  assert.equal(dogrula([ham({ kanit: [{ iddia: 'x', url: 'https://baska.it/', tur: 'Firma sitesi' }] })], gorulen, '').length, 0)
+  assert.equal(dogrula([ham({ site: 'https://uydurma.it' })], gorulen, '').length, 0)
+  assert.equal(dogrula([ham({ site: 'javascript:alert(1)' })], gorulen, '').length, 0)
+  assert.equal(kisisel('export.office@acme.it'), false)
+  assert.equal(anahtar('http://WWW.acme.it/a/#b'), 'acme.it/a')
+})
+test('ücret ve aylık sınır', async () => {
+  assert.equal(ucret('claude-opus-5-6', { input_tokens: 1e6, output_tokens: 1e5, server_tool_use: { web_search_requests: 5 } }).toFixed(2), '6.05')
+  const b = new Butce(new Depo(klasor()), 5)
+  await b.kullan(3, async (harca) => harca(2.5))
+  assert.equal(b.harcanan(), 2.5)
+  await assert.rejects(b.kullan(3, async () => {}), ButceDoldu)
+})
+test('şifre yenilenince ve kullanıcı silinince oturum düşer', async () => {
+  const o = new Oturum(new Depo(klasor()))
+  const sifre = await o.sifreVer('ayca')
+  assert.ok(await o.sifreDogru('ayca', sifre)); assert.ok(!(await o.sifreDogru('ayca', 'x'))); assert.ok(!(await o.sifreDogru('constructor', 'x')))
+  const c = o.cerez('ayca').split(';')[0]
+  assert.equal(o.kim(c), 'ayca'); assert.equal(o.kim(c.replace('ayca', 'baba')), null); assert.equal(o.kim(c, Date.now() + 31 * 864e5), null)
+  await o.sifreVer('ayca'); assert.equal(o.kim(c), null)
+})
+
+const ORNEK = (ad: string) => new URL(`../../prototip/ornek/${ad}.pdf`, import.meta.url)
+test('PDF tablosu sayfa sayfa, sütunları ayrık çıkar', async () => {
+  const s = await pdfMetni(readFileSync(ORNEK('santrifuj-fan-katalogu')))
+  assert.equal(s.length, 6); assert.ok(s[2].includes('SF-250 | 1.500–4.000 | 400–1.200'))
+})
+test('değerin sayfası bulunur, katalogda olmayan elenir', () => {
+  const s = ['Kapak CE', 'Güç 5 kW\nBasınç 10 bar', 'Belge\nCE işareti']
+  assert.equal(sayfaBul('10 bar', 'Basınç', s), 2); assert.equal(sayfaBul('CE', 'Belge', s), 3)
+  assert.equal(sayfaBul('110 bar', 'Basınç', s), null); assert.equal(sayfaBul('0 bar', 'Basınç', s), null)
+})
+test('örnek kataloglarda tablodaki değerler doğru sayfadan okunur', async () => {
+  const oku = async (ad: string) => Object.fromEntries(aileler(await pdfMetni(readFileSync(ORNEK(ad))))[0].ozellikler.map((o) => [o.ad, `${o.deger}, s.${o.sayfa}`]))
+  const fan = await oku('santrifuj-fan-katalogu'), es = await oku('plakali-esanjor-foyu'), fil = await oku('hava-filtreleri-2026')
+  assert.equal(fan['Motor gücü'], '1,5–55 kW, s.4'); assert.equal(fan['Belge'], 'CE, s.6'); assert.equal(fan['Gövde malzemesi'], 'Boyalı çelik sac, s.5')
+  assert.equal(es['Isıl kapasite'], '20–4.500 kW, s.2'); assert.equal(es['Çalışma basıncı'], 'En çok 16 bar, s.2')
+  assert.equal(fil['Nominal debi'], '900–5.000 m³/sa, s.4'); assert.equal(fil['Standart'], 'ISO 16890, s.6')
+})
+test('ürün aileleri model koduna göre ayrılır, İngilizce başlıklar çevrilir', () => {
+  const [ax, rv, ...fazla] = aileler(['AX 2\nRV 3', 'Type | Airflow (m³/h) | Power (kW) | Sound dB(A)\nAX-1 | 1,850 | 0.12 | 58\nAX-2 | 21,600 | 2.2 | 76\nAX motor. Housing: cast iron. Class IP55.', 'Type | Voltage\nRV-1 | 230 V\nRV-2 | 400 V', 'Firma ISO 9001 belgelidir. Phone: 555'])
+  assert.equal(fazla.length, 0)
+  assert.deepEqual(ax.ozellikler, [{ ad: 'Hava debisi', deger: '1,850–21,600 m³/h', sayfa: 2 }, { ad: 'Güç', deger: '0.12–2.2 kW', sayfa: 2 }, { ad: 'Koruma sınıfı', deger: 'IP55', sayfa: 2 }, { ad: 'Gövde malzemesi', deger: 'cast iron', sayfa: 2 }, { ad: 'Ses düzeyi', deger: '58–76 dB(A)', sayfa: 2 }])
+  assert.deepEqual(rv.ozellikler, [{ ad: 'Gerilim', deger: '230–400 V', sayfa: 3 }])
+})
+test('modelin yazdığı değer yalnızca PDF’te varsa alınır', () => {
+  const r = coz('ÜRÜN: Fan\n- **Power**: 5\n- Ağırlık: 999 kg\n- Model: 5 kW', ['Fan 5 kW'])
+  assert.deepEqual(r, { ozellikler: [{ ad: 'Güç', deger: '5 kW', sayfa: 1 }], elenen: 1 })
+  assert.equal(coz('- Debi: 450 L/s', ['Dakikada 450 litreye kadar su basar.']).ozellikler.length, 0)
+  assert.equal(coz('- Ölçü: 32 kg', ['Pompa 32 kg ağırlığındadır.']).ozellikler[0].ad, 'Ağırlık')
+  assert.ok(dayanakli('Fabrika havalandırması için kullanılır', 'Fabrikalarda havalandırma')); assert.ok(!dayanakli('Tarım işletmeleri satın alır', 'Fabrikalarda havalandırma'))
+  assert.equal(basliktanAd('RV Series Roof Ventilators\nVertical units', 'RV'), 'Çatı tipi fan')
+  assert.equal(kullanimCumlesi('Başlık\nVertical units for kitchens,\nfactories and car parks. Bird guard.'), 'Vertical units for kitchens, factories and car parks.')
+  assert.deepEqual(aileler(['Motor 1,5 kW, pompa 32 kg.'])[0].ozellikler.map((o) => o.deger), ['1,5 kW', '32 kg'])
+  assert.equal(birimEkle('400–1.200', 'Basınç\n400–1.200 Pa'), '400–1.200 Pa')
+})
+test('uzun katalogda ilk sayfalar ve teknik sayfalar seçilir', () => {
+  const s = Array.from({ length: 40 }, (_, i) => (i === 30 ? 'Güç 5 kW, basınç 10 bar, debi 20 m³/h '.repeat(20) : 'Genel bilgi yazısı '.repeat(60)))
+  const x = sayfaSec(s); assert.ok(x.includes(0) && x.includes(1) && x.includes(30) && x.length < 15)
+})
+
+// --- HTTP: gerçek SDK, taklit Claude sunucusu ---
+let taban: string, sifre: string, kapat: () => void, cerez: string
+const istek = (yol: string, a: RequestInit & { baslik?: Record<string, string> } = {}) => fetch(taban + yol, { redirect: 'manual', ...a, headers: { 'sec-fetch-site': 'same-origin', ...(cerez && { cookie: cerez }), ...a.baslik } })
+const json = async (y: Response): Promise<any> => y.json()
+before(async () => {
+  const veri = klasor(), statik = klasor()
+  writeFileSync(join(statik, 'index.html'), '<html lang="tr">UYGULAMA')
+  writeFileSync(join(statik, 'giris.html'), '<p>{{hata}}</p><input value="{{kullanici}}"><script>1</script>')
+  sifre = await new Oturum(new Depo(veri)).sifreVer('ost')
+  const taklit = taklitClaude().listen(0); await once(taklit, 'listening')
+  const okuyucu = taklitOkuyucu().listen(0); await once(okuyucu, 'listening')
+  const claude = new Claude(new Anthropic({ apiKey: 'test', baseURL: `http://127.0.0.1:${(taklit.address() as AddressInfo).port}` }), 'claude-opus-5-6')
+  const s = uygulama({ veri, statik, claude, sinir: 20, okuyucu: `http://127.0.0.1:${(okuyucu.address() as AddressInfo).port}` }).listen(0); await once(s, 'listening')
+  taban = `http://127.0.0.1:${(s.address() as AddressInfo).port}`; cerez = ''
+  kapat = () => { s.close(); taklit.close(); okuyucu.close() }
+})
+after(() => kapat())
+
+test('girişsiz hiçbir şey açılmaz', async () => {
+  for (const y of ['/', '/index.html', '/yok']) { const r = await istek(y); assert.equal(r.status, 303); assert.equal(r.headers.get('location'), '/giris') }
+  assert.equal((await istek('/api/durum')).status, 401)
+  assert.equal((await istek('/api/arama', { method: 'POST', body: '{}' })).status, 401)
+  assert.equal((await istek('/giris', { method: 'POST', body: 'x', baslik: { 'sec-fetch-site': 'same-site' } })).status, 403)
+})
+test('yanlış şifre kaçışlı ileti verir, çok deneme girişi kilitlemez', async () => {
+  const dene = (kullanici: string, s: string) => istek('/giris', { method: 'POST', body: new URLSearchParams({ kullanici, sifre: s }) })
+  const r = await dene('"><b>', 'x'); const m = await r.text()
+  assert.equal(r.status, 401); assert.ok(m.includes('yanlış') && !m.includes('"><b>'))
+  for (let i = 0; i < 15; i++) assert.equal((await dene('ost', 'x')).status, 401)
+  assert.equal((await dene('ost', ` ${sifre} `)).status, 303)
+})
+test('giriş, katalog, araştırma ve kayıt', async () => {
+  const g = await istek('/giris', { method: 'POST', body: new URLSearchParams({ kullanici: ' OST ', sifre }) })
+  assert.equal(g.status, 303); cerez = g.headers.get('set-cookie')!.split(';')[0]
+  assert.match(await (await istek('/')).text(), /data-kullanici="ost" data-arama="var"/)
+  assert.equal((await istek('/api/katalog', { method: 'POST', body: 'metin' })).status, 415)
+  const { id: kid, sayfa } = await json(await istek('/api/katalog', { method: 'POST', body: readFileSync(ORNEK('santrifuj-fan-katalogu')) }))
+  assert.equal(sayfa, 6)
+  let k; do { await new Promise((c) => setTimeout(c, 30)); k = await json(await istek(`/api/katalog/${kid}`)) } while (k.durum === 'suruyor')
+  assert.equal(k.sonuc.urunler[0].ad, 'Santrifüj fan'); assert.equal(k.sonuc.urunler[0].kullanim, 'Fabrika havalandırması.')
+  assert.deepEqual(k.sonuc.urunler[0].ozellikler.slice(0, 2), [{ ad: 'Hava debisi', deger: '1.500–45.000 m³/sa', sayfa: 3 }, { ad: 'Toplam basınç', deger: '400–3.200 Pa', sayfa: 3 }])
+
+  const govde = JSON.stringify({ urunId: 'u1', ulke: 'IT', bilinen: [], urun: { ad: 'Fan', kullanim: '', hs: '8414.59', ozellikler: [] } })
+  assert.equal((await istek('/api/arama', { method: 'POST', body: govde.replace('IT', 'XX') })).status, 400)
+  const { id } = await json(await istek('/api/arama', { method: 'POST', body: govde }))
+  let a; do { await new Promise((c) => setTimeout(c, 50)); a = await json(await istek(`/api/arama/${id}`)) } while (a.durum === 'suruyor')
+  assert.equal(a.durum, 'bitti', a.hata)
+  assert.deepEqual(a.firmalar.map((f: { eposta: string }) => f.eposta), ['info@esempio-aria.test', null])
+  assert.equal(a.ilerleme.arama, 1)
+
+  assert.equal((await istek('/api/durum', { method: 'PUT', body: '{"urunler":[]}' })).status, 200)
+  assert.deepEqual((await json(await istek('/api/durum'))).durum, { urunler: [] })
+  assert.match((await istek('/cikis', { method: 'POST' })).headers.get('set-cookie')!, /Max-Age=0/)
+})

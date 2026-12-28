@@ -2,16 +2,26 @@ import type { UrunId } from './veri'
 
 /** Ürünlerin ölçülü teknik çizimleri. */
 export function Cizim({ urun }: { urun: UrunId }) {
-  const ad = { fan: 'Santrifüj fan çizimi', esanjor: 'Plakalı eşanjör çizimi', filtre: 'Torba filtre çizimi' }[urun]
+  const ad = { fan: 'Santrifüj fan çizimi', esanjor: 'Plakalı eşanjör çizimi', filtre: 'Torba filtre çizimi' }[urun] ?? 'Katalog sayfası çizimi'
   return (
     <svg className="cizim" viewBox="0 0 320 220" role="img" aria-label={ad}>
       {urun === 'fan' && <Fan />}
       {urun === 'esanjor' && <Esanjor />}
       {urun === 'filtre' && <Filtre />}
+      {!['fan', 'esanjor', 'filtre'].includes(urun) && <Katalog />}
     </svg>
   )
 }
 
+function Katalog() {
+  return (
+    <>
+      <path className="plaka" d="M118 34H234V200H118z" /><path className="ic" d="M96 20H212V186H96z" />
+      <path className="govde" d="M110 34H198V94H110z" /><path className="agiz" d="M178 42h12v12z" />
+      <path d="M110 112H198M110 128H198M110 144H198M110 160H164" />
+    </>
+  )
+}
 function Fan() {
   const kanat = Array.from({ length: 12 }, (_, i) => i * 30)
   return (

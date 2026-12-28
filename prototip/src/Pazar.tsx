@@ -1,5 +1,5 @@
 import { Baslik, Bos } from './ortak'
-import { git, guncelle, useDurum } from './durum'
+import { gecerliUlkeler, git, guncelle, useDurum } from './durum'
 import { pazarPuanlari } from './puan'
 import { PAZAR, ULKELER } from './veri'
 
@@ -16,9 +16,12 @@ export function UrunSecici() {
 }
 
 export function Pazar() {
-  const { urunler, secili, ulkeler } = useDurum()
+  const { urunler, secili, ulkeler: tumUlkeler } = useDurum()
   const urun = urunler.find((u) => u.id === secili)
+  const ulkeler = gecerliUlkeler(urun, tumUlkeler)
   if (!urun) return <Bos baslik="Önce bir ürün ekleyin" metin="Ülke önerisi, ürününüzün HS koduna göre hazırlanır." git="urun-ekle" dugme="Ürün ekle" />
+
+  if (urun.tanim) return <UlkeSec urun={urun.ad} />
 
   const veri = ULKELER.map((u) => PAZAR[urun.id][u.kod])
   const puanlar = urun.hsOnay ? pazarPuanlari(veri) : veri.map(() => null)
@@ -27,7 +30,7 @@ export function Pazar() {
 
   return (
     <>
-      <Baslik alt={`${urun.ad} için ülkeler. Sıralama bir öneridir, istediğiniz ülkeyi seçebilirsiniz.`} yan={<UrunSecici />}>Hangi ülkeye satabilirsiniz?</Baslik>
+      <Baslik alt={`${urun.ad} için ülkeler. Bu örnekteki ticaret sayıları kurgudur.`} yan={<UrunSecici />}>Hangi ülkeye satabilirsiniz?</Baslik>
       {!urun.hsOnay && <p className="uyari">HS kodunu onaylamadığınız için ülkeler puanlanmadı. <a href="#urun-duzenle">Kodu kontrol edin</a></p>}
       <ul className="ulkeler">
         {satirlar.map(({ kod, ad, firmaVar, not, v, p }) => (
@@ -57,6 +60,32 @@ export function Pazar() {
       <div className="alt-cubuk">
         <span>{ulkeler.length ? `Seçilen: ${ULKELER.filter((u) => ulkeler.includes(u.kod)).map((u) => u.ad).join(', ')}` : 'En az bir ülke seçin'}</span>
         <button disabled={!ulkeler.length} onClick={() => git('kesif')}>Bu ülkelerde firma bul</button>
+      </div>
+    </>
+  )
+}
+
+/** Kullanıcının kendi ürününde ticaret verisi henüz bağlı değildir; uydurma puan göstermek yerine ülke doğrudan seçilir. */
+function UlkeSec({ urun }: { urun: string }) {
+  const { ulkeler } = useDurum()
+  return (
+    <>
+      <Baslik alt={`${urun} için araştırılacak ülkeyi seçin.`} yan={<UrunSecici />}>Hangi ülkeye satmak istiyorsunuz?</Baslik>
+      <p className="ipucu">Ülkeler henüz puanlanmıyor, çünkü gerçek ithalat verisi bağlı değil.</p>
+      <ul className="ulkeler yalin">
+        {ULKELER.map(({ kod, ad, not }) => {
+          const secili = ulkeler[0] === kod
+          return (
+            <li key={kod} className={secili ? 'secili' : ''}>
+              <div className="ulke"><h2>{ad}</h2>{kod !== 'UZ' && <p>{not}</p>}</div>
+              <button className={secili ? '' : 'ikincil'} aria-pressed={secili} onClick={() => guncelle({ ulkeler: [kod] })}>{secili ? 'Seçildi' : 'Seç'}</button>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="alt-cubuk">
+        <span>{ulkeler.length ? `Seçilen: ${ULKELER.find((u) => u.kod === ulkeler[0])!.ad}` : 'Bir ülke seçin'}</span>
+        <button disabled={!ulkeler.length} onClick={() => git('kesif')}>Bu ülkede firma bul</button>
       </div>
     </>
   )

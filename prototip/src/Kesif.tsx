@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Baslik, Bos, Rozet } from './ortak'
 import { UrunSecici } from './Pazar'
-import { aramaAnahtari, guncelle, tarihYaz, useDurum } from './durum'
+import type { KayitliUrun } from './durum'
+import { ARAMA_VAR, aramaAnahtari, firmalar, gecerliUlkeler, guncelle, tarihYaz, useDurum } from './durum'
 import { uyum, type Bant } from './puan'
-import { FIRMALAR, ULKELER, type Firma, type Tur, type UrunId } from './veri'
+import { arastir, useSunucu } from './sunucu'
+import { ULKELER, type Firma, type Tur, type UrunId } from './veri'
 
 const ADIMLAR = ['Kaynaklarda aranıyor', 'Aynı firmalar birleştiriliyor', 'Kanıtlar kontrol ediliyor']
 const GUVEN = { Yüksek: 3, Orta: 2, Düşük: 1 }
@@ -12,11 +14,12 @@ const sonKanit = (f: Firma) => f.kanit.map((k) => k.tarih).sort().at(-1)!
 export const firmaUyumu = (f: Firma, urun: UrunId) => uyum(f.urun[urun].puan, f.rolPuan)
 
 export function Kesif() {
-  const { urunler, secili, ulkeler, aranan, takip, elenen } = useDurum()
+  const { urunler, secili, ulkeler: tumUlkeler, aranan, takip, elenen } = useDurum()
   const [adim, setAdim] = useState(-1)
   const [turler, setTurler] = useState<Tur[]>([])
   const [sira, setSira] = useState('uyum')
-  const urun = urunler.find((u) => u.id === secili)
+  const urun = urunler.find((u) => u.id === secili), kendi = Boolean(urun?.tanim)
+  const ulkeler = gecerliUlkeler(urun, tumUlkeler)
   const anahtar = urun ? aramaAnahtari(urun.id, ulkeler) : ''
 
   useEffect(() => {
@@ -30,8 +33,8 @@ export function Kesif() {
 
   if (!urun) return <Bos baslik="Önce bir ürün ekleyin" metin="Firmalar, ürününüzün özelliklerine göre bulunur." git="urun-ekle" dugme="Ürün ekle" />
 
-  const bitti = aranan === anahtar && adim < 0
-  const tumu = FIRMALAR.filter((f) => ulkeler.includes(f.ulke)).map((f) => ({ f, ...firmaUyumu(f, urun.id) }))
+  const bitti = kendi || (aranan === anahtar && adim < 0)
+  const tumu = firmalar().filter((f) => ulkeler.includes(f.ulke) && f.urun[urun.id]).map((f) => ({ f, ...firmaUyumu(f, urun.id) }))
   const elendi = (f: Firma) => elenen.find((e) => e.firma === f.id && e.urun === urun.id)
   const adaylar = tumu.filter((x) => x.bant !== 'liste-disi' && !elendi(x.f))
   const listedisi = tumu.filter((x) => x.bant === 'liste-disi')
@@ -47,8 +50,8 @@ export function Kesif() {
 
   return (
     <>
-      <Baslik alt={`${urun.ad} satın alabilecek firmalar`} yan={<UrunSecici />}>Firma keşfi</Baslik>
-      <div className="arama">
+      <Baslik alt={`${urun.ad} satın alabilecek firmalar${kendi ? '' : ' (kurgusal örnek)'}`} yan={<UrunSecici />}>Firma keşfi</Baslik>
+      {kendi ? ARAMA_VAR ? <GercekArama urun={urun} /> : <AramaKapali /> : <div className="arama">
         <fieldset className="secenekler">
           <legend>Ülke</legend>
           {ULKELER.filter((u) => u.firmaVar).map((u) => (
@@ -57,7 +60,7 @@ export function Kesif() {
           ))}
         </fieldset>
         <button disabled={!ulkeler.length || adim >= 0 || bitti} onClick={() => { setTurler([]); setAdim(0) }}>{bitti ? 'Arama tamamlandı' : 'Firmaları bul'}</button>
-      </div>
+      </div>}
 
       {adim >= 0 && (
         <section className="bekle" role="status">
@@ -68,7 +71,7 @@ export function Kesif() {
       )}
       {!bitti && adim < 0 && <p className="ipucu">{ulkeler.length ? 'Aramayı başlatmak için “Firmaları bul” düğmesine basın.' : <>Ülke seçin ya da <a href="#pazar">size ülke önermemizi isteyin</a>.</>}</p>}
 
-      {bitti && (
+      {bitti && (!kendi || tumu.length > 0) && (
         <>
           <div className="sonuc-ust">
             <h2>{adaylar.length} aday firma</h2>
@@ -90,7 +93,7 @@ export function Kesif() {
               </li>
             ))}
           </ul>
-          {gorunen.length === 0 && <p className="ipucu">Bu türde aday yok. Alıcı türü filtresini kaldırın.</p>}
+          {gorunen.length === 0 && turler.length > 0 && <p className="ipucu">Bu türde aday yok. Alıcı türü filtresini kaldırın.</p>}
           {elenenler.length > 0 && <Elenen baslik={`Uygun bulmadığınız ${elenenler.length} firma`}>
             {elenenler.map(({ f }) => <li key={f.id}><span><b>{f.ad}</b> {elendi(f)!.neden}</span><button className="metin" onClick={() => guncelle((d) => ({ elenen: d.elenen.filter((e) => !(e.firma === f.id && e.urun === urun.id)) }))}>Geri al</button></li>)}
           </Elenen>}
@@ -99,6 +102,45 @@ export function Kesif() {
           </Elenen>}
         </>
       )}
+    </>
+  )
+}
+
+const AramaKapali = () => (
+  <section className="bos">
+    <h2>Kendi ürününüz için firma araştırması henüz açık değil</h2>
+    <p>Kataloğunuz okundu ve ürününüz kaydedildi. Gerçek alıcı firmaları webde arama bu sürümde kapalı. Akışın nasıl çalıştığını örnek ürünlerden biriyle görebilirsiniz.</p>
+    <a className="dugme" href="#urun-ekle">Örnek ürün ekle</a>
+  </section>
+)
+
+function GercekArama({ urun }: { urun: KayitliUrun }) {
+  const { ulkeler, is, firmalar: bulunan, aranan } = useDurum()
+  const { ilerleme, hata, kullanim, basliyor } = useSunucu()
+  const kod = ulkeler[0] ?? ''
+  const ulke = ULKELER.find((u) => u.kod === kod)
+  const varOlan = bulunan.filter((f) => f.ulke === kod && f.urun[urun.id]).length
+  const bosDondu = !is && !varOlan && aranan === aramaAnahtari(urun.id, ulkeler)
+  return (
+    <>
+      <div className="arama">
+        <label className="secici" htmlFor="ulke-sec">Ülke
+          <select id="ulke-sec" value={kod} disabled={Boolean(is)} onChange={(e) => guncelle({ ulkeler: [e.target.value] })}>
+            {!kod && <option value="">Seçin</option>}{ULKELER.map((u) => <option key={u.kod} value={u.kod}>{u.ad}</option>)}
+          </select>
+        </label>
+        <button disabled={!kod || Boolean(is) || basliyor} onClick={() => arastir(urun, kod)}>{varOlan ? 'Daha fazla firma ara' : 'Firmaları araştır'}</button>
+      </div>
+      {hata && <p className="uyari" role="alert">{hata}</p>}
+      {is && (
+        <section className="bekle" role="status">
+          <h2>{ULKELER.find((u) => u.kod === is.ulke)!.ad} araştırılıyor</h2>
+          <p>{ilerleme.arama} web araması yapıldı, {ilerleme.sayfa} sayfa açıldı.{ilerleme.son && <> Son: <span className="son">{ilerleme.son}</span></>}</p>
+          <p className="kucuk">Birkaç dakika sürebilir. Sayfadan ayrılabilirsiniz, sonuç burada görünür.</p>
+        </section>
+      )}
+      {bosDondu && <p className="ipucu">{ulke!.ad} için kaynağı doğrulanabilen bir alıcı bulunamadı. Ürün açıklamasını genişletip yeniden deneyebilirsiniz.</p>}
+      {!is && <p className="ipucu">Her araştırma Claude API hesabınızdan ücret düşer. Bu ay {kullanim.harcanan.toLocaleString('tr', { maximumFractionDigits: 2 })} $ kullanıldı, sınır {kullanim.sinir.toLocaleString('tr')} $.</p>}
     </>
   )
 }

@@ -2,7 +2,9 @@
 
 V0.2 brifindeki ana akışı gösteren tıklanabilir prototip: ürün ekle, ülke seç, firma bul, karneyi incele, takibe al.
 
-**Tüm firmalar, ticaret rakamları ve kaynaklar örnektir.** Prototip dosya okumaz, internette arama yapmaz ve kimseye mesaj göndermez. Girilen bilgiler yalnızca kullanıcının tarayıcısında durur.
+**Örnek ürünlerin firmaları, ticaret rakamları ve kaynakları kurgudur.** Örnek katalogların PDF'leri `ornek/` içindedir ve sayfadan açılır; `ornek/uret.mjs` ile üretilir, değerleri `src/veri.ts` ile karşılaştırır.
+
+Arayüz `../sunucu` tarafından sunulduğunda kullanıcı kendi PDF kataloğunu okutabilir. Kendi ürünü için firma araştırması yalnızca sunucuda API anahtarı varsa açıktır.
 
 ## Çalıştırma
 
@@ -18,7 +20,7 @@ npm run build   # dist/index.html: çift tıklayınca açılan tek dosya
 
 - **Alt sınır kuralı (öneri):** Ürün veya alıcı türü uyumu 50'nin altındaysa firma listelenmez. V0.2 formülünde rakip üretici 65 puanla "orta uyum" alıyordu.
 - **"Kanıt yetersiz" ayrı bir etikettir**, "incelenmeli" ile karışmaz.
-- Hesap açma, ekip, ayarlar ve yönetim paneli bu prototipte yoktur.
+- Kullanıcının kendi hesabını açması, ekip, ayarlar ve yönetim paneli bu prototipte yoktur.
 
 Puanlama `src/puan.ts`, örnek veriler `src/veri.ts` dosyasındadır.
 
@@ -34,12 +36,6 @@ Her görüşmeden önce "Baştan başla" düğmesine basın. Yardım etmeden izl
 
 Sonunda sorun: Bu listeye güvenir miydiniz? Bugün bu işi nasıl yapıyorsunuz? Örnek bir aylık ücret söyleyip ödeyip ödemeyeceğini sorun.
 
-## Test adresinde yayınlama
+## Yayınlama
 
-Hedef adres: `ihracatcim.ostbilisim.com`. Prototip tek bir statik dosyadır; veritabanı, sunucu kodu veya gizli anahtar gerekmez.
-
-1. `npm run build` çalıştırın.
-2. `dist/index.html` dosyasını sitenin kök klasörüne koyun.
-3. DNS'te `ihracatcim` alt alan adını sunucuya yönlendirin ve HTTPS sertifikasını açın.
-
-Sayfa arama motorlarına kapalıdır (`noindex`), ancak adresi bilen herkes açabilir. Yazı tipleri dosyanın içindedir, dış kaynağa istek gitmez.
+`ihracatcim.ostbilisim.com` adresi `../sunucu` ile yayınlanır. Adımlar: [KURULUM.md](../sunucu/KURULUM.md). `npm run build` ayrıca giriş sayfasını (`giris.html`) üretir.

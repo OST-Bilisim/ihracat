@@ -1,29 +1,50 @@
 import { useSyncExternalStore } from 'react'
-import type { Asama, UrunId } from './veri'
+import { FIRMALAR, ULKELER, URUNLER, type Asama, type Firma, type Urun, type UrunId } from './veri'
 
-export interface KayitliUrun { id: UrunId; ad: string; hsOnay: boolean; kullanim: string; degerler: Record<string, string> }
+/** Sunucu, sayfayı verirken giriş yapan kullanıcıyı ve firma araştırmasının açık olup olmadığını yazar. Tek başına açılan dosyada ikisi de yoktur. */
+const kok = typeof document !== 'undefined' ? document.documentElement.dataset : {}
+export const KULLANICI = kok.kullanici
+export const ARAMA_VAR = kok.arama === 'var'
+
+export interface KayitliUrun { id: UrunId; ad: string; hsOnay: boolean; kullanim: string; degerler: Record<string, string>; tanim?: Urun } // tanim: kullanıcının kendi kataloğundan okunan ürün; örnek ürünlerde yoktur
 export interface Takip { firma: string; urun: UrunId; asama: Asama; notlar: { metin: string; tarih: string }[]; hatirlat: string }
+export interface OkumaIsi { id: string; ad: string; sayfa: number; basladi: number }
 export interface Durum {
   urunler: KayitliUrun[]; secili: UrunId | null; ulkeler: string[]
   aranan: string | null // son tamamlanan aramanın anahtarı
   takip: Takip[]; elenen: { firma: string; urun: UrunId; neden: string }[]
+  // Kullanıcının kendi ürünleri: katalogdan okunan, henüz onaylanmamış ürünler; bulunan firmalar; süren iş
+  okunan: Urun[]; firmalar: Firma[]; is: { id: string; urunId: UrunId; ulke: string } | null
+  okumaIsi: OkumaIsi | null // sunucuda süren katalog okuması; sayfa kapanıp açılsa da izlenir
 }
 
-const BOS: Durum = { urunler: [], secili: null, ulkeler: [], aranan: null, takip: [], elenen: [] }
+const BOS: Durum = { urunler: [], secili: null, ulkeler: [], aranan: null, takip: [], elenen: [], okunan: [], firmalar: [], is: null, okumaIsi: null }
 const ANAHTAR = 'ihracat-prototip-1'
 
 function oku(): Durum {
   try { return { ...BOS, ...JSON.parse(localStorage.getItem(ANAHTAR) ?? '{}') } } catch { return BOS }
 }
-let durum = oku()
+let durum = KULLANICI ? BOS : oku()
 const dinleyen = new Set<() => void>()
+let kaydet = (d: Durum) => {
+  try { localStorage.setItem(ANAHTAR, JSON.stringify(d)) } catch { /* kayıt kapalıysa oturum boyunca bellekte kalır */ }
+}
+/** Giriş yapan kullanıcının verileri tarayıcıda değil sunucuda durur. Sunucuda kayıt yoksa tarayıcıdaki eski kayıt taşınır. */
+export function sunucudanBaslat(ilk: Partial<Durum> | null, kaydedici: typeof kaydet) {
+  durum = ilk ? { ...BOS, ...ilk } : oku()
+  kaydet = kaydedici
+  if (!ilk && durum.urunler.length) { kaydet(durum); try { localStorage.removeItem(ANAHTAR) } catch { /* kayıt kapalı */ } }
+}
 
 export function guncelle(degisim: Partial<Durum> | ((d: Durum) => Partial<Durum>)) {
   durum = { ...durum, ...(typeof degisim === 'function' ? degisim(durum) : degisim) }
-  try { localStorage.setItem(ANAHTAR, JSON.stringify(durum)) } catch { /* kayıt kapalıysa oturum boyunca bellekte kalır */ }
+  kaydet(durum)
   dinleyen.forEach((f) => f())
 }
 export const sifirla = () => guncelle(BOS)
+export const firmalar = () => [...FIRMALAR, ...durum.firmalar]
+export const firmaBul = (id: string) => firmalar().find((f) => f.id === id)
+export const urunBul = (id: UrunId) => durum.urunler.find((u) => u.id === id)?.tanim ?? durum.okunan.find((u) => u.id === id) ?? URUNLER.find((u) => u.id === id)!
 export const useDurum = () => useSyncExternalStore((f) => { dinleyen.add(f); return () => dinleyen.delete(f) }, () => durum)
 
 /** Yerel tarih, YYYY-AA-GG */
@@ -36,4 +57,7 @@ export const tarihYaz = (t: string) => {
   return new Date(y, a - 1, g).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 export const aramaAnahtari = (urun: UrunId, ulkeler: string[]) => `${urun}:${[...ulkeler].sort().join(',')}`
+/** Örnek firmalar yalnızca bazı ülkelerde vardır; kendi ürününde tek ülke araştırılır. */
+export const gecerliUlkeler = (urun: KayitliUrun | undefined, ulkeler: string[]) =>
+  urun?.tanim ? ulkeler.slice(0, 1) : ulkeler.filter((k) => ULKELER.find((u) => u.kod === k)?.firmaVar)
 export const git = (sayfa: string) => { location.hash = sayfa }
