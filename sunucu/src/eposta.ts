@@ -6,8 +6,8 @@ export interface Postaci { acik: boolean; gonder(p: Posta): Promise<boolean> }
 /** Kullanıcının kendi posta sunucusundan gönderir. SMTP_SUNUCU yazılmamışsa kapalıdır; site yine çalışır, hesapları ekip onaylar. */
 export function postaci(o: NodeJS.ProcessEnv): Postaci {
   if (!o.SMTP_SUNUCU) return { acik: false, gonder: async () => false }
-  const port = Number(o.SMTP_PORT || 587)
-  const tasiyici = createTransport({ host: o.SMTP_SUNUCU, port, secure: port === 465, requireTLS: port !== 465, connectionTimeout: 15_000, socketTimeout: 30_000, ...(o.SMTP_KULLANICI && { auth: { user: o.SMTP_KULLANICI, pass: o.SMTP_SIFRE ?? '' } }) })
+  const port = Number(o.SMTP_PORT || 587), yerel = o.SMTP_YEREL === '1'
+  const tasiyici = createTransport({ host: o.SMTP_SUNUCU, port, secure: port === 465, requireTLS: port !== 465 && !yerel, ...(yerel && { tls: { rejectUnauthorized: false } }), connectionTimeout: 15_000, socketTimeout: 30_000, ...(o.SMTP_KULLANICI && { auth: { user: o.SMTP_KULLANICI, pass: o.SMTP_SIFRE ?? '' } }) })
   const kimden = { name: 'İhracat Ofisim', address: o.SMTP_GONDEREN || o.SMTP_KULLANICI || 'info@ihracatofisim.com' }
   return {
     acik: true,

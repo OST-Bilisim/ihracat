@@ -239,7 +239,12 @@ async function ana() {
     const depo = new Depo(veri), sifre = await new Uyelik(depo, new Oturum(depo)).calisanEkle(ad, ad, 'yonetici')
     return console.log(`Yönetim paneli: ${process.env.SITE ?? 'https://ihracatofisim.com'}/yonetim\nKullanıcı adı: ${ad}\nŞifre: ${sifre}\nBu şifre bir daha gösterilmez.`)
   }
-  if (komut) throw new Error('Komutlar: kullanici <ad>, kullanici-sil <ad>, yonetici <ad>')
+  if (komut === 'eposta-dene' && ad) {
+    const p = postaci(process.env)
+    if (!p.acik) return console.log('SMTP_SUNUCU yazılmamış; e-posta gönderimi kapalı.')
+    return console.log(await p.gonder({ kime: ad, konu: 'İhracat Ofisim deneme e-postası', metin: 'E-posta gönderimi çalışıyor.' }) ? 'Gönderildi. Gelen kutusuna ve istenmeyen klasörüne bakın.' : 'Gönderilemedi, neden yukarıda yazıyor.')
+  }
+  if (komut) throw new Error('Komutlar: kullanici <ad>, kullanici-sil <ad>, yonetici <ad>, eposta-dene <adres>')
 
   const model = process.env.MODEL || 'claude-opus-5-6', sinir = Number(process.env.AYLIK_SINIR_USD || 20)
   if (!MODELLER.includes(model)) throw new Error(`MODEL şunlardan biri olmalı: ${MODELLER.join(', ')}`)
