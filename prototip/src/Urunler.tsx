@@ -82,7 +82,7 @@ export function UrunEkle() {
           <span className="dosya-sec">PDF seç</span>
           <input className="gizli" id="katalog-dosya" type="file" accept="application/pdf" onChange={(e) => { const f = e.target.files?.[0]; if (f) yukle(f) }} />
         </label>
-      ) : <p className="ipucu">Kendi kataloğunuzu okutmak için <a href="https://ihracatcim.ostbilisim.com">ihracatcim.ostbilisim.com</a> adresinde giriş yapın.</p>}
+      ) : <p className="ipucu">Kendi kataloğunuzu okutmak için <a href="https://ihracatofisim.com">ihracatofisim.com</a> adresinde giriş yapın.</p>}
       <h2>Ya da örnek bir katalogla deneyin</h2>
       <ul className="kataloglar">
         {URUNLER.map((u) => {

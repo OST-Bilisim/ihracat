@@ -1,4 +1,4 @@
-# İhracatçım prototipi
+# İhracat Ofisim arayüzü
 
 V0.2 brifindeki ana akışı gösteren tıklanabilir prototip: ürün ekle, ülke seç, firma bul, karneyi incele, takibe al.
 
@@ -38,4 +38,4 @@ Sonunda sorun: Bu listeye güvenir miydiniz? Bugün bu işi nasıl yapıyorsunuz
 
 ## Yayınlama
 
-`ihracatcim.ostbilisim.com` adresi `../sunucu` ile yayınlanır. Adımlar: [KURULUM.md](../sunucu/KURULUM.md). `npm run build` ayrıca giriş sayfasını (`giris.html`) üretir.
+`ihracatofisim.com` adresi `../sunucu` ile yayınlanır. Adımlar: [KURULUM.md](../sunucu/KURULUM.md). `npm run build` ayrıca giriş sayfasını (`giris.html`) üretir.

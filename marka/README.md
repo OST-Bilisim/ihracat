@@ -1,15 +1,17 @@
-# İhracatçım logosu
+# İhracat Ofisim logosu
 
-Simge, İ harfidir: noktası sağ üste çıkan bir ok ucuna dönüşür.
+Simge, köşesi kesik bir belge ve ondan çıkan oktur. Slogan: "Dijital dış ticaret ofisiniz."
 
 | Dosya | Kullanım |
 | --- | --- |
 | `logo.svg`, `logo.png` | Açık zemin |
 | `logo-koyu-zemin.svg`, `logo-koyu-zemin.png` | Koyu zemin |
 | `logo-tek-renk.svg` | Tek renk baskı, kaşe |
-| `simge.svg`, `simge.png` | Uygulama simgesi, sosyal medya profili |
-| `simge-tek-renk.svg` | Küçük tek renk kullanım |
+| `simge.svg`, `simge.png` | Açık zeminde yalnız simge |
+| `simge-kutulu.svg`, `simge-kutulu.png` | Sekme simgesi, sosyal medya profili, koyu zemin |
+| `logo-arayuz.svg`, `logo-arayuz-sloganli.svg` | Uygulama içi; yazı rengini sayfadan alır |
+| `kaynak.png` | Logonun özgün görseli |
 
-Renkler: turuncu `#f0662a`, siyah `#191a18`, beyaz `#ffffff`. Yazı tipi: Barlow Semi Condensed Bold (SIL Open Font License).
+Renkler: turuncu `#e65f20`, siyah `#171717`, beyaz `#ffffff`. Logonun çevresinde simgenin dörtte biri kadar boşluk bırakın.
 
-Logonun çevresinde simgenin dörtte biri kadar boşluk bırakın. Ad değişirse `uret.py` içindeki `AD` satırını düzenleyip dosyaları yeniden üretin.
+SVG dosyaları `uret.py` ile `kaynak.png` dosyasından üretilir. Sekme simgesi değişirse `prototip/index.html` ve `prototip/giris.html` içindeki kopyası da güncellenir.

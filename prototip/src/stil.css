@@ -7,7 +7,7 @@
   --cizgi: light-dark(#c6c8c1, #41443d);
   --turuncu: light-dark(#c2440a, #ff8a4c);
   --turuncu-ust: light-dark(#ffffff, #1c0d04);
-  --kapak: light-dark(#f0662a, #d9561d);
+  --kapak: light-dark(#e65f20, #d9561d);
 }
 :root[data-theme='light'] { color-scheme: light }
 :root[data-theme='dark'] { color-scheme: dark }
@@ -39,7 +39,7 @@ label { font-weight: 500 } fieldset { border: 0; padding: 0; margin: 0 } legend 
 /* Kabuk */
 .kabuk { display: grid; grid-template-columns: 216px minmax(0, 1fr); min-height: 100vh }
 .yan { background: var(--beton); padding: 24px 0 }
-.yan nav, .marka { position: sticky } .marka { top: 24px; display: flex; align-items: center; gap: 10px; font-size: 26px; padding: 0 20px 24px; text-decoration: none } .marka svg { width: 36px; flex: none } .yan nav { top: 84px }
+.yan nav, .marka { position: sticky } .marka { top: 24px; display: block; padding: 0 20px 24px } .marka svg { display: block; width: 176px; height: auto } .yan nav { top: 84px }
 .yan nav a { display: flex; justify-content: space-between; align-items: center; min-height: 46px; padding: 8px 20px; text-decoration: none; font-weight: 500 }
 .yan nav a:hover { text-decoration: underline } .yan nav a[aria-current] { background: var(--ink); color: var(--bg) }
 .ornek { max-width: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px clamp(16px, 3vw, 40px); border-bottom: 1px solid var(--cizgi); font-size: 14px; color: var(--soluk) } .ornek > div { display: flex; flex: none } .ornek button { font-size: 14px } .kayit { margin: 16px clamp(16px, 3vw, 40px) 0 }
@@ -53,7 +53,7 @@ main > form, main section { display: grid; gap: 14px; justify-items: start } mai
 
 /* Teknik çizim */
 .cizim { width: 100%; height: auto; display: block; stroke: #191a18; stroke-width: 2; stroke-linejoin: round; fill: none }
-.cizim .govde { fill: #f0662a } .cizim .agiz { fill: #191a18 } .cizim .ic { fill: #fff } .cizim .kanat { stroke-width: 4; stroke-linecap: round } .cizim .mil { fill: #c6c8c1 } .cizim .nokta { fill: #191a18 } .cizim .ayak { fill: #8d9088 } .cizim .plaka { fill: #c6c8c1 }
+.cizim .govde { fill: #e65f20 } .cizim .agiz { fill: #191a18 } .cizim .ic { fill: #fff } .cizim .kanat { stroke-width: 4; stroke-linecap: round } .cizim .mil { fill: #c6c8c1 } .cizim .nokta { fill: #191a18 } .cizim .ayak { fill: #8d9088 } .cizim .plaka { fill: #c6c8c1 }
 .cizim .eksen { stroke-width: 1; stroke-dasharray: 14 4 3 4; opacity: .55 } .cizim .olcu { stroke-width: 1.2 }
 .kataloglar .cizim, .levha, .urunler .cizim, .bekle > .cizim { background: #e3e4df }
 
@@ -90,7 +90,7 @@ main > form, main section { display: grid; gap: 14px; justify-items: start } mai
 .rozet { font-weight: 600; font-size: 15px; padding: 5px 11px; border-radius: 3px; border: 2px solid var(--ink); color: var(--ink); white-space: nowrap; margin-bottom: 4px } .rozet.yuksek { background: var(--ink); color: var(--bg) } .rozet.incelenmeli { border-style: dashed } .rozet.yetersiz, .rozet.liste-disi { border: 2px dotted var(--soluk); color: var(--soluk) }
 
 /* Karne */
-.neden { background: #f0662a; color: #191a18; padding: 22px } .neden p:first-of-type { font-size: 20px; font-weight: 500; line-height: 1.35 }
+.neden { background: #e65f20; color: #191a18; padding: 22px } .neden p:first-of-type { font-size: 20px; font-weight: 500; line-height: 1.35 }
 table { width: 100%; border-collapse: collapse } th, td { text-align: left; vertical-align: top; padding: 11px 14px 11px 0; border-top: 1px solid var(--cizgi) } thead th { font-weight: 400; font-size: 14px; color: var(--soluk); border: 0 } tbody th { font-weight: 600 }
 .eslesme { display: block; font-size: 14px; font-weight: 600 } .eslesme.uyar { color: var(--turuncu) } .eslesme.kismen { color: var(--soluk) }
 .kaynak { width: 100% } .kaynak li { border-top: 1px solid var(--cizgi); padding: 10px 0 } .kaynak b { display: block; font-weight: 600 } .kaynak span { font-size: 15px; color: var(--soluk) }
