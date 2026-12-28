@@ -26,6 +26,7 @@ ANTHROPIC_BASE_URL=http://127.0.0.1:8099 ANTHROPIC_API_KEY=x node dist/sunucu.mj
 - **Canlı satış şartı:** Panelde canlı kip (ya da `PAYTR_CANLI=1`) ve `metinler.ts` içindeki şirket bilgilerinin dolu olması. Aksi halde satın alma düğmesi görünmez, portal ve panel satışın kapalı olduğunu yazar.
 - **Reklam ölçümü (`olcum.ts`):** Google etiketi yalnızca panelden açıldıysa, ziyaretçi izin verdiyse ve ana sayfa, `/hosgeldiniz`, `/tesekkurler` sayfalarında yüklenir. Adresinde gizli anahtar ya da içinde kişisel bilgi olan sayfaya eklenmemelidir.
 - **Kayıt:** Hesap hemen açılır, e-posta doğrulaması girişe engel değildir. Kayıtta paket seçen (`Hesap.secim`), ödeyene ya da kendisi denemeyi başlatana kadar yalnızca paket sayfasını görür.
+- **E-posta (`giden.ts`):** Gönderilemeyen e-posta `/veri/giden.json` içinde bekler, ayar düzelince gider. Şifre ve doğrulama bağlantısı diske yazılmaz, gönderilirken üretilir. Açılışta, hoş geldiniz e-postası hiç kutuya konmamış ve doğrulanmamış üyelere de gönderilir.
 - **Panel:** `/yonetim`, arayüzü `../prototip/src/yonetim.tsx`. İlgilenilecekler listesinin kuralı `yonetim.ts` içindeki `neden` işlevidir.
 
 ## Plus analizleri

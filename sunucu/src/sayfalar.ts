@@ -48,7 +48,7 @@ export const sozlesme = (ad: keyof typeof METINLER): Sayfa => ({ baslik: METINLE
 
 export const cerez = (secim: Izin): Sayfa => ({ baslik: 'Çerez tercihi', genis: true, icerik: `<h1>Çerez tercihi</h1>${!OLCUM_ONAYI.aktarim ? '' : `<p class="tamam">${secim === 'kabul' ? 'Reklam ölçümüne izin verdiniz.' : secim === 'red' ? 'Reklam ölçümüne izin vermediniz.' : 'Henüz tercih yapmadınız; reklam ölçümü kapalı.'}</p>`}${cerezMetni()}${OLCUM_ONAYI.aktarim ? `<div class="tercih">${tercihFormu('/cerez')}</div>` : ''}<p class="not"><a href="/">Ana sayfaya dön</a></p>` })
 // Bu iki sayfada Google etiketi çalışabilir; bu yüzden ad, e-posta gibi kişisel bilgi yazmaz.
-export const hosgeldiniz = (donusum?: Donusum): Sayfa => ({ ...bilgi('Hesabınız açıldı', 'Hoş geldiniz. Kataloğunuzu yükleyip ilk alıcı araştırmanızı başlatın.', ['Portala gir', '/']), yonlen: '/', donusum })
+export const hosgeldiniz = (donusum: Donusum | undefined, postaGitti: boolean): Sayfa => ({ ...bilgi('Hesabınız açıldı', `Hoş geldiniz. Kataloğunuzu yükleyip ilk alıcı araştırmanızı başlatın.${postaGitti ? ' E-postanıza bir doğrulama bağlantısı gönderdik, vaktiniz olunca bakın.' : ''}`, ['Portala gir', '/']), yonlen: '/', donusum })
 export const tesekkurler = (o: Odeme, donusum?: Donusum): Sayfa => ({ ...bilgi('Ödemeniz alındı', `${urunAdi(o)} paketiniz açıldı. Faturanız e-postayla gönderilecek.`, ['Portala git', '/']), donusum })
 
 export const odemeFormu = (o: Odeme): Sayfa => ({ baslik: 'Ödeme', genis: true, icerik: `<h1>${kacis(urunAdi(o))}</h1><p>KDV dahil ${tl(o.toplam)}. Kart bilgilerinizi PayTR’nin güvenli formuna yazarsınız, bize ulaşmaz.</p>${o.test ? '<p class="tamam">Deneme ödemesi: karttan para çekilmez.</p>' : ''}

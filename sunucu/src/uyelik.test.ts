@@ -10,6 +10,7 @@ import { after, before, beforeEach, test } from 'node:test'
 import { Ayarlar } from './ayarlar.ts'
 import { Depo } from './depo.ts'
 import type { Posta } from './eposta.ts'
+import { Giden } from './giden.ts'
 import { METINLER, OLCUM_ONAYI } from './metinler.ts'
 import { Oturum } from './oturum.ts'
 import { ayEkle, PAKETLER, pencere, tutar } from './paketler.ts'
@@ -230,6 +231,27 @@ test('Google ölçümü yalnızca açılınca ve izin verilince, gerçek kayıt 
   assert.equal((await oku(`/tesekkurler?no=${no}`, (await uyeAc('baska@fan.com')).cerez + kabul)).yer, '/')
   assert.match((await oku('/cerez')).m, /_gcl_au[\s\S]*Dayanak\./); await ayar({ islem: 'olcum-ac', acik: false }); assert.doesNotMatch((await oku('/', 'cerez=kabul')).m, /googletagmanager/)
 })
+test('gönderilemeyen e-posta saklanır, ayar düzelince gider', async () => {
+  const depo = new Depo(klasor()), uyelik = new Uyelik(depo, new Oturum(depo)), giden: Posta[] = [], bekle = () => new Promise((c) => setTimeout(c, 5))
+  const p = { acik: false, hata: '', tekil: false, bozuk: '', gonder: async (x: Posta) => { p.tekil = x.kime === 'yok@fan.com'; p.hata = p.bozuk || (p.tekil ? 'Alıcı yok' : ''); if (!p.hata) giden.push(x); return !p.hata } }
+  const kaydet = (eposta: string) => uyelik.kaydet({ ad: 'A', firma: 'F', eposta, telefon: '1', sifre: KAYIT.sifre, surum: 'x', ticari: false, ilgi: null }) as Promise<NonNullable<Awaited<ReturnType<Uyelik['kaydet']>>>>
+  const a = await kaydet('a@fan.com'), g = new Giden(depo, uyelik, p, 'https://ornek.test'); g.eksikler(); g.eksikler(); await bekle()
+  assert.equal(g.ozet().bekleyen, 1, 'ayar yokken kayıt olan da bir kez alır'); assert.equal(g.ozet().hata, null)
+  assert.doesNotMatch(JSON.stringify(depo.oku('giden.json', {})), /dogrula\?k=/, 'gizli bağlantı diske yazılmaz')
+  p.acik = true; p.bozuk = 'Şifre kabul edilmedi.'; g.yenidenDene(); await bekle(); assert.equal(g.ozet().hata!.neden, 'Şifre kabul edilmedi.'); assert.equal(g.ozet().bekleyen, 1)
+  await g.gonder({ kime: 'yok@fan.com', konu: 'k', metin: 'm' }); await g.gonder({ kime: 'ekip@ornek.test', konu: 'k', metin: 'm', hesap: a.hesap }); await bekle(); assert.equal(g.ozet().bekleyen, 3)
+  p.bozuk = ''; g.yenidenDene(); await bekle()
+  assert.deepEqual(giden.map((x) => x.kime), ['a@fan.com', 'ekip@ornek.test']); assert.match(giden[0].metin, /dogrula\?k=/); assert.ok(uyelik.belirtec('dogrula', new URL(giden[0].metin.match(/https:\S+/)![0]).searchParams.get('k')!))
+  assert.deepEqual(g.ozet().gitmeyen, [{ kime: 'yok@fan.com', neden: 'Alıcı yok' }]); assert.equal(g.ozet().hata, null); assert.equal(uyelik.olaylar(a.hesap).at(-1)!.tur, 'eposta')
+  p.acik = false; const b = await kaydet('b@fan.com'); g.uyeye(b, 'hosgeldin'); uyelik.hesapSil(b.hesap); await bekle(); await g.calis(); assert.equal(g.ozet().bekleyen, 1, 'silinen müşterinin e-postası da silinir')
+})
+test('portal doğrulamayı hatırlatır, girişi engellemez', async () => {
+  const y = await form('/kayit', { ...KAYIT, paket: '', eposta: 'hatirla@fan.com' }), c = y.headers.get('set-cookie')!.split(';')[0]
+  assert.equal(kutu.filter((p) => p.kime === 'hatirla@fan.com' && /Hoş geldiniz/.test(p.konu)).length, 1); assert.match(await (await istek('/hosgeldiniz', { cerez: c })).text(), /doğrulama bağlantısı gönderdik/)
+  assert.match(await (await istek('/', { cerez: c })).text(), /data-dogrula="hatirla@fan.com"/); assert.equal((await api(c, '/api/dogrulama', {})).s, 200)
+  await form('/dogrula', { k: baglanti(/^E-postanızı doğrulayın/).searchParams.get('k')! }, c); assert.doesNotMatch(await (await istek('/', { cerez: c })).text(), /data-dogrula/)
+  assert.equal((await api(c, '/api/dogrulama', {})).v.dogrulandi, true)
+})
 test('PayTR ve e-posta ayarı panelden girilir, gizli değerler geri dönmez', async () => {
   const y = await girisYap('patron', await uyelik.calisanEkle('patron', 'Patron', 'yonetici')), e = await girisYap('ekipten', await uyelik.calisanEkle('ekipten', 'Ekip', 'ekip'))
   const yeni = { islem: 'paytr', no: '99', anahtar: 'YENI-ANAHTAR', tuz: 'YENI-TUZ' }
@@ -244,6 +266,7 @@ test('PayTR ve e-posta ayarı panelden girilir, gizli değerler geri dönmez', a
   const smtp = { islem: 'posta', sunucu: '127.0.0.1', port: 1, kullanici: 'info@a.co', sifre: 'POSTA-SIFRE', gonderen: 'info@a.co', yerel: false }
   assert.ok((await api(y, '/api/yonetim/ayar', smtp)).v.sorun); assert.equal((await api(y, '/api/yonetim/ayar', { ...smtp, sifre: '' })).s, 200)
   assert.equal((await api(y, '/api/yonetim/ayar', { ...smtp, sifre: '', sunucu: 'baska.co' })).s, 400) // kayıtlı şifre başka sunucuya gitmez
-  assert.doesNotMatch(JSON.stringify((await api(y, '/api/yonetim')).v), /POSTA-SIFRE/)
+  const son = (await api(e, '/api/yonetim')).v; assert.doesNotMatch(JSON.stringify(son) + JSON.stringify((await api(y, '/api/yonetim')).v), /POSTA-SIFRE/); assert.match(son.kurulum.posta.hata.neden, /Sunucuya bağlanılamadı/)
+  assert.equal((await api(e, '/api/yonetim/ayar', { islem: 'posta-gonder' })).s, 403); assert.equal((await api(y, '/api/yonetim/ayar', { islem: 'posta-gonder' })).s, 200)
   const a = new Ayarlar(depo, null, { acik: false, gonder: async () => false }); assert.equal(a.paytr?.no, '99'); assert.equal(a.paytr?.test, true); assert.equal(a.posta.acik, true)
 })

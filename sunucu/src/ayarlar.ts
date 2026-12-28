@@ -36,7 +36,7 @@ export class Ayarlar {
     return p ? { no: p.no, anahtar: p.anahtar, tuz: p.tuz, test: !p.canli, adres: this.ilkPaytr?.adres } : this.ilkPaytr
   }
   /** Ayar değişince yeni sunucuyu kullanan tek gönderici. */
-  readonly posta: Postaci = ((a: Ayarlar) => ({ get acik() { return a.gonderici.acik }, get hata() { return a.gonderici.hata }, gonder: (p) => a.gonderici.gonder(p) }) satisfies Postaci)(this)
+  readonly posta: Postaci = ((a: Ayarlar) => ({ get acik() { return a.gonderici.acik }, get hata() { return a.gonderici.hata }, get tekil() { return a.gonderici.tekil }, gonder: (p) => a.gonderici.gonder(p) }) satisfies Postaci)(this)
 
   /** Panelde gösterilecek hali: gizli değerler yok. */
   ozet() {
