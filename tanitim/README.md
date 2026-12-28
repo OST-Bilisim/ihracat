@@ -1,7 +1,8 @@
-# İhracatçım tanıtımı
+# İhracat Ofisim tanıtımı
 
-- `index.html`: tanıtım sayfası. Derleme gerekmez; `fontlar/`, `fontlar.css`, `simge.svg` ve `onizleme.png` ile birlikte kopyalanır.
+- `index.html`: tanıtım sayfası. Derleme gerekmez; `fontlar/`, `fontlar.css`, `logo-yalin.svg`, `simge.svg` ve `onizleme.png` ile birlikte kopyalanır.
 - `gorseller/`: LinkedIn kapağı ve paylaşım görselleri. `kaynak.html` değişince `node tanitim/gorseller/uret.cjs` ile yeniden üretilir.
+- `logo.svg` (sloganlı), `logo-yalin.svg`, `simge.svg`: kullanıcının verdiği logonun vektör çizimi.
 - `onizleme.png`: bağlantı paylaşılınca görünen resim. Aynı komut `gorseller/onizleme.png` dosyasını üretir, buraya taşıyın.
 
 Yayından önce:
