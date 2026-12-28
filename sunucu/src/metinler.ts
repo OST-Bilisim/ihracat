@@ -1,4 +1,4 @@
-// Üyelik, satış ve kişisel veri metinleri. Taslaktır: kullanıcı ve hukukçu onaylamadan satış açılmamalı.
+// Üyelik, satış ve kişisel veri metinleri. Hukukçu 2026-12-28'de onayladı; hükümler onaysız değiştirilmemeli.
 // Metin değişince SURUM da değişmeli, çünkü müşterinin onayladığı sürüm kaydedilir.
 // html yalnızca h2, p, ul, li ve a içerir.
 
@@ -12,7 +12,7 @@ const ADRES = 'Ostim OSB Mah. 100. Yıl Bulvarı No:55 A, Daire No:20, Yenimahal
 const EPOSTA = '<a href="mailto:info@ostbilisim.com">info@ostbilisim.com</a>'
 
 // Ön bilgilendirmede bulunması gereken iki bilgi.
-const TELEFON = '0505 603 28 31'
+const TELEFON = '0312 870 15 06'
 const VERGI_NO = '6481771667'
 
 /** Satış açılmadan önce doldurulması gereken bilgiler. Boş liste, eksik yok demektir. */
