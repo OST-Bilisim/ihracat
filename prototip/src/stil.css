@@ -127,15 +127,15 @@ main .oncelik { background: var(--kapak); color: #191a18; display: grid; grid-te
 .kaydir input { width: auto; padding: 6px 8px; font-size: 15px } .kaydir tbody th, .kaydir thead th:first-child { position: sticky; left: 0; background: var(--bg) }
 
 /* Plus: pazar, rakip ve rapor */
-main .genis, .rapor { justify-items: stretch } .rapor { display: grid; gap: 28px } .kaydir { overflow-x: auto } .detay { background: var(--beton); padding: clamp(18px, 3vw, 32px) } main .detay { justify-items: stretch }
+main .genis, .rapor { justify-items: stretch } .genis > button { justify-self: start } .arama .secici { white-space: nowrap } .rapor { display: grid; gap: 28px } .kaydir { overflow-x: auto } .detay { background: var(--beton); padding: clamp(18px, 3vw, 32px) } main .detay { justify-items: stretch }
 .sayisal { font-variant-numeric: tabular-nums } .sayisal td, .sayisal th { white-space: nowrap } .sayisal tr.secili { background: var(--beton) } .sayisal th .metin { padding: 0; min-height: 28px; text-align: left } .sayisal td:last-child { white-space: normal } tbody th small { display: block; font-weight: 400; font-size: 14px; color: var(--soluk) }
 .cubuklu i { display: inline-block; height: 10px; background: var(--turuncu); border-radius: 0 3px 3px 0; margin-right: 8px }
 .kunye.yatay { padding: 0; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) } .kunye.yatay dd { font: 700 26px/1.2 'Barlow Semi Condensed', sans-serif }
-.grafikler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 28px } .sutunlar { margin: 0 } .sutunlar figcaption { font-weight: 600; margin-bottom: 10px }
-.sutunlar ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end } .sutunlar li { display: grid; justify-items: center; text-align: center; font-size: 13px; line-height: 1.25 } .sutunlar i { width: min(44px, 80%); background: var(--turuncu); border-radius: 4px 4px 0 0; margin-top: 4px } .sutunlar b { width: 100%; border-top: 1px solid var(--soluk); padding-top: 4px; font-weight: 400; color: var(--soluk) }
+.grafikler { display: grid; align-items: end; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 28px } .sutunlar { margin: 0 } .sutunlar figcaption { font-weight: 600; margin-bottom: 10px }
+.sutunlar ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end } .sutunlar li { display: grid; justify-items: center; text-align: center; font-size: 12px; line-height: 1.25 } .sutunlar i { width: min(44px, 80%); background: var(--turuncu); border-radius: 4px 4px 0 0; margin-top: 4px } .sutunlar b { width: 100%; border-top: 1px solid var(--soluk); padding-top: 4px; font-weight: 400; color: var(--soluk) }
 .yorum { display: grid; gap: 8px; max-width: 76ch } .yorum li { border-top: 1px solid var(--cizgi); padding-top: 8px }
 .kod-sec { width: 100% } .kod-sec li { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; border-top: 1px solid var(--cizgi); padding: 10px 0 } .kod-sec span { flex: 1 } .yazdir { display: none }
 @media print {
   :root { color-scheme: light } .yan, .ornek, .ekranda, .secici, .kayit { display: none !important } .kabuk { display: block } main { padding: 0; max-width: none } body { font-size: 12px } h1:focus-visible { outline: 0 }
-  .yazdir { display: block } .detay { padding: 0; background: none } .kaydir { overflow: visible } section, tr, figure { break-inside: avoid } i { print-color-adjust: exact; -webkit-print-color-adjust: exact } th, td { padding: 5px 8px 5px 0 }
+  .yazdir { display: block } .detay { padding: 0; background: none } .kaydir { overflow: visible } section, tr, figure { break-inside: avoid } i, .rozet { print-color-adjust: exact; -webkit-print-color-adjust: exact } th, td { padding: 5px 8px 5px 0 }
 }

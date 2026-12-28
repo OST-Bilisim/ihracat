@@ -26,7 +26,7 @@ test('tedarikçi payı ve değişimi', () => {
 })
 test('yorum, olmayan veri için cümle yazmaz', () => {
   const s = satirlar(r), bul = (k: string) => yorumlar(r, s.find((x) => x.kod === k)!).join(' ')
-  expect(bul('AZ')).not.toMatch(/kilogram|arasında|tedarikçi/)
+  expect(bul('AZ')).not.toMatch(/ödüyor|arasında|tedarikçi/)
   expect(bul('AZ')).toContain('kayıtlı satış yok')
   expect(bul('DE')).toContain('%20 ucuz')
 })

@@ -10,7 +10,7 @@ const bolge = new Intl.DisplayNames('tr', { type: 'region' })
 export const ulkeAdi = (kod: string) => { try { return bolge.of(kod) ?? kod } catch { return kod } }
 const sayi = (v: number, hane: number) => v.toLocaleString('tr-TR', { maximumFractionDigits: hane, minimumFractionDigits: 0 })
 export const para = (bin: number) => (bin >= 1e6 ? `${sayi(bin / 1e6, 1)} milyar $` : bin >= 1000 ? `${sayi(bin / 1000, bin < 1e4 ? 1 : 0)} milyon $` : `${sayi(bin, 0)} bin $`)
-export const yuzde = (v: number) => `%${sayi(v, Math.abs(v) < 10 ? 1 : 0)}`
+export const yuzde = (v: number) => v > 0 && v < 0.05 ? '%0,1’den az' : `%${sayi(v, Math.abs(v) < 10 ? 1 : 0)}`
 export const birim = (v: number) => `${sayi(v, v < 100 ? 2 : 0)} $/kg`
 
 /** Yıllık bileşik büyüme, %. İlk ya da son yıl yoksa hesaplanmaz. */
@@ -57,11 +57,11 @@ export function yorumlar(r: PazarKaydi, s: Satir): string[] {
     c.push(`İthalat ${y} arasında yılda ortalama ${yuzde(s.buyume)} değişti; dünya ortalaması ${yuzde(dunya)}. ${fark > 2 ? 'Pazar dünyadan hızlı büyüyor.' : fark < -2 ? 'Pazar dünyanın gerisinde kalıyor.' : 'Pazar dünya ile aynı hızda.'}`)
   }
   if (s.tr === 0) c.push(`Türkiye’den ${r.yillar.at(-1)} yılında kayıtlı satış yok. Pazarda Türk malı tanınmıyor olabilir.`)
-  else c.push(`Türkiye ${para(s.tr)} satışla pazarın ${yuzde(s.pay)} kadarını karşılıyor.${s.trBuyume !== null && s.buyume !== null ? (s.trBuyume > s.buyume + 2 ? ' Türkiye’nin satışı pazardan hızlı artıyor.' : s.trBuyume < s.buyume - 2 ? ' Türkiye pazar payı kaybediyor.' : ' Türkiye payını koruyor.') : ''}`)
+  else c.push(`Türkiye’nin satışı ${para(s.tr)}, pazardaki payı ${yuzde(s.pay)}.${s.trBuyume !== null && s.buyume !== null ? (s.trBuyume > s.buyume + 2 ? ' Türkiye’nin satışı pazardan hızlı artıyor.' : s.trBuyume < s.buyume - 2 ? ' Türkiye pazar payı kaybediyor.' : ' Türkiye payını koruyor.') : ''}`)
   if (s.lider) c.push(`İlk üç tedarikçi pazarın ${yuzde(s.ilk3)} kadarını elinde tutuyor; en büyüğü ${ulkeAdi(s.lider)}. ${s.ilk3 >= 75 ? 'Pazar az sayıda ülkeye bağlı.' : s.ilk3 < 50 ? 'Alım birçok ülkeye dağılmış.' : ''}`.trim())
   if (s.fiyat !== null && s.trFiyat !== null) {
     const f = (100 * s.trFiyat) / s.fiyat - 100
-    c.push(`${ad} bu ürüne kilogram başına ortalama ${birim(s.fiyat)} ödüyor, Türk malına ${birim(s.trFiyat)}. ${Math.abs(f) < 5 ? 'Fark küçük.' : `Türk malı ortalamadan ${yuzde(Math.abs(f))} ${f < 0 ? 'ucuz' : 'pahalı'}.`}`)
+    c.push(`${ad} bu ürüne ortalama ${birim(s.fiyat)} ödüyor, Türk malına ${birim(s.trFiyat)}. ${Math.abs(f) < 5 ? 'Fark küçük.' : `Türk malı ortalamadan ${yuzde(Math.abs(f))} ${f < 0 ? 'ucuz' : 'pahalı'}.`}`)
   }
   return c
 }

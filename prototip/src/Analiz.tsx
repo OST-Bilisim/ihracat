@@ -86,7 +86,7 @@ function HsBilgi({ urun, kod, revizyon }: { urun: KayitliUrun; kod: string; revi
   const secilen = hsSecim[urun.id]
   return <p className="ipucu ekranda">HS {hsYaz(kod)} koduna göre ({revizyon} sınıflaması). {secilen
     ? <>Bu kodu analiz için siz seçtiniz. <button className="metin" onClick={() => guncelle((d) => { const { [urun.id]: _, ...kalan } = d.hsSecim; return { hsSecim: kalan } })}>Ürünün koduna dön</button></>
-    : !urun.hsOnay && <>Kodu henüz onaylamadınız; kod yanlışsa bu sayılar da başka bir ürüne aittir. <a href="#urun-duzenle" onClick={() => guncelle({ secili: urun.id })}>Kodu kontrol edin</a></>}</p>
+    : !urun.hsOnay && <>Kodu henüz onaylamadınız; kod yanlışsa bu sayılar da başka bir ürüne aittir. <a href="#urun-duzenle" onClick={() => guncelle({ secili: urun.id })}>Kodu kontrol edin</a></>}{!urun.tanim && ' Ticaret sayıları gerçektir; yalnızca örnek ürünün firmaları kurgudur.'}</p>
 }
 
 function KodSec({ urun, hs, yakin }: { urun: KayitliUrun; hs: string; yakin: { hs: string; dunya: number }[] }) {

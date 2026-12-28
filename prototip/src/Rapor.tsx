@@ -21,7 +21,7 @@ function Icerik({ urun, r }: { urun: KayitliUrun; r: PazarKaydi }) {
   const kod = analizUlke && r.u[analizUlke] ? analizUlke : ulkeler.find((k) => r.u[k]) ?? tum[0]?.kod
   const s = tum.find((x) => x.kod === kod)
   const [acik, setAcik] = useState<Bolum[]>(BOLUMLER.map(([id]) => id))
-  const firmalar = useFirmalar(urun.id, kod ?? '')
+  const firmalar = useFirmalar(urun.id, kod ?? '').filter((x) => x.bant !== 'liste-disi' || x.takip)
   const { yanit: rehber } = useRehber(urun, kod ?? '')
   if (!s) return <p className="ipucu">Bu kod için ülke kaydı yok.</p>
   const var_ = (b: Bolum) => acik.includes(b)
