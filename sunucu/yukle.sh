@@ -60,6 +60,10 @@ fi
 if [ -f "$KLASOR/sunucu.mjs" ]; then cp -r sunucu/dist/{sunucu.mjs,index.html,giris.html,tanitim.html,onizleme.png,pazar.dat,pazar.json,firma-verisi,Dockerfile} "$KLASOR/"; fi
 echo "Site $SURUM sürümünde çalışıyor. Önceki imaj: $YEDEK"
 
+yaz "Firma araştırması için internet erişimi deneniyor"
+ERISIM=$(docker exec "$(konteyner)" node -e 'Promise.any(["https://www.wikipedia.org","https://www.google.com","https://ihracatofisim.com"].map(a=>fetch(a,{signal:AbortSignal.timeout(10000)}))).then(()=>console.log("var"),()=>console.log("yok"))' 2>/dev/null || echo yok)
+if [ "$ERISIM" = var ]; then echo "Erişim var, firma araştırması çalışır."; else echo "UYARI: konteyner dışarıya bağlanamıyor. Site ve katalog okuma çalışır, firma araştırması çalışmaz. Docker ağının dışarı çıkışını açın."; fi
+
 yaz "Katalog okuyucu kuruluyor"
 okuyucusuz() { dur "$* Site $SURUM sürümünde çalışıyor, ama katalogların yalnızca tabloları okunur; ürün tanıtımı yazılmaz."; }
 [ "$(uname -m)" = x86_64 ] || okuyucusuz "Okuyucu bu işlemci türünü ($(uname -m)) desteklemiyor."
