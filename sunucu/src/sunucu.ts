@@ -270,7 +270,7 @@ async function ana() {
   const statik = process.env.STATIK ?? import.meta.dirname
   let pazar: PazarVerisi | null = null
   try { pazar = new PazarVerisi(statik) } catch (e) { console.error('Ticaret verisi açılamadı, pazar analizi kapalı:', (e as Error).message) }
-  uygulama({ veri, statik, pazar, claude, sinir, okuyucu: process.env.OKUYUCU_ADRES ?? 'http://ihracatcim-okuyucu:8081', posta: postaci(process.env), paytr: paytrAyari(process.env), site: process.env.SITE ?? 'https://ihracatofisim.com', ekipEposta: (process.env.EKIP_EPOSTA ?? '').split(',').map((e) => e.trim()).filter(Boolean),
+  uygulama({ veri, statik, pazar, claude, sinir, okuyucu: process.env.OKUYUCU_ADRES ?? 'http://ihracatcim-okuyucu:8081', posta: postaci(process.env), paytr: paytrAyari(process.env), site: process.env.SITE ?? 'https://ihracatofisim.com', ekipEposta: (process.env.EKIP_EPOSTA || 'info@ostbilisim.com').split(',').map((e) => e.trim()).filter(Boolean),
     firmaVerisi: process.env.FIRMA_VERISI ?? join(import.meta.dirname, 'firma-verisi') }).listen(port, () => console.log(`İhracat Ofisim ${port} portunda. Firma araştırması: ${claude ? `Claude (${model}, ayda en çok ${sinir} $)` : 'açık firma rehberi ve firma siteleri (ücretsiz)'}.`))
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await ana()

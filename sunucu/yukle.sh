@@ -89,4 +89,8 @@ for i in $(seq 360); do
 done
 [ "$DURUM" = hazir ] || { docker logs --tail 20 "$OKUYUCU"; okuyucusuz "Okuyucu 30 dakikada hazır olmadı."; }
 
+if ! docker exec "$(konteyner)" test -f /veri/calisanlar.json 2>/dev/null; then
+  yaz "Yönetim paneli için ilk yöneticiyi açın (şifre bir kez görünür)"
+  echo "docker exec $(docker inspect -f '{{.Name}}' "$(konteyner)" | tr -d /) node sunucu.mjs yonetici KULLANICI_ADI"
+fi
 yaz "BİTTİ: sürüm $SURUM yüklendi, katalog okuyucu hazır. Şifreniz aynı."

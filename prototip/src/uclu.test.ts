@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
-import type { Durum } from './durum'
+import { BOS, type Durum } from './durum'
 import { uclu } from './uclu'
 
-const t = (firma: string, asama: string) => ({ firma, urun: 'u', asama, notlar: [], hatirlat: '' })
-const d = (x: object) => ({ urunler: [], secili: null, ulkeler: [], aranan: null, takip: [], elenen: [], okunan: [], firmalar: [], is: null, okumaIsi: null, ...x }) as Durum
+const t = (firma: string, asama: Durum['takip'][number]['asama']) => ({ firma, urun: 'u', asama, notlar: [], hatirlat: '' })
+const d = (x: Partial<Durum>): Durum => ({ ...BOS, ...x })
 test('iki kişinin farklı satırlardaki değişikliği birlikte kalır', () => {
   const temel = d({ takip: [t('a', 'Yeni'), t('b', 'Yeni'), t('c', 'Yeni')] })
   const benim = d({ takip: [t('a', 'Teklif'), t('b', 'Yeni')], ulkeler: ['IT'] }), onlar = d({ takip: [t('a', 'Yeni'), t('b', 'Görüşme'), t('c', 'Yeni'), t('d', 'Yeni')], secili: 'u' })
