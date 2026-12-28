@@ -5,7 +5,7 @@
 export type MetinAdi = 'kvkk' | 'kullanim' | 'satis' | 'iade'
 export type Metin = { baslik: string; surum: string; html: string }
 
-const SURUM = '2026-12-28'
+const SURUM = '2026-12-28.2'
 
 const UNVAN = 'OST Bilişim Danışmanlık Sanayi ve Ticaret Ltd. Şti.'
 const ADRES = 'Ostim OSB Mah. 100. Yıl Bulvarı No:55 A, Daire No:20, Yenimahalle, Ankara'
@@ -99,7 +99,7 @@ ${liste(
 <h2>Ücretsiz deneme</h2>
 <p>Deneme bir katalog okuma ile bir ürün ve bir ülke için bir firma araştırmasını kapsar. Kredi kartı istenmez. Deneme bitince üyelik kendiliğinden ücretli pakete dönmez.</p>
 <h2>Paketler ve sınırlar</h2>
-<p>Her paketin kapsamı ve aylık sınırları satın alma sayfasında yazar. Kullanılmayan aylık haklar sonraki aya devretmez. Teknik bir hata nedeniyle tamamlanamayan okuma veya araştırma hakkınızdan düşülmez. Premium hizmetin kapsamı ayrı bir sözleşmeyle belirlenir.</p>
+<p>Her paketin kapsamı ve aylık sınırları satın alma sayfasında yazar. Kullanılmayan aylık haklar sonraki aya devretmez. Teknik bir hata nedeniyle tamamlanamayan okuma veya araştırma hakkınızdan düşülmez.</p>
 <h2>Yüklediğiniz bilgiler</h2>
 <p>Kataloğunuz ve ürün bilgileriniz size aittir. Bunları yalnızca size hizmet vermek için kullanırız. Yüklediğiniz içeriği kullanma hakkınız olduğunu kabul edersiniz.</p>
 <h2>Sonuçları nasıl kullanmalısınız?</h2>
@@ -169,8 +169,6 @@ ${liste(
 )}
 <h2>Bize yazın</h2>
 <p>Ödemenizle ilgili bir sorun varsa üyelikte kullandığınız e-posta adresinden ${EPOSTA} adresine yazın. Firma adınızı ve ödeme tarihini eklemeniz yeterli.</p>
-<h2>Premium</h2>
-<p>Premium hizmetin süresi ve sona ermesi müşteriyle yapılan ayrı sözleşmede yazar.</p>
 `
 
 export const METINLER: Record<MetinAdi, Metin> = {
