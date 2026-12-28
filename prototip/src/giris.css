@@ -36,6 +36,7 @@ p { margin: 0 0 12px } a { color: inherit; text-underline-offset: 3px } small { 
 .genis { display: block } .genis .resim { display: none } .genis .ic { max-width: 720px } .genis main { align-items: start }
 .genis .logo { width: 230px; margin-bottom: 32px } .genis h1 { font-size: 34px } .genis h2 { font: 700 22px/1.2 'Barlow Semi Condensed', Barlow, sans-serif; margin: 28px 0 8px } .genis ul { padding-left: 20px } .genis li { margin: 6px 0 }
 .odeme { width: 100%; height: 1000px; border: 0; background: #fff }
+.genis table{border-collapse:collapse;width:100%;font-size:15px}.genis th,.genis td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid #d5d6d0}
 .tercih form { display: flex; gap: 12px } .tercih button { flex: 0 1 180px; background: var(--ink); color: var(--bg) }
 @media (max-width: 860px) {
   body { grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(150px, 30vh, 280px) 1fr }

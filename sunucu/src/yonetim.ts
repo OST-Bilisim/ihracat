@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Ayarlar } from './ayarlar.ts'
 import type { Postaci } from './eposta.ts'
 import { ip, json, jsonGovde, Red } from './http.ts'
-import { EKSIK_BILGILER } from './metinler.ts'
+import { EKSIK_BILGILER, OLCUM_ONAYI } from './metinler.ts'
 import { type Odeme, type Odemeler } from './odeme.ts'
 import { AD_KURALI } from './oturum.ts'
 import { ayEkle, PAKETLER, paketMi, type PaketId } from './paketler.ts'
@@ -63,7 +63,7 @@ export function yonetimYollari({ uyelik, odemeler, ayarlar, site, ekipEposta }: 
       ekip: Object.entries(uyelik.calisanlar()).map(([k, c]) => ({ id: k, ...c })),
       kurulum: { eposta: posta.acik, odeme: !odemeler.paytr ? 'yok' : odemeler.paytr.test ? 'deneme' : 'canli', eksik: EKSIK_BILGILER },
       // Ödeme ve e-posta ayarını yalnızca yönetici görür; gizli değerler ona da gönderilmez.
-      ...(rol === 'yonetici' && { ayar: { ...ayarlar.ozet(), olcum: ayarlar.olcumKaydi, tesekkur: { kayit: `${site}/hosgeldiniz`, satis: `${site}/tesekkurler` }, bildirim: `${site}/paytr/bildirim`, denendi: odemeler.hepsi().some((o) => o.test && o.durum === 'odendi') } }),
+      ...(rol === 'yonetici' && { ayar: { ...ayarlar.ozet(), olcum: ayarlar.olcumKaydi, olcumMetni: !!OLCUM_ONAYI.aktarim, tesekkur: { kayit: `${site}/hosgeldiniz`, satis: `${site}/tesekkurler` }, bildirim: `${site}/paytr/bildirim`, denendi: odemeler.hepsi().some((o) => o.test && o.durum === 'odendi') } }),
     })
     if (bolum === 'musteri' && id && oku) {
       const h = uyelik.hesap(id); if (!h) throw new Red(404, 'Müşteri bulunamadı.')

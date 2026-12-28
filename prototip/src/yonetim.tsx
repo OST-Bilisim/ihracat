@@ -16,7 +16,7 @@ interface Musteri { id: string; firma: string; ad: string; eposta: string; telef
 interface Odeme { no: string; hesap: string; firma: string; eposta: string; t: number; paket: string; donem: 'ay' | 'yil'; net: number; kdv: number; toplam: number; indirim: number; fatura: { unvan: string; vergiDairesi: string; vergiNo: string; adres: string }; test: boolean; durum: 'bekliyor' | 'odendi' | 'basarisiz' | 'incele' | 'iade'; sonuc?: string; faturaNo?: string }
 interface Sinir { katalog: number; arastirma: number; kisi: number }
 interface Veri { ben: string; rol: 'yonetici' | 'ekip'; adimlar: string[]; asamalar: string[]; bugun: string; paketler: Record<string, string>; sinirlar: Record<string, Sinir>; musteriler: Musteri[]; odemeler: Odeme[]; ekip: { id: string; ad: string; rol: string }[]; kurulum: { eposta: boolean; odeme: 'yok' | 'deneme' | 'canli'; eksik: string[] }; ayar?: Ayar }
-interface Ayar { bildirim: string; olcum: { etiket: string; kayit: string; satis: string; acik: boolean } | null; tesekkur: { kayit: string; satis: string }; denendi: boolean; paytr: { kayitli: boolean; sunucudan: boolean; canli: boolean }; posta: { sunucu: string; port: number; kullanici: string; gonderen: string; yerel: boolean } | null }
+interface Ayar { bildirim: string; olcum: { etiket: string; kayit: string; satis: string; acik: boolean } | null; olcumMetni: boolean; tesekkur: { kayit: string; satis: string }; denendi: boolean; paytr: { kayitli: boolean; sunucudan: boolean; canli: boolean }; posta: { sunucu: string; port: number; kullanici: string; gonderen: string; yerel: boolean } | null }
 interface Detay extends Musteri { hak: { ad: string; sinir: Sinir; kullanilan: { katalog: number; arastirma: number } }; fatura: Odeme['fatura'] | null; indirim: { yuzde: number; bitis: number } | null; adlar: Record<string, string>; notlar: { t: number; kim: string; metin: string }[]; olaylar: { t: number; tur: string; detay: string; kim: string }[]; uyeler: { id: string; ad: string; eposta: string; yetki: string; sonGiris: number | null }[]; odemeler: Odeme[] }
 
 const OLAY: Record<string, string> = {
@@ -273,13 +273,14 @@ function OlcumAyari({ a, yenile }: { a: Ayar; yenile: () => void }) {
     <section><h2>Google reklam ölçümü</h2>{Hata}
       <p>Hangi reklamın kayıt ve satış getirdiğini Google Ads’te gösterir. Yalnızca çerez izni veren ziyaretçiler sayılır, deneme hesaplarınız sayılmaz.</p>
       {o && !ac ? <>
-        <p><b>{o.acik ? 'Ölçüm açık.' : 'Kodlar kayıtlı, ölçüm kapalı.'}</b> Kayıt: {o.kayit}, satış: {o.satis}</p>
+        <p><b>{o.acik ? 'Ölçüm açık.' : 'Kodlar kayıtlı, ölçüm kapalı.'}</b> Ücretsiz deneme kaydı: {o.kayit}. Satın alma: {o.satis}.</p>
         <div className="dugmeler">{o.acik ? <button className="metin" onClick={() => yap('/ayar', { islem: 'olcum-ac', acik: false })}>Ölçümü kapat</button>
-          : <Eminmi soru="Çerez ve KVKK metnini hukukçunuz onayladı mı?" onay={() => yap('/ayar', { islem: 'olcum-ac', acik: true })}>Ölçümü aç</Eminmi>}
+          : !a.olcumMetni ? <span>Çerez ve KVKK metni hukukçu onayını bekliyor. Onaylanan metin yeni sürümle gelince ölçümü buradan açarsınız.</span>
+          : <Eminmi soru="Google Ads kodları doğru mu? Ölçüm hemen başlar." onay={() => yap('/ayar', { islem: 'olcum-ac', acik: true })}>Ölçümü aç</Eminmi>}
           <button className="metin" onClick={() => { setF({ kayit: o.kayit, satis: o.satis }); setAc(true) }}>Kodları değiştir</button></div>
       </> : <form className="form kutu" onSubmit={kaydet}>
-        <p>Google Ads’te iki dönüşüm açın: biri “Kaydolma”, biri “Satın alma”. Her birinin verdiği etkinlik snippet’ini olduğu gibi yapıştırın.</p>
-        {kod('kayit', 'Kaydolma kodu')}{kod('satis', 'Satın alma kodu')}
+        <p>Google Ads’te iki dönüşüm açın: biri “Ücretsiz deneme kaydı”, biri “Satın alma”. Her birinin verdiği etkinlik snippet’ini olduğu gibi yapıştırın.</p>
+        {kod('kayit', 'Ücretsiz deneme kaydı kodu')}{kod('satis', 'Satın alma kodu')}
         <div className="dugmeler"><button disabled={suruyor}>Kaydet</button>{o && <button type="button" className="metin" onClick={() => setAc(false)}>Vazgeç</button>}</div></form>}
       <p className="kucuk">Google Ads sayfa adresi isterse: kayıt için {a.tesekkur.kayit}, satış için {a.tesekkur.satis}</p>
     </section>

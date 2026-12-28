@@ -1,6 +1,6 @@
 // Portala girmeden görülen sayfaların içeriği. Çerçeve prototip/giris.html dosyasındadır.
 import { kacis } from './http.ts'
-import { CEREZ_METNI, METINLER } from './metinler.ts'
+import { OLCUM_ONAYI, cerezMetni, METINLER } from './metinler.ts'
 import { tercihFormu, type Donusum, type Izin } from './olcum.ts'
 import { PAKETLER, type PaketId } from './paketler.ts'
 import { tl, urunAdi, type Odeme } from './odeme.ts'
@@ -46,7 +46,7 @@ ${alan('ad', 'Adınız soyadınız', d, 'required maxlength="60" autocomplete="n
 <label class="secim"><input type="checkbox" name="kosul" value="1" required><span>${KOSUL} okudum, kabul ediyorum.</span></label><button type="submit">Hesap aç</button>${KVKK}</form>` })
 export const sozlesme = (ad: keyof typeof METINLER): Sayfa => ({ baslik: METINLER[ad].baslik, genis: true, icerik: `<h1>${kacis(METINLER[ad].baslik)}</h1>${METINLER[ad].html}<p class="not">Yürürlük tarihi: ${kacis(METINLER[ad].surum.slice(0, 10))}</p>` })
 
-export const cerez = (secim: Izin): Sayfa => ({ baslik: 'Çerez tercihi', genis: true, icerik: `<h1>Çerez tercihi</h1><p class="tamam">${secim === 'kabul' ? 'Reklam ölçümüne izin verdiniz.' : secim === 'red' ? 'Reklam ölçümüne izin vermediniz.' : 'Henüz tercih yapmadınız; reklam ölçümü kapalı.'}</p>${CEREZ_METNI}<div class="tercih">${tercihFormu('/cerez')}</div><p class="not"><a href="/">Ana sayfaya dön</a></p>` })
+export const cerez = (secim: Izin): Sayfa => ({ baslik: 'Çerez tercihi', genis: true, icerik: `<h1>Çerez tercihi</h1>${!OLCUM_ONAYI.aktarim ? '' : `<p class="tamam">${secim === 'kabul' ? 'Reklam ölçümüne izin verdiniz.' : secim === 'red' ? 'Reklam ölçümüne izin vermediniz.' : 'Henüz tercih yapmadınız; reklam ölçümü kapalı.'}</p>`}${cerezMetni()}${OLCUM_ONAYI.aktarim ? `<div class="tercih">${tercihFormu('/cerez')}</div>` : ''}<p class="not"><a href="/">Ana sayfaya dön</a></p>` })
 // Bu iki sayfada Google etiketi çalışabilir; bu yüzden ad, e-posta gibi kişisel bilgi yazmaz.
 export const hosgeldiniz = (donusum?: Donusum): Sayfa => ({ ...bilgi('Hesabınız açıldı', 'Hoş geldiniz. Kataloğunuzu yükleyip ilk alıcı araştırmanızı başlatın.', ['Portala gir', '/']), yonlen: '/', donusum })
 export const tesekkurler = (o: Odeme, donusum?: Donusum): Sayfa => ({ ...bilgi('Ödemeniz alındı', `${urunAdi(o)} paketiniz açıldı. Faturanız e-postayla gönderilecek.`, ['Portala git', '/']), donusum })

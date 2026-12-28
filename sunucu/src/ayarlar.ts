@@ -1,6 +1,7 @@
 import type { Depo } from './depo.ts'
 import { postaci, type Postaci } from './eposta.ts'
 import { Red } from './http.ts'
+import { OLCUM_ONAYI } from './metinler.ts'
 import { donusumKodu, etiketKodu, type Olcum } from './olcum.ts'
 import type { PaytrAyar } from './paytr.ts'
 
@@ -46,7 +47,7 @@ export class Ayarlar {
     }
   }
   /** Yalnızca panelden açıldıysa dolu: metinler onaylanmadan ziyaretçiye bant gösterilmez, etiket yüklenmez. */
-  get olcum(): Olcum | null { const o = this.kayit.olcum; return o?.acik ? o : null }
+  get olcum(): Olcum | null { const o = this.kayit.olcum; return o?.acik && OLCUM_ONAYI.aktarim ? o : null }
   get olcumKaydi(): Olcum | null { return this.kayit.olcum ?? null }
   olcumYaz(g: Record<string, unknown>) {
     const oku = (v: unknown) => (typeof v === 'string' ? v.slice(0, 5000) : ''), kayit = donusumKodu(oku(g.kayit)), satis = donusumKodu(oku(g.satis))
@@ -54,7 +55,7 @@ export class Ayarlar {
     if (kayit === satis) throw new Red(400, 'Kayıt ve satış için Google Ads’te iki ayrı dönüşüm açın; iki alana aynı kod yazıldı.')
     this.yaz({ olcum: { etiket: etiketKodu(oku(g.etiket)) ?? kayit.split('/')[0], kayit, satis, acik: this.kayit.olcum?.acik ?? false } })
   }
-  olcumAc(acik: boolean) { const o = this.kayit.olcum; if (!o) throw new Red(409, 'Önce Google kodlarını kaydedin.'); this.yaz({ olcum: { ...o, acik } }) }
+  olcumAc(acik: boolean) { const o = this.kayit.olcum; if (!o) throw new Red(409, 'Önce Google kodlarını kaydedin.'); if (acik && !OLCUM_ONAYI.aktarim) throw new Red(409, 'Çerez ve KVKK metni hukukçu onayını bekliyor. Onaylanan metin yeni sürümle gelince ölçümü açabilirsiniz.'); this.yaz({ olcum: { ...o, acik } }) }
 
   /** Yeni mağaza bilgisi her zaman deneme kipinde başlar. */
   paytrYaz(g: Record<string, unknown>) {

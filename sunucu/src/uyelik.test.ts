@@ -10,7 +10,7 @@ import { after, before, beforeEach, test } from 'node:test'
 import { Ayarlar } from './ayarlar.ts'
 import { Depo } from './depo.ts'
 import type { Posta } from './eposta.ts'
-import { METINLER } from './metinler.ts'
+import { METINLER, OLCUM_ONAYI } from './metinler.ts'
 import { Oturum } from './oturum.ts'
 import { ayEkle, PAKETLER, pencere, tutar } from './paketler.ts'
 import { istekFormu, paytrAyari } from './paytr.ts'
@@ -208,7 +208,8 @@ test('Google ölçümü yalnızca açılınca ve izin verilince, gerçek kayıt 
   const oku = async (yol: string, cerez = '') => { const r = await istek(yol, { cerez }); return { s: r.status, yer: r.headers.get('location'), csp: r.headers.get('content-security-policy') ?? '', m: await r.text() } }
   assert.equal((await ayar({ islem: 'olcum', kayit: kod('Kayit1'), satis: kod('Satis1') }, e)).s, 403); assert.equal((await ayar({ islem: 'olcum', kayit: 'x', satis: kod('Satis1') })).s, 400); assert.equal((await ayar({ islem: 'olcum', kayit: kod('Ayni1'), satis: kod('Ayni1') })).s, 400)
   assert.equal((await ayar({ islem: 'olcum', kayit: kod('Kayit1'), satis: kod('Satis1') })).s, 200)
-  assert.doesNotMatch((await oku('/', 'cerez=kabul')).m, /googletagmanager|cerez-bant/, 'onaylanıp açılmadan hiçbir şey değişmez'); await ayar({ islem: 'olcum-ac', acik: true })
+  assert.doesNotMatch((await oku('/', 'cerez=kabul')).m, /googletagmanager|cerez-bant/, 'onaylanıp açılmadan hiçbir şey değişmez')
+  assert.equal((await ayar({ islem: 'olcum-ac', acik: true })).s, 409, 'metin onaylanmadan açılmaz'); assert.doesNotMatch((await oku('/cerez')).m, /_gcl_/); OLCUM_ONAYI.aktarim = 'Dayanak.'; await ayar({ islem: 'olcum-ac', acik: true })
   const ilk = await oku('/?gclid=abc'); assert.match(ilk.m, /cerez-bant/); assert.match(ilk.m, /value="\/\?gclid=abc"/); assert.doesNotMatch(ilk.m + ilk.csp, /googletagmanager/)
   assert.doesNotMatch((await oku('/', 'cerez=red')).m, /googletagmanager|class="cerez-bant"/)
   const acik = await oku('/', 'cerez=kabul'); assert.match(acik.m, /gtag\/js\?id=AW-123456789/); assert.match(acik.m, /ad_personalization:'denied'/); assert.match(acik.csp, /script-src 'nonce-/); assert.ok(acik.m.includes(`nonce="${acik.csp.match(/'nonce-([^']+)'/)![1]}"`))
@@ -227,7 +228,7 @@ test('Google ölçümü yalnızca açılınca ve izin verilince, gerçek kayıt 
   assert.equal((await oku(`/odeme/${no}/sonuc`, c)).yer, `/tesekkurler?no=${no}`); const t = await oku(`/tesekkurler?no=${no}`, c + kabul)
   assert.match(t.m, /AW-123456789\/Satis1/); assert.match(t.m, /"value":2990,"currency":"TRY"/); assert.ok(t.m.includes(no)); assert.doesNotMatch(t.m, /reklam@fan/)
   assert.equal((await oku(`/tesekkurler?no=${no}`, (await uyeAc('baska@fan.com')).cerez + kabul)).yer, '/')
-  await ayar({ islem: 'olcum-ac', acik: false }); assert.doesNotMatch((await oku('/', 'cerez=kabul')).m, /googletagmanager/)
+  assert.match((await oku('/cerez')).m, /_gcl_au[\s\S]*Dayanak\./); await ayar({ islem: 'olcum-ac', acik: false }); assert.doesNotMatch((await oku('/', 'cerez=kabul')).m, /googletagmanager/)
 })
 test('PayTR ve e-posta ayarı panelden girilir, gizli değerler geri dönmez', async () => {
   const y = await girisYap('patron', await uyelik.calisanEkle('patron', 'Patron', 'yonetici')), e = await girisYap('ekipten', await uyelik.calisanEkle('ekipten', 'Ekip', 'ekip'))

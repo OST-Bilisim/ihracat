@@ -51,7 +51,7 @@ const BANT = `<style>.cerez-bant{position:fixed;z-index:50;left:0;right:0;bottom
 /** Tercih yapılmadıysa izin bandı, yapıldıysa tercihi değiştirme bağlantısı. */
 export const bant = (sayfa: string, secim: Izin, don: string) => {
   const ek = secim ? '<a class="cerez-bag" href="/cerez">Çerez tercihi</a>'
-    : `<section class="cerez-bant" aria-label="Çerez izni"><p>Reklamlarımızın işe yarayıp yaramadığını ölçmek için Google’ın çerezlerini kullanmak istiyoruz. İzin vermezseniz site ve kayıt aynı şekilde çalışır. <a href="/cerez">Ayrıntılar</a></p>${dugmeler(don)}</section>`
+    : `<section class="cerez-bant" aria-label="Çerez izni"><p>Reklamlarımızın işe yarayıp yaramadığını görmek için Google ölçüm çerezlerini kullanmak istiyoruz. İzin verirseniz ziyaret bilginiz Google’a, yurt dışına iletilir. Reddederseniz site aynen çalışır. <a href="/cerez">Çerez aydınlatma metni</a></p>${dugmeler(don)}</section>`
   const i = sayfa.lastIndexOf('</body>')
   return `${sayfa.slice(0, i)}${BANT}${ek}${sayfa.slice(i)}`
 }

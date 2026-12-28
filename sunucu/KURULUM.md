@@ -36,7 +36,7 @@ Hepsi isteğe bağlıdır; ayar yapılmadan da site açılır, o özellik kapal�
 
 **3. PayTR.** Panelde Ayarlar, PayTR. Mağaza no, parola ve gizli anahtar PayTR mağaza panelindeki Bilgi sayfasındadır; kaydedince PayTR'ye sorulup denenir. Aynı yerde yazan bildirim adresi PayTR paneline girilir. Bir mağazanın tek bildirim adresi vardır: mağaza başka bir sitede de kullanılıyorsa adresi değiştirmeyin, o sitenin ödemeleri bozulur, PayTR'den ikinci mağaza isteyin. Yeni bilgiler deneme kipinde başlar: yalnızca panelde "Bizim deneme hesabımız" diye işaretlenen müşteri ödeme sayfasını görür ve karttan para çekilmez. Deneme ödemesi "Ödendi (deneme)" görününce "Canlı satışı aç" düğmesine basılır.
 
-**4. Google reklam ölçümü.** Panelde Ayarlar, Google reklam ölçümü. Google Ads'te açılan iki dönüşümün (kaydolma, satın alma) kodları yapıştırılır, çerez ve KVKK metni onaylanınca "Ölçümü aç" düğmesine basılır. O ana kadar ziyaretçi bant görmez ve Google etiketi yüklenmez.
+**4. Google reklam ölçümü.** Panelde Ayarlar, Google reklam ölçümü. Google Ads'te açılan iki dönüşümün (ücretsiz deneme kaydı, satın alma) kodları yapıştırılır. "Ölçümü aç" düğmesi, hukukçunun onayladığı metin yeni sürümle eklenince (`metinler.ts`, `OLCUM_ONAYI`) görünür. O ana kadar ziyaretçi bant görmez ve Google etiketi yüklenmez.
 
 Bu ayarları yalnızca yönetici yetkisi olan görür. Gizli değerler kaydedildikten sonra ekranda ve günlükte görünmez; veri birimindeki `ayarlar.json` dosyasında, yalnızca uygulamanın okuyabileceği biçimde ama şifrelenmeden durur. `/veri` yedeğini buna göre saklayın. İstenirse aynı bilgiler `.env` dosyasından da verilebilir (`ornek.env`); panelde kayıt varsa o geçerlidir.
 
