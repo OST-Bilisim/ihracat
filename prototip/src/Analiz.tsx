@@ -8,6 +8,7 @@ import { pazarGetir, segmentGetir, type PazarYaniti, type RehberYaniti } from '.
 import { ULKELER, type Firma } from './veri'
 
 const onbellek = new Map<string, PazarYaniti>()
+const KODSUZ: PazarYaniti = { veri: null, yakin: [] }
 /** Ürünün HS koduna göre ticaret kaydı. Kod istatistikte yoksa kullanıcının seçtiği yakın kod kullanılır. */
 export function usePazar(urun: KayitliUrun | undefined) {
   const { hsSecim } = useDurum()
@@ -21,7 +22,7 @@ export function usePazar(urun: KayitliUrun | undefined) {
     pazarGetir(hs).then((y) => { onbellek.set(hs, y); if (!iptal) yenile((n) => n + 1) }, (e: Error) => { if (!iptal) setHata({ hs, metin: e.message }) })
     return () => { iptal = true }
   }, [hs, deneme])
-  return { hs, yanit: onbellek.get(hs), hata: hata?.hs === hs && !onbellek.has(hs) ? hata.metin : '', yeniden: () => { setHata(null); setDeneme(deneme + 1) } }
+  return { hs, yanit: hs ? onbellek.get(hs) : KODSUZ, hata: hata?.hs === hs && !onbellek.has(hs) ? hata.metin : '', yeniden: () => { setHata(null); setDeneme(deneme + 1) } }
 }
 
 const rehber = new Map<string, RehberYaniti>()
